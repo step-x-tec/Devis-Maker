@@ -123,6 +123,14 @@ describe('unités', () => {
     ['h', 'hr'],
     ['kg', 'kg'],
     ['sac', 'bag'],
+    ['Heures', 'hr'],
+    ['mètres carrés', 'm²'],
+    ['M.L.', 'lm'],
+    ['H/j', 'H/j'],
+    ['Hj', 'man-day'],
+    ['homme-jour', 'man-day'],
+    ['Sacs', 'bag'],
+    ['kVA', 'kVA'],
     ['xyz', 'xyz'],
   ])('%s → %s', (fr, en) => expect(translateUnit(fr)).toBe(en));
 });
