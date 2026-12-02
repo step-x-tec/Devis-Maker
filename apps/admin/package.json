@@ -1,0 +1,38 @@
+{
+  "name": "@devispro/admin",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "echo \"(tests e2e : npm run e2e)\"",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@devispro/core": "*",
+    "@devispro/db": "*",
+    "@devispro/ui": "*",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.119.2",
+    "@tanstack/react-query": "5.108.1",
+    "lucide-react": "^0.552.0",
+    "next": "15.5.29",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.5",
+    "@types/react": "19.1.17",
+    "@types/react-dom": "19.1.11",
+    "eslint": "9.39.5",
+    "eslint-config-next": "15.5.29",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3"
+  }
+}

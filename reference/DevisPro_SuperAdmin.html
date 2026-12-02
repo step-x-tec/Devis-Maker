@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DevisPro Admin — STEP-X Technologies</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+:root{
+  --bg0:#07080f;--bg1:#0d0e17;--bg2:#12131e;--bg3:#181926;--bg4:#1e1f2e;
+  --b0:rgba(255,255,255,.06);--b1:rgba(255,255,255,.10);--b2:rgba(255,255,255,.15);
+  --t0:#f0f0f8;--t1:#c4c4d4;--t2:#8080a0;--t3:#44445a;
+  --gold:#f0a500;--gold2:#ffd166;--gbg:rgba(240,165,0,.08);--gbd:rgba(240,165,0,.2);
+  --green:#12b76a;--gnbg:rgba(18,183,106,.1);--gnbd:rgba(18,183,106,.25);
+  --red:#f04438;--rdbg:rgba(240,68,56,.1);--rdbd:rgba(240,68,56,.25);
+  --blue:#3b82f6;--blbg:rgba(59,130,246,.1);--blbd:rgba(59,130,246,.25);
+  --amber:#f79009;--purple:#9061f9;--indigo:#6366f1;
+  --r:8px;--r2:12px;--r3:16px;--font:-apple-system,'Segoe UI',sans-serif;
+  --sidebar-w:220px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg0);color:var(--t0);min-height:100vh;font-size:13px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--b1);border-radius:3px}
+
+/* ── Layout ── */
+.shell{display:flex;height:100vh;overflow:hidden}
+.sb{width:var(--sidebar-w);background:var(--bg1);border-right:1px solid var(--b0);
+  display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{height:52px;background:var(--bg1);border-bottom:1px solid var(--b0);
+  display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0}
+.content{flex:1;overflow-y:auto;padding:20px;background:var(--bg0)}
+
+/* ── Sidebar ── */
+.sb-logo{padding:16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--b0)}
+.sb-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:1rem;flex-shrink:0}
+.sb-nav{flex:1;overflow-y:auto;padding:8px 0}
+.sb-sec{font-size:.58rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;
+  color:var(--t3);padding:10px 14px 4px}
+.sbi{display:flex;align-items:center;gap:9px;padding:8px 14px;cursor:pointer;
+  font-size:.78rem;color:var(--t2);transition:.15s;border-right:2px solid transparent;
+  user-select:none;position:relative}
+.sbi:hover{background:var(--bg3);color:var(--t1)}
+.sbi.on{background:rgba(99,102,241,.08);color:var(--indigo);border-right-color:var(--indigo)}
+.sbi i{width:15px;text-align:center;font-size:.8rem;flex-shrink:0}
+.sb-badge{margin-left:auto;padding:1px 6px;border-radius:999px;font-size:.58rem;
+  font-weight:700;background:var(--red);color:#fff;display:none}
+.sb-badge.show{display:inline}
+.sb-foot{padding:12px 14px;border-top:1px solid var(--b0);flex-shrink:0}
+
+/* ── Boutons ── */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:var(--r);
+  font-size:.78rem;font-weight:600;cursor:pointer;border:none;transition:.15s;
+  font-family:var(--font);white-space:nowrap;text-decoration:none}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-gold{background:var(--gold);color:#000}
+.btn-gold:hover:not(:disabled){background:var(--gold2)}
+.btn-indigo{background:var(--indigo);color:#fff}
+.btn-indigo:hover:not(:disabled){filter:brightness(1.1)}
+.btn-green{background:var(--green);color:#fff}
+.btn-red{background:var(--red);color:#fff}
+.btn-ghost{background:transparent;border:1px solid var(--b1);color:var(--t1)}
+.btn-ghost:hover:not(:disabled){background:var(--bg3)}
+.btn-sm{padding:5px 10px;font-size:.72rem}
+.btn-xs{padding:3px 8px;font-size:.68rem}
+
+/* ── Cards ── */
+.card{background:var(--bg2);border:1px solid var(--b0);border-radius:var(--r3);padding:16px}
+.sth{font-size:.82rem;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.sth i{color:var(--gold)}
+
+/* ── KPI ── */
+.kpi-grid{display:grid;gap:12px;margin-bottom:20px}
+.kpi-g4{grid-template-columns:repeat(4,1fr)}
+.kpi-g3{grid-template-columns:repeat(3,1fr)}
+.kpi-g6{grid-template-columns:repeat(6,1fr)}
+@media(max-width:1100px){.kpi-g4,.kpi-g6{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.kpi-g4,.kpi-g6,.kpi-g3{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--bg2);border:1px solid var(--b0);border-radius:var(--r2);
+  padding:14px 16px;position:relative;overflow:hidden;transition:.15s;cursor:default}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi.gold::before{background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.kpi.green::before{background:var(--green)}
+.kpi.blue::before{background:var(--blue)}
+.kpi.red::before{background:var(--red)}
+.kpi.purple::before{background:var(--purple)}
+.kpi.amber::before{background:var(--amber)}
+.kpi.indigo::before{background:var(--indigo)}
+.kpi-lbl{font-size:.6rem;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}
+.kpi-val{font-size:1.5rem;font-weight:900;line-height:1;margin-bottom:3px}
+.kpi-sub{font-size:.68rem;color:var(--t2)}
+.kpi.gold .kpi-val{color:var(--gold)}
+.kpi.green .kpi-val{color:var(--green)}
+.kpi.blue .kpi-val{color:var(--blue)}
+.kpi.red .kpi-val{color:var(--red)}
+.kpi.purple .kpi-val{color:var(--purple)}
+.kpi.amber .kpi-val{color:var(--amber)}
+.kpi.indigo .kpi-val{color:var(--indigo)}
+
+/* ── Tables ── */
+.tbl-wrap{overflow-x:auto;border-radius:var(--r2);border:1px solid var(--b0)}
+table{width:100%;border-collapse:collapse;font-size:.78rem}
+th{padding:8px 12px;text-align:left;border-bottom:1px solid var(--b0);
+  font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--t3);background:var(--bg3);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--b0);color:var(--t1);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+
+/* ── Badges ── */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;
+  font-size:.6rem;font-weight:700;white-space:nowrap}
+.b-free{background:var(--bg4);color:var(--t2);border:1px solid var(--b0)}
+.b-starter{background:var(--blbg);color:var(--blue);border:1px solid var(--blbd)}
+.b-pro{background:var(--gbg);color:var(--gold);border:1px solid var(--gbd)}
+.b-enterprise{background:rgba(144,97,249,.1);color:var(--purple);border:1px solid rgba(144,97,249,.25)}
+.b-open{background:var(--gnbg);color:var(--green);border:1px solid var(--gnbd)}
+.b-progress{background:rgba(247,144,9,.1);color:var(--amber);border:1px solid rgba(247,144,9,.25)}
+.b-resolved{background:var(--blbg);color:var(--blue);border:1px solid var(--blbd)}
+.b-closed{background:var(--bg3);color:var(--t3);border:1px solid var(--b0)}
+.b-urgent{background:var(--rdbg);color:var(--red);border:1px solid var(--rdbd)}
+.b-active{background:var(--gnbg);color:var(--green);border:1px solid var(--gnbd)}
+.b-suspended{background:var(--rdbg);color:var(--red);border:1px solid var(--rdbd)}
+
+/* ── Chat Support ── */
+.chat-wrap{display:flex;gap:0;height:600px;border:1px solid var(--b0);border-radius:var(--r3);overflow:hidden;background:var(--bg2)}
+.chat-list{width:300px;border-right:1px solid var(--b0);display:flex;flex-direction:column;flex-shrink:0}
+.chat-list-hd{padding:12px;border-bottom:1px solid var(--b0);font-weight:700;font-size:.82rem;
+  display:flex;align-items:center;justify-content:space-between}
+.chat-tickets{flex:1;overflow-y:auto}
+.chat-ticket{padding:12px;border-bottom:1px solid var(--b0);cursor:pointer;transition:.15s}
+.chat-ticket:hover,.chat-ticket.active{background:var(--bg3)}
+.chat-ticket.unread{border-left:3px solid var(--blue)}
+.chat-main{flex:1;display:flex;flex-direction:column;min-width:0}
+.chat-hd{padding:12px 16px;border-bottom:1px solid var(--b0);display:flex;align-items:center;gap:10px}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.chat-inp{padding:12px;border-top:1px solid var(--b0);display:flex;gap:8px;align-items:flex-end}
+.chat-inp textarea{flex:1;padding:9px 12px;background:var(--bg3);border:1px solid var(--b1);
+  border-radius:10px;color:var(--t0);font-size:.82rem;resize:none;font-family:var(--font);
+  outline:none;max-height:100px}
+.chat-inp textarea:focus{border-color:var(--indigo)}
+.msg-user{align-self:flex-end;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;
+  padding:9px 13px;border-radius:12px 4px 12px 12px;max-width:75%;font-size:.8rem;line-height:1.5;word-break:break-word}
+.msg-admin{align-self:flex-start;background:var(--bg3);border:1px solid var(--b0);
+  padding:9px 13px;border-radius:4px 12px 12px 12px;max-width:75%;font-size:.8rem;line-height:1.5;word-break:break-word}
+.msg-system{align-self:center;font-size:.65rem;color:var(--t3);padding:3px 10px;
+  background:var(--bg3);border-radius:999px;border:1px solid var(--b0)}
+.msg-internal{background:rgba(247,144,9,.08);border:1px solid rgba(247,144,9,.2);
+  align-self:flex-start;padding:9px 13px;border-radius:4px 12px 12px 12px;
+  max-width:75%;font-size:.8rem;color:var(--amber)}
+.msg-meta{font-size:.62rem;color:var(--t3);margin-top:3px}
+
+/* ── Charts ── */
+.chart-bar-wrap{display:flex;align-items:flex-end;gap:4px;height:80px;padding:4px 0}
+.chart-bar{background:var(--indigo);border-radius:3px 3px 0 0;min-width:12px;opacity:.8;
+  transition:.3s;cursor:default;position:relative}
+.chart-bar:hover{opacity:1}
+.chart-bar-lbl{font-size:.55rem;color:var(--t3);text-align:center;margin-top:3px;white-space:nowrap}
+
+/* ── Login ── */
+#LOGIN{position:fixed;inset:0;background:var(--bg0);z-index:999;
+  display:flex;align-items:center;justify-content:center;padding:20px}
+.login-card{background:var(--bg2);border:1px solid var(--b1);border-radius:20px;
+  padding:36px 32px;width:100%;max-width:400px;box-shadow:0 32px 80px rgba(0,0,0,.6)}
+.auth-field{margin-bottom:14px}
+.auth-field label{display:block;font-size:.65rem;font-weight:700;color:var(--t2);
+  margin-bottom:5px;text-transform:uppercase;letter-spacing:.08em}
+.auth-field input{width:100%;padding:10px 14px;background:var(--bg3);border:1px solid var(--b1);
+  border-radius:var(--r);color:var(--t0);font-size:.9rem;outline:none;transition:.15s;font-family:var(--font)}
+.auth-field input:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+
+/* ── Modals ── */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;
+  display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)}
+.modal{background:var(--bg2);border:1px solid var(--b1);border-radius:20px;width:100%;
+  max-height:90vh;overflow-y:auto;box-shadow:0 32px 80px rgba(0,0,0,.7)}
+.modal-hd{padding:16px 20px;border-bottom:1px solid var(--b0);display:flex;
+  align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--bg2);z-index:1}
+.modal-hd h3{font-size:.9rem;font-weight:700;display:flex;align-items:center;gap:7px}
+.modal-body{padding:20px}
+.modal-ft{padding:12px 20px;border-top:1px solid var(--b0);display:flex;gap:8px;justify-content:flex-end}
+
+/* ── Toast ── */
+#TOAST{position:fixed;bottom:20px;right:20px;padding:10px 16px;border-radius:10px;
+  font-size:.8rem;font-weight:600;z-index:9999;display:none;max-width:360px;
+  box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.t-ok{background:var(--green);color:#fff}
+.t-err{background:var(--red);color:#fff}
+.t-info{background:var(--indigo);color:#fff}
+.t-warn{background:var(--amber);color:#000}
+
+/* ── Utils ── */
+.row{display:flex}.ai{align-items:center}.jb{justify-content:space-between}
+.gap2{gap:8px}.gap3{gap:12px}.mt2{margin-top:8px}.mb3{margin-bottom:14px}
+.muted{color:var(--t3)}.xs{font-size:.72rem}.sm{font-size:.8rem}
+.bold{font-weight:700;color:var(--t0)}.mono{font-family:monospace}
+.ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg{animation:pgIn .18s ease}
+@keyframes pgIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fg{margin-bottom:12px}
+.fg label{display:block;font-size:.65rem;font-weight:700;color:var(--t2);
+  margin-bottom:5px;text-transform:uppercase;letter-spacing:.07em}
+.fg input,.fg select,.fg textarea{width:100%;padding:9px 12px;background:var(--bg3);
+  border:1px solid var(--b1);border-radius:var(--r);color:var(--t0);font-size:.82rem;
+  outline:none;transition:.15s;font-family:var(--font)}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--indigo)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN ── -->
+<div id="LOGIN">
+  <div class="login-card">
+    <div style="text-align:center;margin-bottom:24px">
+      <div style="width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#6366f1,#8b5cf6);
+        display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin:0 auto 12px">⚡</div>
+      <div style="font-size:1.3rem;font-weight:800">DevisPro Admin</div>
+      <div style="font-size:.78rem;color:var(--t2);margin-top:4px">© 2025 STEP-X Technologies</div>
+    </div>
+    <div id="LOGIN-ERR" style="display:none;background:var(--rdbg);border:1px solid var(--rdbd);
+      border-radius:8px;padding:9px 12px;font-size:.78rem;color:var(--red);margin-bottom:12px"></div>
+    <div class="auth-field">
+      <label>Email administrateur</label>
+      <input id="L-EM" type="email" placeholder="admin@example.com"
+        onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="auth-field">
+      <label>Mot de passe</label>
+      <input id="L-PW" type="password" placeholder="••••••••"
+        onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button onclick="doLogin()" id="L-BTN"
+      style="width:100%;padding:12px;background:linear-gradient(135deg,#6366f1,#8b5cf6);
+        border:none;border-radius:10px;color:#fff;cursor:pointer;font-size:.88rem;font-weight:700;
+        margin-top:8px;font-family:var(--font)">
+      <i class="fa-solid fa-shield-halved"></i> Connexion sécurisée
+    </button>
+    <div style="text-align:center;font-size:.72rem;color:var(--t3);margin-top:14px">
+      Accès réservé aux super-administrateurs
+    </div>
+  </div>
+</div>
+
+<!-- ── APP SHELL (caché jusqu'à connexion) ── -->
+<div id="APP" style="display:none" class="shell">
+
+  <!-- SIDEBAR -->
+  <div class="sb">
+    <div class="sb-logo">
+      <div class="sb-icon">⚡</div>
+      <div>
+        <div style="font-weight:800;font-size:.88rem">DevisPro</div>
+        <div style="font-size:.62rem;color:var(--t3)">Super Admin</div>
+      </div>
+    </div>
+    <div class="sb-nav">
+      <div class="sb-sec">Tableau de bord</div>
+      <div class="sbi on" onclick="nav('dashboard')"><i class="fa-solid fa-gauge-high"></i> Dashboard</div>
+
+      <div class="sb-sec">Utilisateurs</div>
+      <div class="sbi" onclick="nav('users')"><i class="fa-solid fa-users"></i> Utilisateurs <span class="sb-badge" id="NB-USERS-BADGE">0</span></div>
+      <div class="sbi" onclick="nav('tenants')"><i class="fa-solid fa-building"></i> Entreprises</div>
+
+      <div class="sb-sec">Monétisation</div>
+      <div class="sbi" onclick="nav('licenses')"><i class="fa-solid fa-key"></i> Licences <span class="sb-badge" id="NB-LIC-BADGE">0</span></div>
+      <div class="sbi" onclick="nav('revenue')"><i class="fa-solid fa-chart-line"></i> Revenus</div>
+
+      <div class="sb-sec">Support</div>
+      <div class="sbi" onclick="nav('support')"><i class="fa-solid fa-headset"></i> Tickets <span class="sb-badge" id="NB-TICKETS-BADGE">0</span></div>
+      <div class="sbi" onclick="nav('notifications')"><i class="fa-solid fa-bell"></i> Notifications</div>
+
+      <div class="sb-sec">Données</div>
+      <div class="sbi" onclick="nav('devis')"><i class="fa-solid fa-file-invoice"></i> Devis</div>
+      <div class="sbi" onclick="nav('backups')"><i class="fa-solid fa-database"></i> Sauvegardes</div>
+      <div class="sbi" onclick="nav('analytics')"><i class="fa-solid fa-chart-bar"></i> Analytics</div>
+      <div class="sbi" onclick="nav('logs')"><i class="fa-solid fa-list-ul"></i> Logs</div>
+
+      <div class="sb-sec">Système</div>
+      <div class="sbi" onclick="nav('generate')"><i class="fa-solid fa-gear"></i> Générer clés</div>
+      <div class="sbi" onclick="nav('settings')"><i class="fa-solid fa-sliders"></i> Paramètres</div>
+    </div>
+    <div class="sb-foot">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <div style="width:32px;height:32px;border-radius:50%;background:var(--indigo);
+          display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;color:#fff"
+          id="ADMIN-AV">A</div>
+        <div style="min-width:0">
+          <div style="font-size:.75rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+            id="ADMIN-NAME">Admin</div>
+          <div style="font-size:.62rem;color:var(--t3)" id="ADMIN-EMAIL">—</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button onclick="refreshAll()" class="btn btn-ghost btn-xs" style="flex:1">
+          <i class="fa-solid fa-rotate"></i> Actualiser
+        </button>
+        <button onclick="doLogout()" class="btn btn-ghost btn-xs" style="flex:1">
+          <i class="fa-solid fa-right-from-bracket"></i> Quitter
+        </button>
+      </div>
+      <div style="font-size:.6rem;color:var(--t3);margin-top:8px;text-align:center"
+        id="LAST-REF">—</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div style="font-weight:700;font-size:.92rem;flex:1" id="PAGE-TITLE">Dashboard</div>
+      <div style="font-size:.72rem;color:var(--t3)">
+        <i class="fa-solid fa-circle" style="color:var(--green);font-size:.5rem"></i>
+        Supabase connecté
+      </div>
+      <button onclick="refreshAll()" class="btn btn-ghost btn-sm">
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+    </div>
+    <div class="content">
+      <div id="PG" class="pg"></div>
+    </div>
+  </div>
+</div>
+
+<div id="TOAST"></div>
+
+<!-- ── MODAL UTILISATEUR ── -->
+<div class="ov" id="USER-MODAL">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-hd">
+      <h3><i class="fa-solid fa-user"></i> Détails utilisateur</h3>
+      <button onclick="closeModal('USER-MODAL')" class="btn btn-ghost btn-xs">✕</button>
+    </div>
+    <div class="modal-body" id="USER-MODAL-BODY">…</div>
+    <div class="modal-ft">
+      <button onclick="closeModal('USER-MODAL')" class="btn btn-ghost btn-sm">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL GÉNÉRER CLÉS ── -->
+<div class="ov" id="GEN-MODAL">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-hd">
+      <h3><i class="fa-solid fa-key"></i> Générer des licences</h3>
+      <button onclick="closeModal('GEN-MODAL')" class="btn btn-ghost btn-xs">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="grid2">
+        <div class="fg">
+          <label>Plan</label>
+          <select id="GEN-PLAN">
+            <option value="starter">Starter (1 500 F)</option>
+            <option value="pro" selected>Pro (3 500 F)</option>
+            <option value="enterprise">Enterprise (8 000 F)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Durée (mois)</label>
+          <select id="GEN-MONTHS">
+            <option value="1" selected>1 mois</option>
+            <option value="3">3 mois</option>
+            <option value="6">6 mois</option>
+            <option value="12">12 mois</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="fg">
+          <label>Prix FCFA</label>
+          <input type="number" id="GEN-PRICE" value="3500" min="0">
+        </div>
+        <div class="fg">
+          <label>Quantité</label>
+          <input type="number" id="GEN-QTY" value="1" min="1" max="100">
+        </div>
+      </div>
+      <div class="fg">
+        <label>Notes (optionnel)</label>
+        <input type="text" id="GEN-NOTES" placeholder="Client, campagne…">
+      </div>
+      <div id="GEN-RESULT" style="display:none;margin-top:12px;padding:12px;background:var(--bg3);
+        border-radius:8px;font-family:monospace;font-size:.78rem;color:var(--green);
+        border:1px solid var(--gnbd);white-space:pre-wrap;max-height:200px;overflow-y:auto"></div>
+    </div>
+    <div class="modal-ft">
+      <button onclick="closeModal('GEN-MODAL')" class="btn btn-ghost btn-sm">Fermer</button>
+      <button onclick="genLicenses()" id="GEN-BTN" class="btn btn-gold btn-sm">
+        <i class="fa-solid fa-key"></i> Générer
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================================================================
+//  DEVISPRO SUPER ADMIN — © 2025 STEP-X Technologies
+//  Connexion: VOTRE-PROJET.supabase.co
+// ================================================================
+const SB_URL  = 'https://VOTRE-PROJET.supabase.co';
+const SB_ANON = 'VOTRE_CLE_ANON_SUPABASE';
+
+let sb, _user, _curPage = 'dashboard', _curTicket = null;
+let _D = { users:[], tenants:[], licenses:[], devis:[], logs:[], tickets:[], stats:{} };
+let _rtChannel = null;
+
+// Init Supabase
+try {
+  sb = window.supabase.createClient(SB_URL, SB_ANON, {
+    auth:{ autoRefreshToken:true, persistSession:true, storageKey:'dp-admin-auth' }
+  });
+} catch(e) { console.error('[Admin] Supabase init failed:', e); }
+
+// ── Utilitaires ──────────────────────────────────────────────────
+const G = id => document.getElementById(id);
+const fmtN   = n => (+n||0).toLocaleString('fr-FR');
+const fmtDate = s => s ? new Date(s).toLocaleDateString('fr-FR') : '—';
+const fmtTime = s => s ? new Date(s).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}) : '—';
+const esc = s => String(s||'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+
+function toast(msg, type='ok', dur=3000) {
+  const el = G('TOAST');
+  if (!el) return;
+  el.className = 'show t-'+type;
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.display='none', dur);
+}
+
+function closeModal(id) { const m = G(id); if(m) m.style.display='none'; }
+function openModal(id)  { const m = G(id); if(m) m.style.display='flex'; }
+
+function planBadge(plan) {
+  const cls = {free:'b-free',starter:'b-starter',pro:'b-pro',enterprise:'b-enterprise'};
+  const lbl = {free:'Gratuit',starter:'Starter',pro:'Pro ⭐',enterprise:'Enterprise'};
+  return `<span class="badge ${cls[plan]||'b-free'}">${lbl[plan]||plan}</span>`;
+}
+function statusBadge(s) {
+  const cls = {open:'b-open',in_progress:'b-progress',resolved:'b-resolved',closed:'b-closed'};
+  const lbl = {open:'Ouvert',in_progress:'En cours',resolved:'Résolu',closed:'Fermé'};
+  return `<span class="badge ${cls[s]||''}">${lbl[s]||s}</span>`;
+}
+function prioBadge(p) {
+  const cls = {urgent:'b-urgent',high:'b-progress',normal:'b-active',low:'b-free'};
+  const lbl = {urgent:'🚨 URGENT',high:'⬆ Élevé',normal:'Normal',low:'⬇ Faible'};
+  return `<span class="badge ${cls[p]||''}">${lbl[p]||p}</span>`;
+}
+
+// ── Auth ─────────────────────────────────────────────────────────
+async function doLogin() {
+  const em = G('L-EM')?.value?.trim();
+  const pw = G('L-PW')?.value;
+  if (!em || !pw) { showLoginErr('Email et mot de passe requis'); return; }
+  const btn = G('L-BTN');
+  if (btn) { btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Vérification…'; }
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email:em, password:pw });
+    if (error) throw error;
+    _user = data.user;
+    // Vérifier admin
+    const { data:isAdmin } = await sb.rpc('is_platform_admin');
+    if (!isAdmin) {
+      await sb.auth.signOut();
+      throw new Error('Accès refusé. Vous n\'êtes pas super-administrateur.');
+    }
+    startAdmin();
+  } catch(e) {
+    showLoginErr(e.message || 'Connexion échouée');
+    if (btn) { btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-shield-halved"></i> Connexion sécurisée'; }
+  }
+}
+
+function showLoginErr(msg) {
+  const el = G('LOGIN-ERR');
+  if (el) { el.style.display='block'; el.innerHTML='<i class="fa-solid fa-circle-exclamation"></i> '+msg; }
+}
+
+async function doLogout() {
+  try { await sb.auth.signOut(); } catch(e) {}
+  _user = null;
+  G('APP').style.display   = 'none';
+  G('LOGIN').style.display = 'flex';
+}
+
+async function startAdmin() {
+  G('LOGIN').style.display = 'none';
+  G('APP').style.display   = 'flex';
+  if (G('ADMIN-EMAIL')) G('ADMIN-EMAIL').textContent = _user.email;
+  if (G('ADMIN-NAME'))  G('ADMIN-NAME').textContent  = _user.email.split('@')[0];
+  if (G('ADMIN-AV'))    G('ADMIN-AV').textContent    = (_user.email[0]||'A').toUpperCase();
+  await refreshAll();
+  subscribeRealtime();
+}
+
+// ── Navigation ───────────────────────────────────────────────────
+function nav(page) {
+  _curPage = page;
+  // Màj sidebar
+  document.querySelectorAll('.sbi').forEach(el => el.classList.remove('on'));
+  const titles = {
+    dashboard:'Dashboard', users:'Utilisateurs', tenants:'Entreprises',
+    licenses:'Licences', revenue:'Revenus', support:'Support & Tickets',
+    notifications:'Notifications', devis:'Devis', backups:'Sauvegardes',
+    analytics:'Analytics', logs:'Logs d\'audit', generate:'Générer des licences',
+    settings:'Paramètres système'
+  };
+  if (G('PAGE-TITLE')) G('PAGE-TITLE').textContent = titles[page] || page;
+  const pages = {
+    dashboard:  renderDashboard,  users:      renderUsers,
+    tenants:    renderTenants,    licenses:   renderLicenses,
+    revenue:    renderRevenue,    support:    renderSupport,
+    notifications:renderNotifications, devis:renderDevis,
+    backups:    renderBackups,    analytics:  renderAnalytics,
+    logs:       renderLogs,       generate:   renderGenerate,
+    settings:   renderSettings,
+  };
+  if (pages[page]) pages[page]();
+}
+
+// ── Chargement données ───────────────────────────────────────────
+async function refreshAll() {
+  const now = new Date().toLocaleTimeString('fr-FR');
+  if (G('LAST-REF')) G('LAST-REF').textContent = 'Actualisation…';
+  try {
+    const [stats, users, licenses, devis, logs, tickets] = await Promise.allSettled([
+      sb.rpc('admin_dashboard_stats'),
+      sb.rpc('admin_get_users'),
+      sb.rpc('admin_get_licenses'),
+      sb.rpc('admin_get_devis'),
+      sb.rpc('admin_get_logs', { p_limit:200 }),
+      sb.rpc('admin_get_tickets'),
+    ]);
+    if (stats.value?.data)    _D.stats    = stats.value.data;
+    if (users.value?.data)    _D.users    = Array.isArray(users.value.data) ? users.value.data : [];
+    if (licenses.value?.data) _D.licenses = Array.isArray(licenses.value.data) ? licenses.value.data : [];
+    if (devis.value?.data)    _D.devis    = Array.isArray(devis.value.data) ? devis.value.data : [];
+    if (logs.value?.data)     _D.logs     = Array.isArray(logs.value.data) ? logs.value.data : [];
+    if (tickets.value?.data)  _D.tickets  = Array.isArray(tickets.value.data) ? tickets.value.data : [];
+
+    // Badges sidebar
+    const unreadTickets = _D.tickets.filter(t => !t.is_read_admin).length;
+    const nbBadge = G('NB-TICKETS-BADGE');
+    if (nbBadge) { nbBadge.textContent = unreadTickets; nbBadge.className = 'sb-badge'+(unreadTickets>0?' show':''); }
+    const availLic = _D.licenses.filter(l => !l.is_used && !l.revoked_at).length;
+    const licBadge = G('NB-LIC-BADGE');
+    if (licBadge) { licBadge.textContent = availLic; licBadge.className = 'sb-badge'+(availLic>0?' show':''); }
+
+    if (G('LAST-REF')) G('LAST-REF').textContent = 'Màj: '+now+' | '+_D.users.length+' users';
+    nav(_curPage);
+  } catch(e) {
+    if (G('LAST-REF')) G('LAST-REF').textContent = '❌ Erreur: '+e.message;
+    console.error('[Admin] refreshAll:', e);
+  }
+}
+
+// ── DASHBOARD ────────────────────────────────────────────────────
+function renderDashboard() {
+  const s = _D.stats || {};
+  const pg = G('PG');
+  if (!pg) return;
+
+  // Mini chart barres (inscriptions 30j)
+  const chart = buildMiniChart(s.registrations_chart || [], 'count', '#6366f1');
+  const revchart = buildMiniChart(s.revenue_chart || [], 'amount', '#f0a500');
+
+  pg.innerHTML = `
+  <div class="kpi-grid kpi-g4">
+    <div class="kpi indigo">
+      <div class="kpi-lbl">Utilisateurs</div>
+      <div class="kpi-val">${fmtN(s.total_users||0)}</div>
+      <div class="kpi-sub">+${s.new_users_7d||0} cette semaine · ${s.active_users||0} actifs</div>
+    </div>
+    <div class="kpi gold">
+      <div class="kpi-lbl">Revenus totaux</div>
+      <div class="kpi-val">${fmtN(s.revenue_total||0)}</div>
+      <div class="kpi-sub">+${fmtN(s.revenue_30d||0)} FCFA ce mois · +${fmtN(s.revenue_7d||0)} cette semaine</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-lbl">Devis créés</div>
+      <div class="kpi-val">${fmtN(s.total_devis||0)}</div>
+      <div class="kpi-sub">${fmtN(s.total_ttc||0)} FCFA TTC total · ${s.devis_approved||0} approuvés</div>
+    </div>
+    <div class="kpi ${(s.tickets_urgent||0)>0?'red':'blue'}">
+      <div class="kpi-lbl">Tickets support</div>
+      <div class="kpi-val">${s.tickets_open||0}</div>
+      <div class="kpi-sub">${s.tickets_unread||0} non lus · ${s.tickets_urgent||0} urgents</div>
+    </div>
+  </div>
+
+  <div class="kpi-grid kpi-g4" style="margin-bottom:20px">
+    <div class="kpi green"><div class="kpi-lbl">Plan Gratuit</div><div class="kpi-val">${s.plan_free||0}</div><div class="kpi-sub">tenants</div></div>
+    <div class="kpi blue"><div class="kpi-lbl">Starter</div><div class="kpi-val">${s.plan_starter||0}</div><div class="kpi-sub">1 500 F/mois</div></div>
+    <div class="kpi gold"><div class="kpi-lbl">Pro</div><div class="kpi-val">${s.plan_pro||0}</div><div class="kpi-sub">3 500 F/mois</div></div>
+    <div class="kpi purple"><div class="kpi-lbl">Enterprise</div><div class="kpi-val">${s.plan_enterprise||0}</div><div class="kpi-sub">8 000 F/mois</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+    <div class="card">
+      <div class="sth"><i class="fa-solid fa-user-plus"></i> Inscriptions (30 jours)</div>
+      <div style="display:flex;align-items:flex-end;gap:3px;height:70px">
+        ${chart}
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--t3);margin-top:6px">
+        <span>il y a 30j</span><span><b style="color:var(--t1)">${s.new_users_30d||0}</b> nouveaux</span><span>aujourd'hui</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sth"><i class="fa-solid fa-chart-line"></i> Revenus (12 mois)</div>
+      <div style="display:flex;align-items:flex-end;gap:3px;height:70px">
+        ${revchart}
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--t3);margin-top:6px">
+        <span>il y a 12m</span><span><b style="color:var(--gold)">${fmtN(s.revenue_total||0)} FCFA</b></span><span>ce mois</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px">
+    <div class="card">
+      <div class="sth"><i class="fa-solid fa-headset"></i> Tickets récents non lus
+        <button onclick="nav('support')" class="btn btn-ghost btn-xs" style="margin-left:auto">Voir tout →</button>
+      </div>
+      ${renderTicketsMini()}
+    </div>
+    <div class="card">
+      <div class="sth"><i class="fa-solid fa-activity"></i> Activité</div>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:.78rem">
+        <div class="row ai jb"><span class="muted">Actifs aujourd'hui</span><b style="color:var(--green)">${s.active_today||0}</b></div>
+        <div class="row ai jb"><span class="muted">Actifs 7 jours</span><b>${s.active_7d||0}</b></div>
+        <div class="row ai jb"><span class="muted">Licences dispo.</span><b style="color:var(--gold)">${s.licenses_available||0}</b></div>
+        <div class="row ai jb"><span class="muted">Expirent bientôt</span><b style="color:${(s.licenses_expiring||0)>0?'var(--red)':'var(--t2)'}">${s.licenses_expiring||0}</b></div>
+        <div class="row ai jb"><span class="muted">Sauvegardes</span><b>${s.backups_total||0}</b></div>
+        <hr style="border-color:var(--b0)">
+        <button onclick="nav('generate');openModal('GEN-MODAL')" class="btn btn-gold btn-sm" style="width:100%">
+          <i class="fa-solid fa-key"></i> Générer licences
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function buildMiniChart(data, key, color) {
+  if (!data || !data.length) return '<div class="muted xs" style="margin:auto">Pas de données</div>';
+  const vals = data.map(d => +d[key]||0);
+  const max  = Math.max(...vals, 1);
+  return vals.map(v => `
+    <div style="flex:1;background:${color};border-radius:3px 3px 0 0;opacity:.75;
+      height:${Math.max(4, Math.round(v/max*68))}px;transition:.3s"
+      title="${v}"></div>`).join('');
+}
+
+function renderTicketsMini() {
+  const unread = _D.tickets.filter(t => !t.is_read_admin).slice(0,5);
+  if (!unread.length) return '<div class="muted xs" style="padding:12px;text-align:center">Aucun ticket non lu ✅</div>';
+  const CAT = { bug:'🐛',feature:'💡',billing:'💳',question:'❓',urgent:'🚨',feedback:'⭐',other:'📝',general:'💬' };
+  return unread.map(t => `
+    <div onclick="nav('support');openTicketAdmin('${t.id}')" style="padding:9px;background:var(--bg3);
+      border-radius:8px;cursor:pointer;border:1px solid var(--blbd);margin-bottom:6px;transition:.15s"
+      onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--blbd)'">
+      <div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:3px">
+        <span>${CAT[t.category]||'💬'}</span>
+        <div style="flex:1;font-size:.78rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</div>
+        ${prioBadge(t.priority)}
+      </div>
+      <div class="row jb xs muted">
+        <span>${esc(t.user_email||'')}</span>
+        <span>${fmtDate(t.created_at)}</span>
+      </div>
+    </div>`).join('');
+}
+
+// ── UTILISATEURS ─────────────────────────────────────────────────
+function renderUsers() {
+  const pg = G('PG');
+  if (!pg) return;
+
+  const search = G('USER-SEARCH')?.value?.toLowerCase() || '';
+  let users = _D.users.filter(u =>
+    !search ||
+    u.email?.toLowerCase().includes(search) ||
+    u.tenants?.name?.toLowerCase().includes(search)
+  );
+
+  pg.innerHTML = `
+  <div class="row ai jb mb3">
+    <div class="row ai gap2">
+      <input type="text" id="USER-SEARCH" placeholder="🔍 Rechercher…"
+        style="padding:8px 12px;background:var(--bg2);border:1px solid var(--b1);border-radius:8px;
+          color:var(--t0);font-size:.8rem;outline:none;width:220px"
+        oninput="renderUsers()" value="${search}">
+      <select id="USER-PLAN-FILTER" onchange="renderUsers()"
+        style="padding:8px;background:var(--bg2);border:1px solid var(--b1);border-radius:8px;
+          color:var(--t0);font-size:.8rem;outline:none">
+        <option value="">Tous les plans</option>
+        <option value="free">Gratuit</option>
+        <option value="starter">Starter</option>
+        <option value="pro">Pro</option>
+        <option value="enterprise">Enterprise</option>
+      </select>
+    </div>
+    <div class="xs muted">${users.length} utilisateur(s)</div>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Utilisateur</th><th>Entreprise</th><th>Plan</th>
+        <th>Statut</th><th>Dernière activité</th><th>Inscrit le</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+        ${users.map(u => `
+        <tr>
+          <td>
+            <div style="font-weight:600;font-size:.8rem">${esc(u.email||'')}</div>
+            <div class="xs muted">${esc((u.first_name||'')+' '+(u.last_name||'')).trim()||'—'}</div>
+          </td>
+          <td class="ellipsis" style="max-width:160px">${esc(u.tenants?.name||'—')}</td>
+          <td>${planBadge(u.tenants?.plan||'free')}</td>
+          <td><span class="badge ${u.is_active?'b-active':'b-suspended'}">${u.is_active?'Actif':'Suspendu'}</span>
+              ${u.tenants?.is_trial?'<span class="badge b-progress" style="margin-left:4px">Trial</span>':''}</td>
+          <td class="xs muted">${fmtDate(u.last_seen)}</td>
+          <td class="xs muted">${fmtDate(u.created_at)}</td>
+          <td>
+            <div class="row gap2">
+              <button onclick="showUserDetail('${u.id}')" class="btn btn-ghost btn-xs">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+              <button onclick="changePlan('${u.tenant_id}','${esc(u.email||'')}')" class="btn btn-ghost btn-xs">
+                <i class="fa-solid fa-crown"></i>
+              </button>
+              <button onclick="${u.is_active?'suspendUser':'activateUser'}('${u.id}','${esc(u.email||'')}')"
+                class="btn ${u.is_active?'btn-red':'btn-green'} btn-xs">
+                <i class="fa-solid ${u.is_active?'fa-ban':'fa-check'}"></i>
+              </button>
+            </div>
+          </td>
+        </tr>`).join('')||'<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--t3)">Aucun utilisateur trouvé<br><small>Exécutez la migration SQL v3 dans Supabase</small></td></tr>'}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function showUserDetail(userId) {
+  const u = _D.users.find(x => x.id === userId);
+  if (!u) return;
+  const body = G('USER-MODAL-BODY');
+  if (!body) return;
+  body.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div>
+        <div class="xs muted mb3">Profil</div>
+        <div class="row ai jb mb3"><span class="xs muted">Email</span><span class="xs bold">${esc(u.email)}</span></div>
+        <div class="row ai jb mb3"><span class="xs muted">Prénom</span><span class="xs">${esc(u.first_name||'—')}</span></div>
+        <div class="row ai jb mb3"><span class="xs muted">Nom</span><span class="xs">${esc(u.last_name||'—')}</span></div>
+        <div class="row ai jb mb3"><span class="xs muted">Rôle</span><span class="xs">${esc(u.role||'—')}</span></div>
+        <div class="row ai jb mb3"><span class="xs muted">Inscrit le</span><span class="xs">${fmtTime(u.created_at)}</span></div>
+        <div class="row ai jb mb3"><span class="xs muted">Dernière activité</span><span class="xs">${fmtTime(u.last_seen)}</span></div>
+      </div>
+      <div>
+        <div class="xs muted mb3">Entreprise</div>
+        <div class="row ai jb mb3"><span class="xs muted">Nom</span><span class="xs bold">${esc(u.tenants?.name||'—')}</span></div>
+        <div class="row ai jb mb3"><span class="xs muted">Plan</span>${planBadge(u.tenants?.plan||'free')}</div>
+        <div class="row ai jb mb3"><span class="xs muted">Trial</span><span class="xs">${u.tenants?.is_trial?'Oui — jusqu\'au '+fmtDate(u.tenants?.trial_ends_at):'Non'}</span></div>
+        <div class="row ai jb mb3"><span class="xs muted">Pays</span><span class="xs">${u.tenants?.country||'—'}</span></div>
+        <div class="row ai jb mb3"><span class="xs muted">Devise</span><span class="xs">${u.tenants?.currency||'—'}</span></div>
+        <div class="row ai jb mb3"><span class="xs muted">Suspendu</span><span class="xs ${u.tenants?.suspended_at?'':'muted'}">${u.tenants?.suspended_at?fmtDate(u.tenants.suspended_at):'Non'}</span></div>
+      </div>
+    </div>
+    <hr style="border-color:var(--b0);margin:12px 0">
+    <div class="row gap2">
+      <button onclick="changePlan('${u.tenant_id}','${esc(u.email)}')" class="btn btn-gold btn-sm">
+        <i class="fa-solid fa-crown"></i> Changer le plan
+      </button>
+      <button onclick="${u.is_active?'suspendUser':'activateUser'}('${u.id}','${esc(u.email)}')" 
+        class="btn ${u.is_active?'btn-red':'btn-green'} btn-sm">
+        <i class="fa-solid ${u.is_active?'fa-ban':'fa-check'}"></i> ${u.is_active?'Suspendre':'Réactiver'}
+      </button>
+    </div>`;
+  openModal('USER-MODAL');
+}
+
+// ── SUPPORT / TICKETS ─────────────────────────────────────────────
+function renderSupport() {
+  const pg = G('PG');
+  if (!pg) return;
+  const unread = _D.tickets.filter(t => !t.is_read_admin).length;
+  pg.innerHTML = `
+  <div class="row ai jb mb3">
+    <div class="row gap2">
+      <button onclick="filterTickets('all')" class="btn btn-ghost btn-sm" id="TF-ALL">Tous (${_D.tickets.length})</button>
+      <button onclick="filterTickets('open')" class="btn btn-ghost btn-sm" id="TF-OPEN">Ouverts</button>
+      <button onclick="filterTickets('in_progress')" class="btn btn-ghost btn-sm" id="TF-PROG">En cours</button>
+      <button onclick="filterTickets('resolved')" class="btn btn-ghost btn-sm" id="TF-RES">Résolus</button>
+    </div>
+    ${unread>0?`<span class="badge b-urgent">${unread} non lu(s)</span>`:''}
+  </div>
+  <div class="chat-wrap">
+    <div class="chat-list">
+      <div class="chat-list-hd">
+        <span>Tickets</span>
+        <span class="xs muted">${_D.tickets.length}</span>
+      </div>
+      <div class="chat-tickets" id="TICKET-LIST">
+        ${renderTicketList(_D.tickets)}
+      </div>
+    </div>
+    <div class="chat-main" id="CHAT-MAIN">
+      <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--t3);flex-direction:column;gap:10px">
+        <i class="fa-solid fa-comments" style="font-size:2rem;opacity:.3"></i>
+        <div class="xs">Sélectionnez un ticket</div>
+      </div>
+    </div>
+  </div>`;
+  // Ouvrir le premier non-lu
+  const firstUnread = _D.tickets.find(t => !t.is_read_admin);
+  if (firstUnread) setTimeout(() => openTicketAdmin(firstUnread.id), 200);
+}
+
+function renderTicketList(tickets) {
+  const CAT = { bug:'🐛',feature:'💡',billing:'💳',question:'❓',urgent:'🚨',feedback:'⭐',other:'📝',general:'💬' };
+  if (!tickets.length) return '<div class="xs muted" style="padding:16px;text-align:center">Aucun ticket</div>';
+  return tickets.map(t => `
+    <div onclick="openTicketAdmin('${t.id}')" id="TK-${t.id}"
+      class="chat-ticket ${!t.is_read_admin?'unread':''}">
+      <div style="display:flex;gap:5px;align-items:flex-start;margin-bottom:4px">
+        <span style="font-size:.85rem">${CAT[t.category]||'💬'}</span>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:.75rem;font-weight:${!t.is_read_admin?'700':'500'};
+            overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</div>
+          <div class="xs muted ellipsis">${esc(t.user_email||t.tenant_name||'')}</div>
+        </div>
+        ${prioBadge(t.priority)}
+      </div>
+      <div class="row jb" style="font-size:.62rem;color:var(--t3)">
+        ${statusBadge(t.status)}
+        <span>${fmtDate(t.updated_at)}</span>
+      </div>
+    </div>`).join('');
+}
+
+function filterTickets(status) {
+  const filtered = status === 'all' ? _D.tickets : _D.tickets.filter(t => t.status === status);
+  const list = G('TICKET-LIST');
+  if (list) list.innerHTML = renderTicketList(filtered);
+}
+
+async function openTicketAdmin(ticketId) {
+  _curTicket = ticketId;
+  const ticket = _D.tickets.find(t => t.id === ticketId);
+  if (!ticket) return;
+
+  // Highlight actif
+  document.querySelectorAll('.chat-ticket').forEach(el => el.classList.remove('active'));
+  const el = G('TK-'+ticketId);
+  if (el) el.classList.add('active');
+
+  const chat = G('CHAT-MAIN');
+  if (!chat) return;
+
+  const msgs = ticket.messages || [];
+  const CAT  = { bug:'🐛',feature:'💡',billing:'💳',question:'❓',urgent:'🚨',feedback:'⭐',other:'📝',general:'💬' };
+
+  chat.innerHTML = `
+    <div class="chat-hd">
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+          ${CAT[ticket.category]||'💬'} ${esc(ticket.title)}
+        </div>
+        <div class="xs muted">${esc(ticket.user_email||'')} · ${esc(ticket.tenant_name||'')} · ${planBadge(ticket.plan||'free')}</div>
+      </div>
+      <div class="row gap2">
+        ${statusBadge(ticket.status)}
+        ${prioBadge(ticket.priority)}
+        <select id="TK-STATUS-SEL" onchange="updateTicketStatus('${ticketId}',this.value)"
+          style="padding:4px 8px;background:var(--bg3);border:1px solid var(--b1);border-radius:6px;
+            color:var(--t0);font-size:.72rem;outline:none">
+          <option value="open" ${ticket.status==='open'?'selected':''}>Ouvert</option>
+          <option value="in_progress" ${ticket.status==='in_progress'?'selected':''}>En cours</option>
+          <option value="resolved" ${ticket.status==='resolved'?'selected':''}>Résolu</option>
+          <option value="closed" ${ticket.status==='closed'?'selected':''}>Fermé</option>
+        </select>
+      </div>
+    </div>
+    <div class="chat-msgs" id="CHAT-MSGS">
+      ${msgs.filter(m=>!m.is_internal).map(m => {
+        const isAdmin = m.sender_role === 'admin';
+        const isSys   = m.sender_role === 'system';
+        if (isSys) return `<div class="msg-system">${esc(m.content)}</div>`;
+        return `
+          <div style="align-self:${isAdmin?'flex-start':'flex-end'}">
+            <div class="${isAdmin?'msg-admin':'msg-user'}">${esc(m.content).replace(/\n/g,'<br>')}</div>
+            <div class="msg-meta" style="text-align:${isAdmin?'left':'right'}">
+              ${isAdmin?'<i class="fa-solid fa-shield-halved" style="color:var(--indigo);margin-right:3px"></i>Vous (Admin)':'Client'}
+              · ${fmtTime(m.created_at)}
+            </div>
+          </div>`;
+      }).join('')||'<div class="xs muted" style="text-align:center;margin:auto">Aucun message</div>'}
+    </div>
+    <div class="chat-inp">
+      <div style="flex:1">
+        <textarea id="ADMIN-REPLY" rows="2" placeholder="Répondre au client…"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAdminReply();}"></textarea>
+        <div class="row gap2 mt2">
+          <label style="display:flex;align-items:center;gap:5px;font-size:.68rem;color:var(--t2);cursor:pointer">
+            <input type="checkbox" id="REPLY-INTERNAL"> Note interne (non visible client)
+          </label>
+        </div>
+      </div>
+      <button onclick="sendAdminReply()" id="REPLY-BTN"
+        style="padding:9px 14px;background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none;
+          border-radius:10px;color:#fff;cursor:pointer;font-weight:700;align-self:flex-start">
+        <i class="fa-solid fa-paper-plane"></i>
+      </button>
+    </div>`;
+
+  // Scroll en bas
+  setTimeout(() => {
+    const cm = G('CHAT-MSGS');
+    if (cm) cm.scrollTop = cm.scrollHeight;
+  }, 100);
+
+  // Marquer comme lu
+  try {
+    await sb.from('support_tickets').update({is_read_admin:true}).eq('id',ticketId);
+    const el = G('TK-'+ticketId);
+    if (el) el.classList.remove('unread');
+  } catch(e) {}
+
+  subscribeTicketRealtime(ticketId);
+}
+
+async function sendAdminReply() {
+  if (!_curTicket) return;
+  const inp   = G('ADMIN-REPLY');
+  const msg   = inp?.value?.trim();
+  const isInt = G('REPLY-INTERNAL')?.checked || false;
+  if (!msg) return;
+
+  const btn = G('REPLY-BTN');
+  if (btn) btn.disabled = true;
+  inp.value = '';
+
+  try {
+    let status = G('TK-STATUS-SEL')?.value || null;
+    const { data, error } = await sb.rpc('admin_reply_ticket', {
+      p_ticket_id:  _curTicket,
+      p_content:    msg,
+      p_new_status: status,
+    });
+    if (error) throw error;
+    toast('Réponse envoyée ✅','ok');
+    await refreshAll();
+    openTicketAdmin(_curTicket);
+  } catch(e) {
+    toast('Erreur: '+e.message,'err');
+    if (inp) inp.value = msg;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function updateTicketStatus(ticketId, newStatus) {
+  try {
+    await sb.from('support_tickets').update({status:newStatus,updated_at:new Date().toISOString()}).eq('id',ticketId);
+    const ticket = _D.tickets.find(t => t.id === ticketId);
+    if (ticket) ticket.status = newStatus;
+    toast('Statut mis à jour: '+newStatus,'ok');
+  } catch(e) { toast('Erreur: '+e.message,'err'); }
+}
+
+// ── LICENCES ─────────────────────────────────────────────────────
+function renderLicenses() {
+  const pg = G('PG');
+  if (!pg) return;
+  const avail    = _D.licenses.filter(l=>!l.is_used && !l.revoked_at).length;
+  const used     = _D.licenses.filter(l=>l.is_used).length;
+  const revoked  = _D.licenses.filter(l=>l.revoked_at).length;
+  const expiring = _D.licenses.filter(l=>l.is_used && l.expires_plan_at && new Date(l.expires_plan_at) < new Date(Date.now()+30*86400000)).length;
+
+  pg.innerHTML = `
+  <div class="kpi-grid kpi-g4" style="margin-bottom:16px">
+    <div class="kpi green"><div class="kpi-lbl">Disponibles</div><div class="kpi-val">${avail}</div></div>
+    <div class="kpi blue"><div class="kpi-lbl">Utilisées</div><div class="kpi-val">${used}</div></div>
+    <div class="kpi amber"><div class="kpi-lbl">Expirent bientôt</div><div class="kpi-val">${expiring}</div></div>
+    <div class="kpi red"><div class="kpi-lbl">Révoquées</div><div class="kpi-val">${revoked}</div></div>
+  </div>
+  <div class="row jb ai mb3">
+    <div class="bold sm">${_D.licenses.length} licences au total</div>
+    <button onclick="openModal('GEN-MODAL')" class="btn btn-gold btn-sm">
+      <i class="fa-solid fa-plus"></i> Générer des clés
+    </button>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Clé</th><th>Plan</th><th>Durée</th><th>Prix</th><th>Statut</th><th>Utilisée par</th><th>Expire le</th><th>Actions</th></tr></thead>
+      <tbody>
+        ${_D.licenses.slice(0,200).map(l => `
+        <tr>
+          <td class="mono xs">${esc(l.key)}</td>
+          <td>${planBadge(l.plan)}</td>
+          <td class="xs">${l.duration_months}m</td>
+          <td class="xs mono">${fmtN(l.price_fcfa)} F</td>
+          <td>
+            ${l.revoked_at?'<span class="badge b-suspended">Révoquée</span>':
+              l.is_used?'<span class="badge b-active">Utilisée</span>':
+              '<span class="badge b-open">Disponible</span>'}
+          </td>
+          <td class="xs ellipsis" style="max-width:150px">${esc(l.used_by_email||'—')}</td>
+          <td class="xs ${l.expires_plan_at&&new Date(l.expires_plan_at)<new Date(Date.now()+7*86400000)?'red':''}">${fmtDate(l.expires_plan_at)}</td>
+          <td>
+            ${!l.is_used && !l.revoked_at ? `
+              <button onclick="revokeKey('${esc(l.key)}')" class="btn btn-red btn-xs">
+                <i class="fa-solid fa-ban"></i> Révoquer
+              </button>` : '—'}
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+// ── REVENUS ───────────────────────────────────────────────────────
+function renderRevenue() {
+  const pg = G('PG');
+  if (!pg) return;
+  const s = _D.stats;
+  const byPlan = { starter:0, pro:0, enterprise:0 };
+  _D.licenses.filter(l=>l.is_used).forEach(l => {
+    byPlan[l.plan] = (byPlan[l.plan]||0) + (+l.price_fcfa||0);
+  });
+
+  pg.innerHTML = `
+  <div class="kpi-grid kpi-g3" style="margin-bottom:20px">
+    <div class="kpi gold"><div class="kpi-lbl">Revenus totaux</div><div class="kpi-val">${fmtN(s.revenue_total||0)}</div><div class="kpi-sub">FCFA cumulés</div></div>
+    <div class="kpi green"><div class="kpi-lbl">Ce mois</div><div class="kpi-val">${fmtN(s.revenue_30d||0)}</div><div class="kpi-sub">FCFA — 30 derniers jours</div></div>
+    <div class="kpi blue"><div class="kpi-lbl">Cette semaine</div><div class="kpi-val">${fmtN(s.revenue_7d||0)}</div><div class="kpi-sub">FCFA — 7 derniers jours</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <div class="card">
+      <div class="sth"><i class="fa-solid fa-pie-chart"></i> Répartition par plan</div>
+      ${Object.entries(byPlan).map(([plan,amt]) => `
+        <div class="row ai jb" style="margin-bottom:10px">
+          <div class="row ai gap2">${planBadge(plan)}<span class="xs muted">→ ${_D.licenses.filter(l=>l.is_used&&l.plan===plan).length} licences</span></div>
+          <span class="xs bold mono">${fmtN(amt)} FCFA</span>
+        </div>
+        <div style="height:5px;background:var(--bg4);border-radius:3px;margin-bottom:10px">
+          <div style="height:100%;border-radius:3px;background:${plan==='pro'?'var(--gold)':plan==='enterprise'?'var(--purple)':'var(--blue)'};
+            width:${s.revenue_total?Math.round(amt/(s.revenue_total||1)*100):0}%"></div>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="sth"><i class="fa-solid fa-chart-line"></i> Courbe revenus 12 mois</div>
+      <div style="display:flex;align-items:flex-end;gap:4px;height:120px">
+        ${buildMiniChart(s.revenue_chart||[],'amount','#f0a500')}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── LOGS ─────────────────────────────────────────────────────────
+function renderLogs() {
+  const pg = G('PG');
+  if (!pg) return;
+  const ACTION_ICONS = {
+    SIGNED_UP:'fa-user-plus', SIGNED_IN:'fa-right-to-bracket',
+    LICENSE_ACTIVATED:'fa-key', PLAN_CHANGED_BY_ADMIN:'fa-crown',
+    USER_SUSPENDED:'fa-ban', USER_REACTIVATED:'fa-check',
+    SETTINGS_UPDATED:'fa-gear', AI_REQUEST:'fa-robot',
+    TICKET_CREATED:'fa-headset', BACKUP_CREATED:'fa-database',
+    BACKUP_RESTORED:'fa-rotate-left',
+  };
+  pg.innerHTML = `
+  <div class="row jb ai mb3">
+    <div class="bold sm">${_D.logs.length} entrées de log</div>
+    <input type="text" id="LOG-SEARCH" placeholder="🔍 Filtrer…"
+      style="padding:7px 12px;background:var(--bg2);border:1px solid var(--b1);border-radius:8px;
+        color:var(--t0);font-size:.78rem;outline:none;width:200px"
+      oninput="filterLogs()">
+  </div>
+  <div class="tbl-wrap" id="LOGS-TABLE">
+    ${renderLogsTable(_D.logs)}
+  </div>`;
+}
+
+function filterLogs() {
+  const q = G('LOG-SEARCH')?.value?.toLowerCase()||'';
+  const filtered = _D.logs.filter(l =>
+    !q || l.action?.toLowerCase().includes(q) ||
+    l.profiles?.email?.toLowerCase().includes(q) ||
+    l.tenants?.name?.toLowerCase().includes(q)
+  );
+  const t = G('LOGS-TABLE');
+  if (t) t.innerHTML = renderLogsTable(filtered);
+}
+
+function renderLogsTable(logs) {
+  const ACT_COLORS = {
+    SIGNED_UP:'var(--green)', LICENSE_ACTIVATED:'var(--gold)',
+    USER_SUSPENDED:'var(--red)', PLAN_CHANGED_BY_ADMIN:'var(--purple)',
+    AI_REQUEST:'var(--blue)', TICKET_CREATED:'var(--indigo)',
+    BACKUP_CREATED:'var(--amber)',
+  };
+  return `<table>
+    <thead><tr><th>Date</th><th>Action</th><th>Utilisateur</th><th>Entreprise</th><th>Détails</th></tr></thead>
+    <tbody>
+      ${logs.slice(0,200).map(l => `
+      <tr>
+        <td class="xs muted" style="white-space:nowrap">${fmtTime(l.created_at)}</td>
+        <td><span style="font-size:.68rem;font-weight:700;color:${ACT_COLORS[l.action]||'var(--t2)'}">${l.action||'—'}</span></td>
+        <td class="xs ellipsis" style="max-width:160px">${esc(l.profiles?.email||l.user_id||'—')}</td>
+        <td class="xs ellipsis" style="max-width:130px">${esc(l.tenants?.name||'—')}</td>
+        <td class="xs muted">${l.new_values?JSON.stringify(l.new_values).substring(0,60)+'…':'—'}</td>
+      </tr>`).join('')||'<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--t3)">Aucun log</td></tr>'}
+    </tbody>
+  </table>`;
+}
+
+// ── SAUVEGARDES ───────────────────────────────────────────────────
+function renderBackups() {
+  const pg = G('PG');
+  if (!pg) return;
+  pg.innerHTML = `
+  <div class="card" style="margin-bottom:16px">
+    <div class="sth"><i class="fa-solid fa-database"></i> Sauvegardes utilisateurs</div>
+    <p class="xs muted" style="margin-bottom:12px">
+      Chaque utilisateur peut créer jusqu'à 10 sauvegardes. Les sauvegardes automatiques sont créées avant chaque restauration.
+    </p>
+    <button onclick="loadAllBackups()" class="btn btn-ghost btn-sm">
+      <i class="fa-solid fa-refresh"></i> Charger les sauvegardes
+    </button>
+  </div>
+  <div id="BACKUPS-LIST" class="tbl-wrap">
+    <table>
+      <thead><tr><th>Tenant</th><th>Label</th><th>Type</th><th>Devis</th><th>Clients</th><th>Date</th></tr></thead>
+      <tbody><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--t3)">
+        Cliquez "Charger les sauvegardes"</td></tr></tbody>
+    </table>
+  </div>`;
+}
+
+async function loadAllBackups() {
+  try {
+    const { data, error } = await sb.from('user_backups')
+      .select('id,label,backup_type,nb_devis,nb_clients,nb_articles,created_at,tenant_id,tenants(name)')
+      .order('created_at',{ascending:false}).limit(200);
+    if (error) throw error;
+    const list = G('BACKUPS-LIST');
+    if (!list) return;
+    const backups = data || [];
+    list.innerHTML = `<table>
+      <thead><tr><th>Entreprise</th><th>Label</th><th>Type</th><th>Devis</th><th>Clients</th><th>Date</th></tr></thead>
+      <tbody>
+        ${backups.map(b => `
+        <tr>
+          <td class="xs">${esc(b.tenants?.name||b.tenant_id||'—')}</td>
+          <td class="xs bold">${esc(b.label)}</td>
+          <td><span class="badge b-open">${b.backup_type}</span></td>
+          <td class="xs">${b.nb_devis}</td>
+          <td class="xs">${b.nb_clients}</td>
+          <td class="xs muted">${fmtTime(b.created_at)}</td>
+        </tr>`).join('')||'<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--t3)">Aucune sauvegarde</td></tr>'}
+      </tbody>
+    </table>`;
+  } catch(e) { toast('Erreur: '+e.message,'err'); }
+}
+
+// ── ANALYTICS ─────────────────────────────────────────────────────
+function renderAnalytics() {
+  const pg = G('PG');
+  if (!pg) return;
+  const s = _D.stats;
+  pg.innerHTML = `
+  <div class="kpi-grid kpi-g4" style="margin-bottom:20px">
+    <div class="kpi indigo"><div class="kpi-lbl">Actifs aujourd'hui</div><div class="kpi-val">${s.active_today||0}</div></div>
+    <div class="kpi green"><div class="kpi-lbl">Actifs 7 jours</div><div class="kpi-val">${s.active_7d||0}</div></div>
+    <div class="kpi gold"><div class="kpi-lbl">Nouveaux 30j</div><div class="kpi-val">${s.new_users_30d||0}</div></div>
+    <div class="kpi blue"><div class="kpi-lbl">Total devis</div><div class="kpi-val">${fmtN(s.total_devis||0)}</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <div class="card">
+      <div class="sth"><i class="fa-solid fa-user-plus"></i> Inscriptions 30 jours</div>
+      <div style="display:flex;align-items:flex-end;gap:4px;height:120px">
+        ${buildMiniChart(s.registrations_chart||[],'count','#6366f1')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="sth"><i class="fa-solid fa-chart-bar"></i> Répartition plans</div>
+      ${[['free','Gratuit','var(--t3)'],[' starter','Starter','var(--blue)'],['pro','Pro','var(--gold)'],['enterprise','Enterprise','var(--purple)']].map(([k,l,c]) => {
+        const n = s['plan_'+k.trim()]||0; const tot = s.total_users||1;
+        return `<div style="margin-bottom:10px">
+          <div class="row jb xs" style="margin-bottom:4px"><span style="color:${c}">${l}</span><span>${n} (${Math.round(n/tot*100)}%)</span></div>
+          <div style="height:6px;background:var(--bg4);border-radius:3px">
+            <div style="height:100%;border-radius:3px;background:${c};width:${Math.round(n/tot*100)}%;transition:.5s"></div>
+          </div>
+        </div>`;}).join('')}
+    </div>
+  </div>`;
+}
+
+// ── DEVIS ─────────────────────────────────────────────────────────
+function renderDevis() {
+  const pg = G('PG');
+  if (!pg) return;
+  pg.innerHTML = `
+  <div class="row jb ai mb3">
+    <div class="bold sm">${_D.devis.length} devis sur la plateforme</div>
+    <input type="text" id="DV-SEARCH" placeholder="🔍 Rechercher…"
+      style="padding:7px 12px;background:var(--bg2);border:1px solid var(--b1);border-radius:8px;
+        color:var(--t0);font-size:.78rem;outline:none;width:200px"
+      oninput="filterDevis()">
+  </div>
+  <div class="tbl-wrap" id="DV-TABLE">
+    ${renderDevisTable(_D.devis)}
+  </div>`;
+}
+
+function filterDevis() {
+  const q = G('DV-SEARCH')?.value?.toLowerCase()||'';
+  const filtered = _D.devis.filter(d =>
+    !q || d.number?.toLowerCase().includes(q) ||
+    d.title?.toLowerCase().includes(q) ||
+    d.tenants?.name?.toLowerCase().includes(q)
+  );
+  const t = G('DV-TABLE');
+  if (t) t.innerHTML = renderDevisTable(filtered);
+}
+
+function renderDevisTable(devis) {
+  const STATUS = {draft:'b-free',pending:'b-progress',approved:'b-active',invoiced:'b-starter',archived:'b-closed'};
+  const STLBL  = {draft:'Brouillon',pending:'En attente',approved:'Approuvé',invoiced:'Facturé',archived:'Archivé'};
+  return `<table>
+    <thead><tr><th>N°</th><th>Titre</th><th>Entreprise</th><th>Statut</th><th>TTC</th><th>Date</th></tr></thead>
+    <tbody>
+      ${devis.slice(0,300).map(d => `
+      <tr>
+        <td class="mono xs">${esc(d.number||'—')}</td>
+        <td class="xs ellipsis" style="max-width:200px">${esc(d.title||'—')}</td>
+        <td class="xs ellipsis" style="max-width:140px">${esc(d.tenants?.name||'—')}</td>
+        <td><span class="badge ${STATUS[d.status]||'b-free'}">${STLBL[d.status]||d.status}</span></td>
+        <td class="xs mono bold">${fmtN(d.total_ttc)} F</td>
+        <td class="xs muted">${fmtDate(d.date)}</td>
+      </tr>`).join('')||'<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--t3)">Aucun devis</td></tr>'}
+    </tbody>
+  </table>`;
+}
+
+// ── GÉNÉRER LICENCES ──────────────────────────────────────────────
+function renderGenerate() {
+  openModal('GEN-MODAL');
+}
+
+async function genLicenses() {
+  const plan   = G('GEN-PLAN')?.value   || 'pro';
+  const months = +G('GEN-MONTHS')?.value || 1;
+  const price  = +G('GEN-PRICE')?.value  || 0;
+  const qty    = +G('GEN-QTY')?.value    || 1;
+  const notes  = G('GEN-NOTES')?.value   || '';
+  const btn    = G('GEN-BTN');
+  if (btn) { btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>…'; }
+
+  try {
+    let keys = [];
+    if (qty === 1) {
+      // generate_license_key(p_plan, p_months, p_price, p_notes) -> une seule clé (texte)
+      const { data, error } = await sb.rpc('generate_license_key', {
+        p_plan:plan, p_months:months, p_price:price, p_notes:notes||null,
+      });
+      if (error) throw error;
+      keys = [data];
+    } else {
+      const { data, error } = await sb.rpc('generate_license_batch', {
+        p_plan:plan, p_months:months, p_price:price, p_count:qty, p_notes:notes||null,
+      });
+      if (error) throw error;
+      keys = Array.isArray(data) ? data : [data];
+    }
+
+    const result = G('GEN-RESULT');
+    if (result) {
+      result.style.display = 'block';
+      result.textContent   = '✅ ' + keys.length + ' clé(s) générée(s):\n\n' + keys.join('\n');
+    }
+    toast(keys.length+' clé(s) générée(s) ✅','ok');
+    await refreshAll();
+  } catch(e) {
+    toast('Erreur: '+e.message,'err');
+    console.error('[GenLic]', e);
+  } finally {
+    if (btn) { btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-key"></i> Générer'; }
+  }
+}
+
+// ── PARAMÈTRES ────────────────────────────────────────────────────
+function renderSettings() {
+  const pg = G('PG');
+  if (!pg) return;
+  pg.innerHTML = `
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <div class="card">
+      <div class="sth"><i class="fa-solid fa-shield-halved"></i> Informations admin</div>
+      <div class="row jb xs mb3"><span class="muted">Email</span><span class="bold">${esc(_user?.email||'—')}</span></div>
+      <div class="row jb xs mb3"><span class="muted">ID Supabase</span><span class="mono xs">${esc(_user?.id?.substring(0,16)||'—')}…</span></div>
+      <div class="row jb xs mb3"><span class="muted">Projet</span><span class="mono xs">VOTRE-PROJET</span></div>
+      <div class="row jb xs mb3"><span class="muted">URL</span><span class="xs">VOTRE-PROJET.supabase.co</span></div>
+    </div>
+    <div class="card">
+      <div class="sth"><i class="fa-solid fa-circle-info"></i> Plateforme</div>
+      <div class="row jb xs mb3"><span class="muted">Version</span><span>DevisPro v11.0.0</span></div>
+      <div class="row jb xs mb3"><span class="muted">© </span><span>2025 STEP-X Technologies</span></div>
+      <div class="row jb xs mb3"><span class="muted">Contact</span><span>stepx.tec@gmail.com</span></div>
+      <div class="row jb xs mb3"><span class="muted">WhatsApp</span><span>+228 91 11 61 74</span></div>
+      <hr style="border-color:var(--b0);margin:10px 0">
+      <button onclick="doLogout()" class="btn btn-red btn-sm">
+        <i class="fa-solid fa-right-from-bracket"></i> Se déconnecter
+      </button>
+    </div>
+  </div>`;
+}
+
+// ── PAGES VIDES ───────────────────────────────────────────────────
+function renderTenants()       { renderUsers(); }
+function renderNotifications() {
+  const pg = G('PG');
+  if (!pg) return;
+  pg.innerHTML = '<div class="card"><div class="sth"><i class="fa-solid fa-bell"></i> Notifications</div><div class="xs muted">Fonctionnalité disponible via la table user_notifications</div></div>';
+}
+
+// ── ACTIONS ADMIN ─────────────────────────────────────────────────
+async function changePlan(tenantId, email) {
+  const plan = prompt('Nouveau plan pour '+email+':\nfree / starter / pro / enterprise');
+  if (!['free','starter','pro','enterprise'].includes(plan||'')) { toast('Plan invalide','err'); return; }
+  try {
+    const { data, error } = await sb.rpc('admin_change_plan', { p_tenant_id:tenantId, p_plan:plan });
+    if (error) throw error;
+    toast('Plan → '+plan.toUpperCase()+' ✅','ok');
+    await refreshAll(); nav(_curPage);
+  } catch(e) { toast('Erreur: '+e.message,'err'); }
+}
+
+async function suspendUser(id, email) {
+  if (!confirm('Suspendre '+email+' ?')) return;
+  try {
+    const { data, error } = await sb.rpc('admin_set_user_active', { p_user_id:id, p_is_active:false });
+    if (error) throw error;
+    toast(email+' suspendu ✅','ok');
+    await refreshAll(); nav(_curPage);
+  } catch(e) { toast('Erreur: '+e.message,'err'); }
+}
+
+async function activateUser(id, email) {
+  try {
+    const { data, error } = await sb.rpc('admin_set_user_active', { p_user_id:id, p_is_active:true });
+    if (error) throw error;
+    toast('Utilisateur réactivé ✅','ok');
+    await refreshAll(); nav(_curPage);
+  } catch(e) { toast('Erreur: '+e.message,'err'); }
+}
+
+async function revokeKey(key) {
+  if (!confirm('Révoquer la clé '+key+' ?')) return;
+  try {
+    await sb.from('license_keys').update({
+      revoked_at:new Date().toISOString(),
+      revoked_by:_user?.id,
+      revoked_reason:'Révocation admin'
+    }).eq('key',key).eq('is_used',false);
+    toast('Clé révoquée ✅','ok');
+    await refreshAll(); nav(_curPage);
+  } catch(e) { toast('Erreur: '+e.message,'err'); }
+}
+
+// ── REALTIME ──────────────────────────────────────────────────────
+function subscribeRealtime() {
+  if (_rtChannel) { sb.removeChannel(_rtChannel); }
+  _rtChannel = sb.channel('admin-global')
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'support_tickets'}, () => {
+      toast('🆕 Nouveau ticket de support !','info');
+      refreshAll();
+    })
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'support_messages'}, (p) => {
+      if (p.new.sender_role === 'user') {
+        toast('💬 Nouveau message client','info');
+        refreshAll();
+        if (_curTicket === p.new.ticket_id) openTicketAdmin(_curTicket);
+      }
+    })
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'profiles'}, () => {
+      refreshAll();
+    })
+    .subscribe();
+}
+
+function subscribeTicketRealtime(ticketId) {
+  // Géré dans le canal global
+}
+
+// ── INIT ──────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', async () => {
+  if (!sb) { showLoginErr('Supabase non initialisé'); return; }
+  try {
+    const { data:{ session } } = await sb.auth.getSession();
+    if (session?.user) {
+      _user = session.user;
+      const { data:isAdmin } = await sb.rpc('is_platform_admin');
+      if (isAdmin) { startAdmin(); return; }
+    }
+  } catch(e) {}
+  // Auto-focus email
+  setTimeout(() => G('L-EM')?.focus(), 200);
+});
+
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_OUT') {
+    G('APP').style.display   = 'none';
+    G('LOGIN').style.display = 'flex';
+  }
+});
+</script>
+</body>
+</html>

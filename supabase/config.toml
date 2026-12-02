@@ -1,0 +1,56 @@
+# Configuration Supabase locale (CLI). `supabase start` utilise ce fichier ; la prod se règle dans le tableau de bord.
+# Les valeurs ci-dessous sont celles à reproduire dans les projets dev / staging / prod.
+project_id = "devispro"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]          # `private` n'est JAMAIS exposé
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback", "http://localhost:3001/auth/callback"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+enable_anonymous_sign_ins = false   # pas de comptes anonymes : chaque utilisateur est identifié
+minimum_password_length = 10
+password_requirements = "lower_upper_letters_digits"
+
+# Limites de débit (par adresse IP / par heure) : freinent le bourrage d'identifiants et le spam d'inscriptions.
+[auth.rate_limit]
+email_sent = 4
+sign_in_sign_ups = 30
+token_verifications = 30
+token_refresh = 150
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true   # confirmation d'e-mail obligatoire
+secure_password_change = true
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+# Google : ne l'activer qu'avec un client OAuth créé dans Google Cloud (voir reference/GOOGLE_AUTH_SETUP.md)
+[auth.external.google]
+enabled = false
+client_id = "env(GOOGLE_CLIENT_ID)"
+secret = "env(GOOGLE_CLIENT_SECRET)"
+
+[realtime]
+enabled = true
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"

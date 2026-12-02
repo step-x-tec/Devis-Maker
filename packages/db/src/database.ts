@@ -1,0 +1,383 @@
+/**
+ * Types de la base — ÉCRITS À LA MAIN pour correspondre à supabase/migrations/0001, 0002 et 0003.
+ * Une fois le projet Supabase de dev créé, les régénérer : `npm run db:types`
+ * (écrit database.generated.ts) puis remplacer cet export par le fichier généré.
+ *
+ * `license_keys.key_hash` est volontairement absent : cette colonne n'est jamais lisible côté client.
+ */
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+type TenantRole = 'owner' | 'admin' | 'member' | 'viewer';
+type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired';
+type ThreadStatus = 'open' | 'pending' | 'closed';
+type AuthorKind = 'user' | 'staff';
+
+export interface Database {
+  public: {
+    Tables: {
+      plans: {
+        Row: {
+          code: string;
+          name: string;
+          price_month_xof: number;
+          price_year_xof: number;
+          max_quotes: number | null;
+          max_clients: number | null;
+          max_members: number | null;
+          ai_credits_month: number | null;
+          cloud_sync: boolean;
+          sort_order: number;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      tenants: {
+        Row: {
+          id: string;
+          name: string;
+          country: string;
+          currency: string;
+          plan_code: string;
+          plan_expires_at: string | null;
+          suspended_at: string | null;
+          quote_seq: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: { name?: string; country?: string; currency?: string };
+        Relationships: [];
+      };
+      memberships: {
+        Row: { tenant_id: string; user_id: string; role: TenantRole; created_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      profiles: {
+        Row: {
+          user_id: string;
+          display_name: string | null;
+          phone: string | null;
+          locale: 'fr' | 'en';
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: { display_name?: string | null; phone?: string | null; locale?: 'fr' | 'en' };
+        Relationships: [];
+      };
+      clients: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          name: string;
+          email: string | null;
+          phone: string | null;
+          address: string | null;
+          tax_id: string | null;
+          notes: string | null;
+          deleted_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          tenant_id: string;
+          name: string;
+          email?: string | null;
+          phone?: string | null;
+          address?: string | null;
+          tax_id?: string | null;
+          notes?: string | null;
+        };
+        Update: {
+          name?: string;
+          email?: string | null;
+          phone?: string | null;
+          address?: string | null;
+          tax_id?: string | null;
+          notes?: string | null;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      quotes: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          client_id: string | null;
+          number: string;
+          title: string;
+          status: QuoteStatus;
+          currency: string;
+          tva_rate: number;
+          discount_pct: number;
+          issued_on: string;
+          valid_until: string | null;
+          notes: string | null;
+          subtotal: number;
+          discount_amount: number;
+          tax_amount: number;
+          total: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          tenant_id: string;
+          client_id?: string | null;
+          title: string;
+          status?: QuoteStatus;
+          currency?: string;
+          tva_rate?: number;
+          discount_pct?: number;
+          issued_on?: string;
+          valid_until?: string | null;
+          notes?: string | null;
+          created_by: string;
+        };
+        Update: {
+          client_id?: string | null;
+          title?: string;
+          status?: QuoteStatus;
+          currency?: string;
+          tva_rate?: number;
+          discount_pct?: number;
+          issued_on?: string;
+          valid_until?: string | null;
+          notes?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'quotes_client_id_tenant_id_fkey';
+            columns: ['client_id', 'tenant_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id', 'tenant_id'];
+          },
+        ];
+      };
+      quote_items: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          quote_id: string;
+          position: number;
+          label: string;
+          unit: string;
+          qty: number;
+          unit_price: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          tenant_id: string;
+          quote_id: string;
+          position?: number;
+          label: string;
+          unit?: string;
+          qty?: number;
+          unit_price?: number;
+        };
+        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number };
+        Relationships: [];
+      };
+      license_keys: {
+        Row: {
+          id: string;
+          key_hint: string;
+          plan_code: string;
+          duration_days: number;
+          created_at: string;
+          redeemed_by_tenant: string | null;
+          redeemed_at: string | null;
+          revoked_at: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      audit_log: {
+        Row: {
+          id: number;
+          tenant_id: string | null;
+          actor_id: string | null;
+          action: string;
+          entity: string | null;
+          entity_id: string | null;
+          meta: Json;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      support_threads: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          created_by: string;
+          subject: string;
+          status: ThreadStatus;
+          last_message_at: string;
+          created_at: string;
+        };
+        Insert: { id?: string; tenant_id: string; created_by: string; subject: string };
+        Update: { status?: ThreadStatus };
+        Relationships: [];
+      };
+      support_messages: {
+        Row: {
+          id: string;
+          thread_id: string;
+          tenant_id: string;
+          author_id: string;
+          author_kind: AuthorKind;
+          body: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          thread_id: string;
+          tenant_id: string;
+          author_id: string;
+          author_kind?: AuthorKind;
+          body: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      catalog_items: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          label: string;
+          unit: string;
+          unit_price: number;
+          category: string | null;
+          label_en: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          tenant_id: string;
+          label: string;
+          unit?: string;
+          unit_price?: number;
+          category?: string | null;
+          label_en?: string | null;
+        };
+        Update: { label?: string; unit?: string; unit_price?: number; category?: string | null; label_en?: string | null };
+        Relationships: [];
+      };
+      tenant_glossary: {
+        Row: { id: string; tenant_id: string; lang: 'en'; source: string; target: string; created_at: string };
+        Insert: { id?: string; tenant_id: string; lang?: 'en'; source: string; target: string };
+        Update: { source?: string; target?: string };
+        Relationships: [];
+      };
+      quote_translations: {
+        Row: {
+          quote_id: string;
+          tenant_id: string;
+          lang: 'en';
+          content: Json;
+          source_hash: string;
+          reviewed: boolean;
+          model: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          quote_id: string;
+          tenant_id: string;
+          lang: 'en';
+          content: Json;
+          source_hash: string;
+          reviewed?: boolean;
+          model?: string | null;
+        };
+        Update: { content?: Json; source_hash?: string; reviewed?: boolean; model?: string | null };
+        Relationships: [];
+      };
+    };
+    Views: { [_ in never]: never };
+    Functions: {
+      duplicate_quote: {
+        Args: { p_source: string; p_new_id?: string; p_title?: string | null };
+        Returns: string;
+      };
+      ai_consume: { Args: { p_tenant: string; p_kind: 'translate_quote' }; Returns: string };
+      ai_refund: { Args: { p_event: string }; Returns: boolean };
+      ai_credits: {
+        Args: { p_tenant: string };
+        Returns: { limit: number | null; used: number; remaining: number | null };
+      };
+      create_tenant: {
+        Args: { p_name: string; p_country?: string; p_currency?: string };
+        Returns: string;
+      };
+      redeem_license: {
+        Args: { p_tenant: string; p_key: string };
+        Returns: Json;
+      };
+      admin_generate_license_keys: {
+        Args: { p_plan: string; p_duration_days: number; p_qty?: number };
+        Returns: { license_key: string; hint: string }[];
+      };
+      admin_revoke_license_key: { Args: { p_id: string }; Returns: undefined };
+      am_i_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      admin_dashboard_stats: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_list_tenants: {
+        Args: { p_limit?: number; p_offset?: number };
+        Returns: {
+          id: string;
+          name: string;
+          country: string;
+          plan_code: string;
+          plan_expires_at: string | null;
+          suspended_at: string | null;
+          created_at: string;
+          owner_email: string | null;
+          members: number;
+          clients_count: number;
+          quotes_count: number;
+        }[];
+      };
+      admin_set_tenant_suspended: {
+        Args: { p_tenant: string; p_suspended: boolean; p_reason?: string };
+        Returns: undefined;
+      };
+      admin_grant_plan: {
+        Args: { p_tenant: string; p_plan: string; p_days: number; p_reason: string };
+        Returns: undefined;
+      };
+    };
+    Enums: {
+      tenant_role: TenantRole;
+      quote_status: QuoteStatus;
+      thread_status: ThreadStatus;
+      author_kind: AuthorKind;
+    };
+    CompositeTypes: { [_ in never]: never };
+  };
+}
+
+type Tables = Database['public']['Tables'];
+export type Row<T extends keyof Tables> = Tables[T]['Row'];
+export type AdminTenantRow = Database['public']['Functions']['admin_list_tenants']['Returns'][number];
+export interface AdminStats {
+  tenants_total: number;
+  tenants_suspended: number;
+  users_total: number;
+  quotes_total: number;
+  open_threads: number;
+  licenses_available: number;
+  licenses_redeemed: number;
+  tenants_by_plan: Record<string, number>;
+}

@@ -1,0 +1,35 @@
+{
+  "name": "devispro",
+  "private": true,
+  "version": "2.0.0",
+  "description": "DevisPro V2 — SaaS de devis BTP pour l'Afrique de l'Ouest (STEP-X Technologies)",
+  "packageManager": "npm@10.9.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @devispro/web",
+    "dev:admin": "npm run dev -w @devispro/admin",
+    "build": "npm run build -w @devispro/web && npm run build -w @devispro/admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:db": "bash scripts/test-db.sh",
+    "db:types": "supabase gen types typescript --local > packages/db/src/database.generated.ts",
+    "check": "npm run check:security && npm run check:architecture && npm run typecheck && npm run lint && npm run test && npm run test:db",
+    "check:security": "node scripts/check-security.mjs",
+    "check:bundle": "node scripts/check-security.mjs --bundle",
+    "check:architecture": "node scripts/check-architecture.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "prettier": "^3.6.2"
+  },
+  "overrides": {
+    "postcss": "^8.5.23"
+  }
+}

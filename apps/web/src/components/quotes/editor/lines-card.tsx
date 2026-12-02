@@ -1,0 +1,117 @@
+import { BookmarkCheck, BookmarkPlus, ChevronDown, ChevronUp, Copy, Plus, Trash2 } from 'lucide-react';
+import { Button, Card, Input, cn } from '@devispro/ui';
+import { computeTotals, formatMoney } from '@devispro/core';
+import type { Draft } from './types';
+import { num } from './types';
+import { IconButton } from './icon-button';
+
+// Colonnes (désignation, qté, unité, prix, total, actions) — classes écrites en entier pour que Tailwind les détecte
+const ROW_GRID = 'sm:grid-cols-[1fr_4.5rem_4.5rem_7rem_7.5rem_10.5rem]';
+
+export interface LinesCardProps {
+  items: Draft[];
+  currency: string;
+  canWrite: boolean;
+  editable: boolean;
+  /** Articles de la bibliothèque (pour la saisie assistée) : `null` = pas de liste (lecture seule). */
+  catalogListId: string | null;
+  inLibrary: (d: Draft) => boolean;
+  notInLibraryCount: number;
+  onLabelChange: (d: Draft, value: string) => void;
+  onEdit: (id: string, patch: Partial<Draft>) => void;
+  onBlur: () => void;
+  onAdd: () => void;
+  onRemove: (id: string) => void;
+  onMove: (id: string, dir: -1 | 1) => void;
+  onDuplicate: (id: string) => void;
+  onSaveToLibrary: (d: Draft) => void;
+  onSaveAllToLibrary: () => void;
+}
+
+/** Tableau des lignes du devis : présentationnel, toute la logique est dans l'éditeur. */
+export function LinesCard(p: LinesCardProps) {
+  return (
+    <Card className="mb-4 p-0 sm:p-0">
+      <div className="hidden grid-cols-[1fr_4.5rem_4.5rem_7rem_7.5rem_10.5rem] gap-2 border-b border-line px-4 py-2.5 text-xs font-medium text-muted sm:grid">
+        <span>Désignation</span>
+        <span>Qté</span>
+        <span>Unité</span>
+        <span>Prix unitaire</span>
+        <span className="text-right">Total</span>
+        <span />
+      </div>
+      {p.items.length === 0 ? (
+        <p className="px-4 py-10 text-center text-sm text-muted">Aucune ligne. Ajoutez votre première prestation ou fourniture.</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {p.items.map((d, idx) => {
+            const invalid = d.label.trim() === '';
+            const lineTotal = computeTotals([{ qty: num(d.qty), unit_price: num(d.unit_price) }], 0, 0).subtotal;
+            return (
+              <li key={d.id} className={cn('grid grid-cols-3 gap-2 p-4 sm:items-center sm:py-2.5', ROW_GRID)}>
+                <Input
+                  id={`label-${d.id}`}
+                  aria-label="Désignation"
+                  className={cn('col-span-3 sm:col-span-1', invalid && 'border-red-500')}
+                  value={d.label}
+                  list={p.editable ? (p.catalogListId ?? undefined) : undefined}
+                  autoComplete="off"
+                  disabled={!p.editable}
+                  onChange={(e) => p.onLabelChange(d, e.target.value)}
+                  onBlur={p.onBlur}
+                />
+                <Input aria-label="Quantité" inputMode="decimal" value={d.qty} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { qty: e.target.value })} />
+                <Input aria-label="Unité" value={d.unit} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { unit: e.target.value })} />
+                <Input aria-label="Prix unitaire" inputMode="decimal" value={d.unit_price} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { unit_price: e.target.value })} />
+                <p className="col-span-3 text-right text-sm font-semibold tabular-nums sm:col-span-1">{formatMoney(lineTotal, p.currency)}</p>
+                <div className="col-span-3 flex justify-end gap-0.5 sm:col-span-1">
+                  {p.canWrite ? (
+                    p.inLibrary(d) ? (
+                      <span className="grid size-10 place-items-center text-emerald-600 sm:size-8" title="Déjà dans la bibliothèque">
+                        <BookmarkCheck className="size-4" aria-label="Déjà dans la bibliothèque" />
+                      </span>
+                    ) : (
+                      <IconButton label={`Enregistrer « ${d.label} » dans la bibliothèque`} onClick={() => p.onSaveToLibrary(d)} disabled={!d.label.trim()}>
+                        <BookmarkPlus className="size-4" />
+                      </IconButton>
+                    )
+                  ) : null}
+                  {p.editable ? (
+                    <>
+                      <IconButton label="Monter la ligne" onClick={() => p.onMove(d.id, -1)} disabled={idx === 0}>
+                        <ChevronUp className="size-4" />
+                      </IconButton>
+                      <IconButton label="Descendre la ligne" onClick={() => p.onMove(d.id, 1)} disabled={idx === p.items.length - 1}>
+                        <ChevronDown className="size-4" />
+                      </IconButton>
+                      <IconButton label="Dupliquer la ligne" onClick={() => p.onDuplicate(d.id)}>
+                        <Copy className="size-4" />
+                      </IconButton>
+                      <IconButton label={`Supprimer la ligne ${d.label}`} onClick={() => p.onRemove(d.id)} danger>
+                        <Trash2 className="size-4" />
+                      </IconButton>
+                    </>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {p.canWrite ? (
+        <div className="flex flex-wrap gap-2 border-t border-line p-3">
+          {p.editable ? (
+            <Button variant="secondary" size="sm" onClick={p.onAdd}>
+              <Plus className="size-4" aria-hidden /> Ajouter une ligne
+            </Button>
+          ) : null}
+          {p.notInLibraryCount > 0 ? (
+            <Button variant="ghost" size="sm" onClick={p.onSaveAllToLibrary}>
+              <BookmarkPlus className="size-4" aria-hidden /> Enregistrer {p.notInLibraryCount} ligne{p.notInLibraryCount > 1 ? 's' : ''} en bibliothèque
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </Card>
+  );
+}

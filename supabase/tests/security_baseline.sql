@@ -1,0 +1,167 @@
+-- =====================================================================
+--  Socle de sécurité « figé » : listes exactes des droits.
+--  Toute nouvelle fonction exposée, toute colonne rendue modifiable, toute table nouvelle fait ÉCHOUER ce test :
+--  il faut alors le mettre à jour VOLONTAIREMENT, en relisant le changement. C'est le but.
+-- =====================================================================
+\set ON_ERROR_STOP on
+\ir helpers.sql
+begin;
+-- Noms toujours qualifiés dans les résultats (indépendants du search_path de la session)
+set local search_path = pg_catalog;
+
+-- ---------------------------------------------------------------------
+-- 1. Fonctions exécutables par un utilisateur connecté (liste exacte)
+-- ---------------------------------------------------------------------
+select test.ok(
+  (select array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text)
+     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'private') and has_function_privilege('authenticated', p.oid, 'execute'))
+  = array[
+    -- helpers des policies RLS (exécutés avec les droits de l'appelant)
+    'private.can_write(uuid)',
+    'private.has_role(uuid,public.tenant_role[])',
+    'private.is_member(uuid)',
+    'private.is_platform_admin()',
+    -- RPC voulues
+    'public.admin_dashboard_stats()',
+    'public.admin_generate_license_keys(text,integer,integer)',
+    'public.admin_grant_plan(uuid,text,integer,text)',
+    'public.admin_list_tenants(integer,integer)',
+    'public.admin_revoke_license_key(uuid)',
+    'public.admin_set_tenant_suspended(uuid,boolean,text)',
+    'public.ai_consume(uuid,text)',
+    'public.ai_credits(uuid)',
+    'public.ai_refund(uuid)',
+    'public.am_i_platform_admin()',
+    'public.create_tenant(text,text,text)',
+    'public.duplicate_quote(uuid,uuid,text)',
+    'public.redeem_license(uuid,text)'
+  ]::text[],
+  'liste exacte des fonctions exécutables par authenticated');
+
+select test.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                 where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute')) = 0,
+               'anon ne peut exécuter aucune fonction (public ni private)');
+
+-- PUBLIC (tout le monde) n'a EXECUTE sur aucune fonction de nos schémas
+select test.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                 where n.nspname in ('public', 'private')
+                   and exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+                                where a.grantee = 0 and a.privilege_type = 'EXECUTE')) = 0,
+               'PUBLIC n''a EXECUTE sur aucune fonction');
+
+-- Une fonction créée DEMAIN, sans GRANT, n'est exécutable par personne d'autre que son propriétaire
+create function public.zz_future_fn() returns int language sql as 'select 1';
+create function private.zz_future_fn() returns int language sql as 'select 1';
+select test.ok(not has_function_privilege('anon', 'public.zz_future_fn()', 'execute')
+               and not has_function_privilege('authenticated', 'public.zz_future_fn()', 'execute'),
+               'nouvelle fonction public : non exécutable par défaut');
+select test.ok(not has_function_privilege('anon', 'private.zz_future_fn()', 'execute')
+               and not has_function_privilege('authenticated', 'private.zz_future_fn()', 'execute'),
+               'nouvelle fonction private : non exécutable par défaut');
+create table public.zz_future_tbl (id int);
+select test.ok(not has_table_privilege('anon', 'public.zz_future_tbl', 'select')
+               and not has_table_privilege('authenticated', 'public.zz_future_tbl', 'select'),
+               'nouvelle table : aucun droit par défaut');
+
+-- ---------------------------------------------------------------------
+-- 2. Tables : liste exacte, droits de table et colonnes modifiables (liste exacte)
+-- ---------------------------------------------------------------------
+select test.ok(
+  (select array_agg(c.relname::text order by c.relname::text) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname <> 'zz_future_tbl')
+  = array['ai_usage_events','audit_log','catalog_items','clients','license_keys','memberships','plans','platform_admins',
+          'profiles','quote_items','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
+  'liste exacte des tables de public');
+
+select test.ok(
+  (select string_agg(table_name || ':' || privs, ' | ' order by table_name) from (
+     select table_name, string_agg(privilege_type, ',' order by privilege_type) privs
+       from information_schema.table_privileges
+      where grantee = 'authenticated' and table_schema = 'public' and table_name <> 'zz_future_tbl' group by table_name) t)
+  = 'audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | memberships:SELECT | plans:SELECT | profiles:SELECT'
+    || ' | quote_items:DELETE,SELECT | quote_translations:DELETE,SELECT | quotes:DELETE,SELECT | support_messages:SELECT'
+    || ' | support_threads:SELECT | tenant_glossary:DELETE,SELECT | tenants:SELECT',
+  'droits de table exacts pour authenticated (aucun droit sur license_keys en table, platform_admins, ai_usage_events)');
+
+select test.ok(
+  (select string_agg(k || '=' || cols, ' | ' order by k) from (
+     select table_name || '.' || privilege_type k, string_agg(column_name, ',' order by column_name) cols
+       from information_schema.column_privileges
+      where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('INSERT', 'UPDATE')
+        and table_name <> 'zz_future_tbl'
+      group by table_name, privilege_type) t)
+  = 'catalog_items.INSERT=category,id,label,label_en,tenant_id,unit,unit_price'
+    || ' | catalog_items.UPDATE=category,label,label_en,unit,unit_price'
+    || ' | clients.INSERT=address,email,id,name,notes,phone,tax_id,tenant_id'
+    || ' | clients.UPDATE=address,deleted_at,email,name,notes,phone,tax_id'
+    || ' | profiles.UPDATE=display_name,locale,phone'
+    || ' | quote_items.INSERT=id,label,position,qty,quote_id,tenant_id,unit,unit_price'
+    || ' | quote_items.UPDATE=label,position,qty,unit,unit_price'
+    || ' | quote_translations.INSERT=content,lang,model,quote_id,reviewed,source_hash,tenant_id'
+    || ' | quote_translations.UPDATE=content,model,reviewed,source_hash'
+    || ' | quotes.INSERT=client_id,created_by,currency,discount_pct,id,issued_on,notes,status,tenant_id,title,tva_rate,valid_until'
+    || ' | quotes.UPDATE=client_id,currency,discount_pct,issued_on,notes,status,title,tva_rate,valid_until'
+    || ' | support_messages.INSERT=author_id,author_kind,body,id,tenant_id,thread_id'
+    || ' | support_threads.INSERT=created_by,id,subject,tenant_id'
+    || ' | support_threads.UPDATE=status'
+    || ' | tenant_glossary.INSERT=id,lang,source,target,tenant_id'
+    || ' | tenant_glossary.UPDATE=source,target'
+    || ' | tenants.UPDATE=country,currency,name',
+  'colonnes modifiables exactes (jamais : plan, expiration, suspension, montants, numéros, rôles, clés de licence)');
+
+select test.ok(
+  (select coalesce(string_agg(table_schema || '.' || table_name || ':' || privilege_type, ',' order by table_name, privilege_type), '')
+     from information_schema.table_privileges where grantee = 'anon' and table_schema in ('public', 'private') and table_name <> 'zz_future_tbl')
+  = 'public.plans:SELECT',
+  'anon : seul droit existant = lecture du catalogue des plans');
+select test.ok((select count(*) from information_schema.column_privileges
+                 where grantee = 'anon' and table_schema in ('public', 'private') and table_name <> 'plans') = 0,
+               'anon : aucun droit sur une colonne hors plans');
+
+-- Colonnes sensibles : jamais lisibles ni modifiables directement par un utilisateur
+select test.ok(not has_column_privilege('authenticated', 'public.license_keys', 'key_hash', 'select'),
+               'le hachage des clés de licence n''est lisible par personne côté client');
+select test.ok(not has_column_privilege('authenticated', 'public.tenants', 'plan_code', 'update')
+           and not has_column_privilege('authenticated', 'public.tenants', 'plan_expires_at', 'update')
+           and not has_column_privilege('authenticated', 'public.tenants', 'suspended_at', 'update'),
+               'plan, expiration et suspension : non modifiables côté client');
+select test.ok(not has_column_privilege('authenticated', 'public.quotes', 'total', 'update')
+           and not has_column_privilege('authenticated', 'public.quotes', 'number', 'update')
+           and not has_column_privilege('authenticated', 'public.quotes', 'subtotal', 'update'),
+               'totaux et numéro de devis : non modifiables côté client');
+
+-- ---------------------------------------------------------------------
+-- 3. Policies et schémas
+-- ---------------------------------------------------------------------
+select test.ok((select count(*) from pg_policies where schemaname = 'public' and roles::text ~ 'anon|public'
+                   and policyname <> 'plans_read') = 0,
+               'aucune policy n''ouvre de table à anon/public, sauf la lecture du catalogue des plans');
+
+select test.ok(
+  (select array_agg(c.relname::text order by c.relname::text) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r' and c.relname <> 'zz_future_tbl'
+      and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname))
+  = array['ai_usage_events', 'platform_admins']::text[],
+  'seules ai_usage_events et platform_admins sont « RLS sans policy » (inaccessibles par conception)');
+
+select test.ok(not has_schema_privilege('anon', 'private', 'usage'), 'anon n''a pas accès au schéma private');
+select test.ok(not has_schema_privilege('authenticated', 'public', 'create')
+           and not has_schema_privilege('authenticated', 'private', 'create')
+           and not has_schema_privilege('anon', 'public', 'create'),
+               'personne ne peut créer d''objet dans public/private depuis l''API');
+
+-- ---------------------------------------------------------------------
+-- 4. Fonctions SECURITY DEFINER : search_path vide EXACTEMENT (pas seulement « défini »)
+-- ---------------------------------------------------------------------
+select test.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                 where n.nspname in ('public', 'private') and p.prosecdef and p.proname <> 'zz_future_fn'
+                   and not ('search_path=""' = any (coalesce(p.proconfig, '{}')))) = 0,
+               'toutes les fonctions SECURITY DEFINER ont un search_path vide');
+
+-- Aucune vue (une vue SECURITY DEFINER par défaut contournerait RLS)
+select test.ok((select count(*) from pg_views where schemaname in ('public', 'private')) = 0, 'aucune vue dans public/private');
+
+rollback;
+\echo
+\echo '=== SOCLE DE SÉCURITÉ FIGÉ : PASSÉ ==='
