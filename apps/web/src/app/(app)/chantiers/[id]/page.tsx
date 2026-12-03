@@ -1,0 +1,42 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { getTenantContext } from '@/lib/session';
+import { supabaseServer } from '@/lib/supabase/server';
+import { fetchAll } from '@/lib/paginate';
+import { ProjectDetail } from '@/components/projects/project-detail';
+
+export const metadata: Metadata = { title: 'Chantier' };
+
+export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+
+  const ctx = await getTenantContext();
+  const supabase = await supabaseServer();
+  const tenantId = ctx.tenant.id;
+  const project = await supabase.from('projects').select('*').eq('id', id).eq('tenant_id', tenantId).maybeSingle();
+  if (!project.data) notFound();
+  const quoteId = project.data.quote_id;
+
+  const [quote, items, progress, expenses, rates] = await Promise.all([
+    supabase.from('quotes').select('id,number,title,discount_pct,currency').eq('id', quoteId).eq('tenant_id', tenantId).maybeSingle(),
+    fetchAll((from, to) => supabase.from('quote_items').select('*').eq('quote_id', quoteId).order('position').order('created_at').order('id').range(from, to)),
+    fetchAll((from, to) => supabase.from('item_progress').select('*').eq('project_id', id).order('item_id').range(from, to)),
+    fetchAll((from, to) =>
+      supabase.from('project_expenses').select('*').eq('project_id', id).order('incurred_on', { ascending: false }).order('created_at', { ascending: false }).order('id').range(from, to),
+    ),
+    supabase.from('labor_rates').select('*').eq('tenant_id', tenantId).order('trade'),
+  ]);
+  if (!quote.data) notFound();
+
+  return (
+    <ProjectDetail
+      initialProject={project.data}
+      quote={{ ...quote.data, discount_pct: Number(quote.data.discount_pct) }}
+      items={items}
+      initialProgress={progress}
+      initialExpenses={expenses}
+      initialRates={rates.data ?? []}
+    />
+  );
+}

@@ -3,13 +3,14 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { BookOpen, Building2, FileText, KeyRound, LayoutDashboard, LayoutTemplate, LifeBuoy, LogOut, Settings, Users } from 'lucide-react';
+import { BookOpen, Building2, FileText, HardHat, KeyRound, LayoutDashboard, LayoutTemplate, LifeBuoy, LogOut, Settings, Users } from 'lucide-react';
 import { Badge, cn } from '@devispro/ui';
 import { setActiveTenant } from '@/lib/actions';
 
 const NAV = [
   { href: '/dashboard', label: 'Accueil', icon: LayoutDashboard },
   { href: '/devis', label: 'Devis', icon: FileText },
+  { href: '/chantiers', label: 'Chantiers', icon: HardHat },
   { href: '/modeles', label: 'Modèles', icon: LayoutTemplate },
   { href: '/clients', label: 'Clients', icon: Users },
   { href: '/catalogue', label: 'Articles', icon: BookOpen },
@@ -120,7 +121,7 @@ export function AppShell({
       {/* Barre d'onglets (téléphone) */}
       <nav
         aria-label="Navigation principale"
-        className="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         {NAV.map(({ href, label, icon: Icon }) => (
           <Link
@@ -128,7 +129,7 @@ export function AppShell({
             href={href}
             aria-current={active(href) ? 'page' : undefined}
             className={cn(
-              'flex h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-medium',
+              'flex h-14 min-w-[4.5rem] flex-1 shrink-0 flex-col items-center justify-center gap-0.5 text-[10px] font-medium',
               active(href) ? 'text-brand-600 dark:text-brand-300' : 'text-muted',
             )}
           >

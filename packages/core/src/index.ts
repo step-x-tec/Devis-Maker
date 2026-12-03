@@ -9,3 +9,4 @@ export * from './security';
 export * from './quote-lines';
 export * from './pricing';
 export * from './templates';
+export * from './project';

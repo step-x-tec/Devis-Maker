@@ -28,6 +28,7 @@ import { useSaveQuoteAsTemplate } from '@/lib/template-queries';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { TranslatePanel, translationStatus, useSourceHash } from './translate-panel';
 import { ActionsBar } from './editor/actions-bar';
+import { ProjectLink } from './editor/project-link';
 import { HeaderCard } from './editor/header-card';
 import { LinesCard } from './editor/lines-card';
 import { PriceDetail } from './editor/price-detail';
@@ -48,10 +49,13 @@ export function QuoteEditor({
   initialQuote,
   initialItems,
   initialClients,
+  initialProjectId,
 }: {
   initialQuote: QuoteRow;
   initialItems: QuoteItemRow[];
   initialClients: ClientRow[];
+  /** Chantier déjà démarré à partir de ce devis (s'il existe). */
+  initialProjectId: string | null;
 }) {
   const { tenantId, tenantName, canWrite } = useTenant();
   const router = useRouter();
@@ -360,6 +364,7 @@ export function QuoteEditor({
             <Lock className="size-3.5" aria-hidden /> Devis accepté : lignes verrouillées
           </span>
         ) : null}
+        {locked ? <ProjectLink quoteId={quoteId} title={head.title} canWrite={canWrite} projectId={initialProjectId} /> : null}
       </div>
 
       <HeaderCard head={head} clients={clients} canWrite={canWrite} editable={editable} locked={locked} onField={setField} onBlur={flushAll} />

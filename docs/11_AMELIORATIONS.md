@@ -14,6 +14,7 @@
 | **Modèles de devis** (menu *Modèles*) | 15 modèles par métier (gros œuvre, électricité, plomberie, finitions) intégrés au code (`packages/core/src/templates`) : structure sans prix, les prix sont repris de la bibliothèque de l'entreprise quand la désignation existe. « Enregistrer comme modèle » depuis un devis (RPC `save_quote_as_template`). |
 | **Taux de main d'œuvre** (Articles › Main d'œuvre) | Métier + heure/jour + taux, par entreprise (`labor_rates`). Le taux est copié dans le sous-détail : le modifier ne change pas un devis déjà établi. |
 | **Détail du prix d'une ligne** | Matériaux + main d'œuvre + matériel + divers → déboursé sec → frais généraux → marge → prix unitaire (`packages/core/src/pricing.ts`, arithmétique en centimes). Stocké dans `quote_items.breakdown` (JSON borné) ; la base ne lit que `unit_price` : le calcul des totaux est inchangé. Saisir un prix à la main retire le détail de la ligne. |
+| **Suivi de chantier** (menu *Chantiers*) | Un devis accepté devient un chantier en un geste (bouton dans le devis ou page *Chantiers*). **Avancement** ligne par ligne (0/25/50/75/100 % ou valeur libre, enregistré instantanément), **dépenses** réelles par nature (matériaux, main d'œuvre, matériel, divers) avec saisie rapide et calcul « ouvrier × jours » depuis les taux enregistrés, **bilan** : marché HT, réalisé HT, dépensé, marge à date, et comparaison prévu/dépensé par nature quand les lignes ont un détail de prix. Migration `0006` (`projects`, `item_progress`, `project_expenses`) ; un devis ne peut pas quitter « accepté » tant que son chantier existe (`project_exists`) ; calculs purs et testés dans `packages/core/src/project.ts` (aucune vue SQL, aucune valeur dérivée stockée). Les montants du bilan sont **hors taxes**. |
 | Partage WhatsApp | Texte prêt à envoyer (numéro, titre, total) via `wa.me` ; aucun lien privé exposé. |
 
 ## Propositions (non faites — à arbitrer)
@@ -23,7 +24,7 @@ Classées par rapport valeur/effort. Aucune estimation de durée, comme convenu.
 1. **Lien de consultation client + acceptation en ligne** (jeton à usage limité, expiration, journal). Le client voit le devis, l'accepte ou le refuse ; statut mis à jour. *Décision produit requise : durée de validité du lien, preuve d'acceptation.*
 2. **Paiement des abonnements** (Mobile Money / carte) via webhook signé → seul endroit où `service_role` sera nécessaire (secret serveur). *Fournisseur de paiement à choisir.*
 3. **PDF serveur personnalisable** (logo, couleurs, pied de page, mentions légales par pays) avec `@react-pdf/renderer`.
-4. **Factures + acomptes** générés depuis un devis accepté (numérotation séparée, rapprochement des paiements).
+4. **Factures + acomptes** générés depuis un devis accepté / un chantier (numérotation séparée, rapprochement des paiements). *Moyen de paiement à choisir.*
 5. **Mode hors-ligne (PWA)** : saisie de devis sans réseau, synchronisation ensuite — décisif pour les chantiers mal couverts.
 
 **Valeur moyenne**

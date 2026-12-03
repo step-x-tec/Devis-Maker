@@ -71,8 +71,8 @@ select test.ok(not has_table_privilege('anon', 'public.zz_future_tbl', 'select')
 select test.ok(
   (select array_agg(c.relname::text order by c.relname::text) from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname <> 'zz_future_tbl')
-  = array['ai_usage_events','audit_log','catalog_items','clients','labor_rates','license_keys','memberships','plans','platform_admins',
-          'profiles','quote_items','quote_template_items','quote_templates','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
+  = array['ai_usage_events','audit_log','catalog_items','clients','item_progress','labor_rates','license_keys','memberships','plans','platform_admins',
+          'profiles','project_expenses','projects','quote_items','quote_template_items','quote_templates','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
   'liste exacte des tables de public');
 
 select test.ok(
@@ -80,7 +80,8 @@ select test.ok(
      select table_name, string_agg(privilege_type, ',' order by privilege_type) privs
        from information_schema.table_privileges
       where grantee = 'authenticated' and table_schema = 'public' and table_name <> 'zz_future_tbl' group by table_name) t)
-  = 'audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | labor_rates:DELETE,SELECT | memberships:SELECT | plans:SELECT | profiles:SELECT'
+  = 'audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | item_progress:SELECT | labor_rates:DELETE,SELECT | memberships:SELECT | plans:SELECT | profiles:SELECT'
+    || ' | project_expenses:DELETE,SELECT | projects:DELETE,SELECT'
     || ' | quote_items:DELETE,SELECT | quote_template_items:DELETE,SELECT | quote_templates:DELETE,SELECT | quote_translations:DELETE,SELECT | quotes:DELETE,SELECT | support_messages:SELECT'
     || ' | support_threads:SELECT | tenant_glossary:DELETE,SELECT | tenants:SELECT',
   'droits de table exacts pour authenticated (aucun droit sur license_keys en table, platform_admins, ai_usage_events)');
@@ -96,9 +97,14 @@ select test.ok(
     || ' | catalog_items.UPDATE=category,label,label_en,unit,unit_price'
     || ' | clients.INSERT=address,email,id,name,notes,phone,tax_id,tenant_id'
     || ' | clients.UPDATE=address,deleted_at,email,name,notes,phone,tax_id'
+    || ' | item_progress.UPDATE=pct'
     || ' | labor_rates.INSERT=id,rate,tenant_id,trade,unit'
     || ' | labor_rates.UPDATE=rate,trade,unit'
     || ' | profiles.UPDATE=display_name,locale,phone'
+    || ' | project_expenses.INSERT=amount,created_by,id,incurred_on,kind,label,project_id,qty,supplier,tenant_id,unit'
+    || ' | project_expenses.UPDATE=amount,incurred_on,kind,label,qty,supplier,unit'
+    || ' | projects.INSERT=created_by,due_on,id,name,notes,quote_id,started_on,status,tenant_id'
+    || ' | projects.UPDATE=due_on,name,notes,started_on,status'
     || ' | quote_items.INSERT=breakdown,id,label,position,qty,quote_id,tenant_id,unit,unit_price'
     || ' | quote_items.UPDATE=breakdown,label,position,qty,unit,unit_price'
     || ' | quote_template_items.INSERT=breakdown,id,label,position,qty,template_id,tenant_id,unit,unit_price'

@@ -15,7 +15,7 @@ SaaS de devis BTP (Afrique de l'Ouest), STEP-X Technologies. **Langue des échan
 
 ## Structure
 `apps/web` (clients) · `apps/admin` (back-office, domaine séparé) · `packages/core` (logique pure, totaux, Zod, erreurs) · `packages/db` (types) · `packages/ui` (composants) · `supabase/{migrations,tests}` · `docs/` · `reference/` (prototype, lecture seule).
-Les appels aux données passent par `apps/web/src/lib/{queries,actions,session}.ts`. Éditeur de devis : `components/quotes/quote-editor.tsx` (orchestration) + `components/quotes/editor/*` (affichage, file d'écriture `use-write-queue`) ; opérations sur les lignes pures dans `packages/core/src/quote-lines.ts`. Garde-fous de sécurité purs dans `packages/core/src/security/`. Sous-détail de prix : `packages/core/src/pricing.ts` ; modèles par métier : `packages/core/src/templates/` (sans prix, jamais inventés).
+Les appels aux données passent par `apps/web/src/lib/{queries,actions,session}.ts`. Éditeur de devis : `components/quotes/quote-editor.tsx` (orchestration) + `components/quotes/editor/*` (affichage, file d'écriture `use-write-queue`) ; opérations sur les lignes pures dans `packages/core/src/quote-lines.ts`. Garde-fous de sécurité purs dans `packages/core/src/security/`. Sous-détail de prix : `packages/core/src/pricing.ts` ; modèles par métier : `packages/core/src/templates/` (sans prix, jamais inventés). Suivi de chantier : calculs purs dans `packages/core/src/project.ts`, données via `apps/web/src/lib/project-queries.ts`, écrans `components/projects/*` ; `item_progress` n'est jamais créée par le client (trigger de démarrage) ; listes potentiellement longues lues par tranches avec `lib/paginate.ts` (PostgREST plafonne à 1000 lignes sans erreur).
 
 ## Règles de sécurité (voir docs/03_SECURITY_BASELINE.md)
 - RLS activé partout ; `GRANT` colonne par colonne ; aucun droit à `anon` sauf lecture de `plans`.
@@ -42,6 +42,7 @@ Les appels aux données passent par `apps/web/src/lib/{queries,actions,session}.
 - Fluidité : respecter les budgets de `docs/06_UX_PERFORMANCE.md` (≤ 250 Ko de JS par page, pas de police externe, interface optimiste, squelettes `loading.tsx`).
 
 ## Pièges déjà rencontrés
+- PostgREST tronque en silence à 1000 lignes : toute liste qui alimente un total (dépenses, lignes) passe par `fetchAll` (`lib/paginate.ts`). Un `UPDATE`/`DELETE` refusé par la RLS ne renvoie aucune erreur : vérifier qu'une ligne a changé (`.select('id')`).
 - Trigger d'inscription trop ambitieux ⇒ « Database error saving new user » : garder `handle_new_user` minimal (la création d'entreprise passe par la RPC `create_tenant`).
 - Templates PDF en concaténation de chaînes ⇒ variables non définies : utiliser des composants.
 - SQL collé dans l'éditeur ⇒ erreurs d'ordre : migrations versionnées uniquement.

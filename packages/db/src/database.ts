@@ -1,5 +1,5 @@
 /**
- * Types de la base — ÉCRITS À LA MAIN pour correspondre à supabase/migrations/0001, 0002 et 0003.
+ * Types de la base — ÉCRITS À LA MAIN pour correspondre à supabase/migrations/0001 à 0006.
  * Une fois le projet Supabase de dev créé, les régénérer : `npm run db:types`
  * (écrit database.generated.ts) puis remplacer cet export par le fichier généré.
  *
@@ -314,6 +314,81 @@ export interface Database {
           breakdown?: Json | null;
         };
         Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null };
+        Relationships: [];
+      };
+      projects: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          quote_id: string;
+          name: string;
+          status: 'active' | 'paused' | 'done';
+          started_on: string;
+          due_on: string | null;
+          notes: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          tenant_id: string;
+          quote_id: string;
+          name: string;
+          status?: 'active' | 'paused' | 'done';
+          started_on?: string;
+          due_on?: string | null;
+          notes?: string | null;
+          created_by: string;
+        };
+        Update: { name?: string; status?: 'active' | 'paused' | 'done'; started_on?: string; due_on?: string | null; notes?: string | null };
+        Relationships: [];
+      };
+      /** Créée par le serveur (trigger à la création du chantier) ; le client ne peut que modifier `pct`. */
+      item_progress: {
+        Row: { item_id: string; tenant_id: string; quote_id: string; project_id: string; pct: number; updated_at: string };
+        Insert: never;
+        Update: { pct?: number };
+        Relationships: [];
+      };
+      project_expenses: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          project_id: string;
+          incurred_on: string;
+          kind: 'material' | 'labor' | 'equipment' | 'other';
+          label: string;
+          amount: number;
+          qty: number | null;
+          unit: string | null;
+          supplier: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          tenant_id: string;
+          project_id: string;
+          incurred_on?: string;
+          kind: 'material' | 'labor' | 'equipment' | 'other';
+          label: string;
+          amount: number;
+          qty?: number | null;
+          unit?: string | null;
+          supplier?: string | null;
+          created_by: string;
+        };
+        Update: {
+          incurred_on?: string;
+          kind?: 'material' | 'labor' | 'equipment' | 'other';
+          label?: string;
+          amount?: number;
+          qty?: number | null;
+          unit?: string | null;
+          supplier?: string | null;
+        };
         Relationships: [];
       };
       tenant_glossary: {
