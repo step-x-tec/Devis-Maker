@@ -1,4 +1,4 @@
-import { BookmarkCheck, BookmarkPlus, ChevronDown, ChevronUp, Copy, Plus, Trash2 } from 'lucide-react';
+import { BookmarkCheck, BookmarkPlus, Calculator, ChevronDown, ChevronUp, Copy, Plus, Trash2 } from 'lucide-react';
 import { Button, Card, Input, cn } from '@devispro/ui';
 import { computeTotals, formatMoney } from '@devispro/core';
 import type { Draft } from './types';
@@ -26,6 +26,7 @@ export interface LinesCardProps {
   onDuplicate: (id: string) => void;
   onSaveToLibrary: (d: Draft) => void;
   onSaveAllToLibrary: () => void;
+  onOpenDetail: (id: string) => void;
 }
 
 /** Tableau des lignes du devis : présentationnel, toute la logique est dans l'éditeur. */
@@ -62,9 +63,14 @@ export function LinesCard(p: LinesCardProps) {
                 />
                 <Input aria-label="Quantité" inputMode="decimal" value={d.qty} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { qty: e.target.value })} />
                 <Input aria-label="Unité" value={d.unit} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { unit: e.target.value })} />
-                <Input aria-label="Prix unitaire" inputMode="decimal" value={d.unit_price} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { unit_price: e.target.value })} />
+                <Input aria-label="Prix unitaire" inputMode="decimal" value={d.unit_price} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, d.breakdown ? { unit_price: e.target.value, breakdown: null } : { unit_price: e.target.value })} />
                 <p className="col-span-3 text-right text-sm font-semibold tabular-nums sm:col-span-1">{formatMoney(lineTotal, p.currency)}</p>
                 <div className="col-span-3 flex justify-end gap-0.5 sm:col-span-1">
+                  {p.editable || d.breakdown ? (
+                    <IconButton label={d.breakdown ? `Voir le détail du prix de ${d.label}` : `Détailler le prix de ${d.label}`} onClick={() => p.onOpenDetail(d.id)}>
+                      <Calculator className={cn('size-4', d.breakdown && 'text-brand-600')} />
+                    </IconButton>
+                  ) : null}
                   {p.canWrite ? (
                     p.inLibrary(d) ? (
                       <span className="grid size-10 place-items-center text-emerald-600 sm:size-8" title="Déjà dans la bibliothèque">

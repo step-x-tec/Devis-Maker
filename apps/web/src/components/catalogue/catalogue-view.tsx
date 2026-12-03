@@ -1,10 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import { BookOpen, Languages, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { BookOpen, HardHat, Languages, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, cn, useToast } from '@devispro/ui';
 import { catalogItemSchema, formatMoney, friendlyError, glossaryTermSchema } from '@devispro/core';
 import { useTenant } from '../tenant-context';
+import { LaborRatesPanel } from './labor-rates-panel';
 import {
   useCatalog,
   useCreateCatalogItem,
@@ -15,11 +16,20 @@ import {
   useUpdateCatalogItem,
   type CatalogRow,
   type GlossaryRow,
+  type LaborRateRow,
 } from '@/lib/queries';
 
-type Tab = 'items' | 'glossary';
+type Tab = 'items' | 'labor' | 'glossary';
 
-export function CatalogueView({ initialItems, initialGlossary }: { initialItems: CatalogRow[]; initialGlossary: GlossaryRow[] }) {
+export function CatalogueView({
+  initialItems,
+  initialGlossary,
+  initialRates,
+}: {
+  initialItems: CatalogRow[];
+  initialGlossary: GlossaryRow[];
+  initialRates: LaborRateRow[];
+}) {
   const { tenantId, currency, canWrite } = useTenant();
   const toast = useToast();
   const { data: items = [] } = useCatalog(tenantId, initialItems);
@@ -90,7 +100,13 @@ export function CatalogueView({ initialItems, initialGlossary }: { initialItems:
     <>
       <PageHeader
         title="Articles"
-        description={tab === 'items' ? `${items.length} article${items.length > 1 ? 's' : ''} en bibliothèque` : `${glossary.length} terme${glossary.length > 1 ? 's' : ''} imposé${glossary.length > 1 ? 's' : ''}`}
+        description={
+          tab === 'items'
+            ? `${items.length} article${items.length > 1 ? 's' : ''} en bibliothèque`
+            : tab === 'labor'
+              ? "Coût de vos ouvriers, repris dans le détail des prix"
+              : `${glossary.length} terme${glossary.length > 1 ? 's' : ''} imposé${glossary.length > 1 ? 's' : ''}`
+        }
         actions={
           canWrite && tab === 'items' ? (
             <Button onClick={() => setEditing('new')}>
@@ -104,6 +120,7 @@ export function CatalogueView({ initialItems, initialGlossary }: { initialItems:
         {(
           [
             ['items', 'Bibliothèque', BookOpen],
+            ['labor', "Main d'œuvre", HardHat],
             ['glossary', 'Glossaire de traduction', Languages],
           ] as const
         ).map(([value, label, Icon]) => (
@@ -169,6 +186,8 @@ export function CatalogueView({ initialItems, initialGlossary }: { initialItems:
             </ul>
           )}
         </>
+      ) : tab === 'labor' ? (
+        <LaborRatesPanel initialRates={initialRates} />
       ) : (
         <>
           <Card className="mb-4 space-y-3">

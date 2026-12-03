@@ -11,6 +11,9 @@ export type QuoteItemRow = Row<'quote_items'>;
 export type CatalogRow = Row<'catalog_items'>;
 export type GlossaryRow = Row<'tenant_glossary'>;
 export type TranslationRow = Row<'quote_translations'>;
+export type LaborRateRow = Row<'labor_rates'>;
+export type TemplateRow = Row<'quote_templates'>;
+export type TemplateItemRow = Row<'quote_template_items'>;
 
 export const keys = {
   clients: (tenantId: string) => ['clients', tenantId] as const,
@@ -19,11 +22,13 @@ export const keys = {
   items: (quoteId: string) => ['items', quoteId] as const,
   catalog: (tenantId: string) => ['catalog', tenantId] as const,
   glossary: (tenantId: string) => ['glossary', tenantId] as const,
+  labor: (tenantId: string) => ['labor-rates', tenantId] as const,
+  templates: (tenantId: string) => ['templates', tenantId] as const,
   translation: (quoteId: string) => ['translation', quoteId] as const,
   aiCredits: (tenantId: string) => ['ai-credits', tenantId] as const,
 };
 
-function throwIf(error: { message: string } | null): asserts error is null {
+export function throwIf(error: { message: string } | null): asserts error is null {
   if (error) throw new Error(error.message);
 }
 
@@ -179,7 +184,7 @@ export function useDuplicateQuote(tenantId: string) {
 }
 
 /* ───────────── Mutations optimistes génériques (listes triées avec `id`) ───────────── */
-function useOptimisticList<T extends { id: string }, V>(
+export function useOptimisticList<T extends { id: string }, V>(
   queryKey: readonly unknown[],
   mutationFn: (v: V) => Promise<unknown>,
   apply: (old: T[], v: V) => T[],
@@ -316,4 +321,57 @@ export function useAiCredits(tenantId: string) {
     },
     staleTime: 60_000,
   });
+}
+
+/* ───────────── Taux de main d'œuvre ───────────── */
+const byTrade = (a: { trade: string }, b: { trade: string }) => a.trade.localeCompare(b.trade, 'fr');
+
+export function useLaborRates(tenantId: string, initialData?: LaborRateRow[]) {
+  return useQuery({
+    queryKey: keys.labor(tenantId),
+    queryFn: async () => {
+      const { data, error } = await supabaseBrowser().from('labor_rates').select('*').eq('tenant_id', tenantId).order('trade');
+      throwIf(error);
+      return data;
+    },
+    initialData,
+  });
+}
+
+export type LaborRateValues = { trade: string; unit: 'h' | 'j'; rate: number };
+
+export function useCreateLaborRate(tenantId: string) {
+  return useOptimisticList<LaborRateRow, LaborRateValues & { id: string }>(
+    keys.labor(tenantId),
+    async (input) => {
+      const { error } = await supabaseBrowser().from('labor_rates').insert({ ...input, tenant_id: tenantId });
+      throwIf(error);
+    },
+    (old, v) => {
+      const now = new Date().toISOString();
+      return [...old, { ...v, tenant_id: tenantId, created_at: now, updated_at: now }].sort(byTrade);
+    },
+  );
+}
+
+export function useUpdateLaborRate(tenantId: string) {
+  return useOptimisticList<LaborRateRow, LaborRateValues & { id: string }>(
+    keys.labor(tenantId),
+    async ({ id, ...patch }) => {
+      const { error } = await supabaseBrowser().from('labor_rates').update(patch).eq('id', id);
+      throwIf(error);
+    },
+    (old, { id, ...patch }) => old.map((r) => (r.id === id ? { ...r, ...patch } : r)).sort(byTrade),
+  );
+}
+
+export function useDeleteLaborRate(tenantId: string) {
+  return useOptimisticList<LaborRateRow, string>(
+    keys.labor(tenantId),
+    async (id) => {
+      const { error } = await supabaseBrowser().from('labor_rates').delete().eq('id', id);
+      throwIf(error);
+    },
+    (old, id) => old.filter((r) => r.id !== id),
+  );
 }

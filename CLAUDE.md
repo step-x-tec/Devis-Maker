@@ -15,7 +15,7 @@ SaaS de devis BTP (Afrique de l'Ouest), STEP-X Technologies. **Langue des échan
 
 ## Structure
 `apps/web` (clients) · `apps/admin` (back-office, domaine séparé) · `packages/core` (logique pure, totaux, Zod, erreurs) · `packages/db` (types) · `packages/ui` (composants) · `supabase/{migrations,tests}` · `docs/` · `reference/` (prototype, lecture seule).
-Les appels aux données passent par `apps/web/src/lib/{queries,actions,session}.ts`. Éditeur de devis : `components/quotes/quote-editor.tsx` (orchestration) + `components/quotes/editor/*` (affichage, file d'écriture `use-write-queue`) ; opérations sur les lignes pures dans `packages/core/src/quote-lines.ts`. Garde-fous de sécurité purs dans `packages/core/src/security/`.
+Les appels aux données passent par `apps/web/src/lib/{queries,actions,session}.ts`. Éditeur de devis : `components/quotes/quote-editor.tsx` (orchestration) + `components/quotes/editor/*` (affichage, file d'écriture `use-write-queue`) ; opérations sur les lignes pures dans `packages/core/src/quote-lines.ts`. Garde-fous de sécurité purs dans `packages/core/src/security/`. Sous-détail de prix : `packages/core/src/pricing.ts` ; modèles par métier : `packages/core/src/templates/` (sans prix, jamais inventés).
 
 ## Règles de sécurité (voir docs/03_SECURITY_BASELINE.md)
 - RLS activé partout ; `GRANT` colonne par colonne ; aucun droit à `anon` sauf lecture de `plans`.

@@ -19,15 +19,19 @@ import {
   normalize,
   quoteItemSchema,
   renumber,
+  type Breakdown,
   type TranslationSource,
 } from '@devispro/core';
 import { useTenant } from '../tenant-context';
-import { keys, useCatalog, useClients, useCreateCatalogItem, useDuplicateQuote, useQuoteTranslation, type ClientRow, type QuoteItemRow, type QuoteRow } from '@/lib/queries';
+import { keys, useCatalog, useClients, useCreateCatalogItem, useDuplicateQuote, useLaborRates, useQuoteTranslation, type ClientRow, type QuoteItemRow, type QuoteRow } from '@/lib/queries';
+import { useSaveQuoteAsTemplate } from '@/lib/template-queries';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { TranslatePanel, translationStatus, useSourceHash } from './translate-panel';
 import { ActionsBar } from './editor/actions-bar';
 import { HeaderCard } from './editor/header-card';
 import { LinesCard } from './editor/lines-card';
+import { PriceDetail } from './editor/price-detail';
+import { SaveTemplateDialog } from './editor/save-template-dialog';
 import { SaveIndicator } from './editor/save-indicator';
 import { TotalsCard } from './editor/totals-card';
 import { num, toDraft, type Draft, type Head } from './editor/types';
@@ -58,6 +62,10 @@ export function QuoteEditor({
   const { data: catalog = [] } = useCatalog(tenantId);
   const createCatalogItem = useCreateCatalogItem(tenantId);
   const duplicateQuote = useDuplicateQuote(tenantId);
+  const { data: laborRates = [] } = useLaborRates(tenantId);
+  const saveTemplate = useSaveQuoteAsTemplate(tenantId);
+  const [detailId, setDetailId] = React.useState<string | null>(null);
+  const [savingTemplate, setSavingTemplate] = React.useState(false);
   const { data: translation, isLoading: translationLoading } = useQuoteTranslation(initialQuote.id);
   const [translating, setTranslating] = React.useState(false);
 
@@ -129,7 +137,7 @@ export function QuoteEditor({
       const parsed = quoteItemSchema.safeParse({ label: d.label, unit: d.unit || 'u', qty: num(d.qty), unit_price: num(d.unit_price) });
       if (!parsed.success) return; // ligne invalide : surlignée en rouge, pas enregistrée
       enqueue(`item:${id}`, async () => {
-        const { error } = await sb.from('quote_items').update(parsed.data).eq('id', id);
+        const { error } = await sb.from('quote_items').update({ ...parsed.data, breakdown: d.breakdown }).eq('id', id);
         if (error) throw new Error(error.message);
       });
     },
@@ -152,6 +160,7 @@ export function QuoteEditor({
         unit: d.unit.trim() || 'u',
         qty: num(d.qty),
         unit_price: num(d.unit_price),
+        breakdown: d.breakdown,
       });
       if (error) throw new Error(error.message);
     });
@@ -159,7 +168,7 @@ export function QuoteEditor({
   const focusLabel = (id: string) => requestAnimationFrame(() => document.getElementById(`label-${id}`)?.focus());
 
   function addItem() {
-    const draft: Draft = { id: crypto.randomUUID(), position: nextPosition(itemsRef.current), label: 'Nouvelle ligne', unit: 'u', qty: '1', unit_price: '0' };
+    const draft: Draft = { id: crypto.randomUUID(), position: nextPosition(itemsRef.current), label: 'Nouvelle ligne', unit: 'u', qty: '1', unit_price: '0', breakdown: null };
     setList([...itemsRef.current, draft]);
     insertItem(draft);
     focusLabel(draft.id);
@@ -274,6 +283,26 @@ export function QuoteEditor({
     );
   }
 
+  /** Appliquer un sous-détail : le prix unitaire calculé est écrit avec le détail (la base ne lit que le prix). */
+  function applyDetail(id: string, breakdown: Breakdown | null, unitPrice: number) {
+    editItem(id, { breakdown, unit_price: String(unitPrice) });
+    flushAll();
+  }
+
+  async function saveAsTemplate(v: { name: string; trade: string | null }) {
+    await waitSaved();
+    saveTemplate.mutate(
+      { quoteId, ...v },
+      {
+        onSuccess: () => {
+          setSavingTemplate(false);
+          toast.success('Modèle enregistré : retrouvez-le dans « Modèles ».');
+        },
+        onError: (e) => toast.error(friendlyError(e)),
+      },
+    );
+  }
+
   /* ── Traduction ── */
   const translationSource = React.useMemo<TranslationSource>(
     () => ({
@@ -319,6 +348,7 @@ export function QuoteEditor({
         duplicating={duplicateQuote.isPending}
         onTranslate={() => setTranslating(true)}
         onDuplicate={duplicateThisQuote}
+        onSaveTemplate={() => setSavingTemplate(true)}
         onShare={shareWhatsApp}
       />
 
@@ -351,6 +381,7 @@ export function QuoteEditor({
         onDuplicate={duplicateItem}
         onSaveToLibrary={saveToLibrary}
         onSaveAllToLibrary={saveAllToLibrary}
+        onOpenDetail={setDetailId}
       />
 
       <TotalsCard totals={totals} currency={currency} discountPct={num(head.discount_pct)} tvaRate={num(head.tva_rate)} />
@@ -364,6 +395,20 @@ export function QuoteEditor({
           ))}
         </datalist>
       ) : null}
+
+      {detailId && items.some((d) => d.id === detailId) ? (
+        <PriceDetail
+          key={detailId}
+          line={items.find((d) => d.id === detailId)!}
+          currency={currency}
+          rates={laborRates}
+          editable={editable}
+          onApply={(b, price) => applyDetail(detailId, b, price)}
+          onClose={() => setDetailId(null)}
+        />
+      ) : null}
+
+      <SaveTemplateDialog open={savingTemplate} defaultName={head.title.trim()} pending={saveTemplate.isPending} onClose={() => setSavingTemplate(false)} onSubmit={saveAsTemplate} />
 
       <TranslatePanel open={translating} onClose={() => setTranslating(false)} quoteId={quoteId} source={translationSource} hash={sourceHash} beforeRun={waitSaved} />
     </div>

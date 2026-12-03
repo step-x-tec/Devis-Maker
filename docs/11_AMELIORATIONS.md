@@ -11,6 +11,9 @@
 | Dupliquer une ligne · monter/descendre · renumérotation | Gain de temps en saisie. |
 | **Durcissement sécurité** | Build refusé si une clé privilégiée est dans une variable publique ; CSP à nonce ; cookies/redirections/en-têtes renforcés ; migration `0004` ; droits figés par test ; scans automatiques (secrets, architecture, code navigateur). Voir `12_SECURITE_CLES_ET_DONNEES.md`. |
 | **Éditeur de devis restructuré** | Composant de 700 lignes découpé en modules (affichage, file d'écriture, logique pure testée dans `core`). |
+| **Modèles de devis** (menu *Modèles*) | 15 modèles par métier (gros œuvre, électricité, plomberie, finitions) intégrés au code (`packages/core/src/templates`) : structure sans prix, les prix sont repris de la bibliothèque de l'entreprise quand la désignation existe. « Enregistrer comme modèle » depuis un devis (RPC `save_quote_as_template`). |
+| **Taux de main d'œuvre** (Articles › Main d'œuvre) | Métier + heure/jour + taux, par entreprise (`labor_rates`). Le taux est copié dans le sous-détail : le modifier ne change pas un devis déjà établi. |
+| **Détail du prix d'une ligne** | Matériaux + main d'œuvre + matériel + divers → déboursé sec → frais généraux → marge → prix unitaire (`packages/core/src/pricing.ts`, arithmétique en centimes). Stocké dans `quote_items.breakdown` (JSON borné) ; la base ne lit que `unit_price` : le calcul des totaux est inchangé. Saisir un prix à la main retire le détail de la ligne. |
 | Partage WhatsApp | Texte prêt à envoyer (numéro, titre, total) via `wa.me` ; aucun lien privé exposé. |
 
 ## Propositions (non faites — à arbitrer)
@@ -24,7 +27,7 @@ Classées par rapport valeur/effort. Aucune estimation de durée, comme convenu.
 5. **Mode hors-ligne (PWA)** : saisie de devis sans réseau, synchronisation ensuite — décisif pour les chantiers mal couverts.
 
 **Valeur moyenne**
-6. Modèles de devis (par type de chantier) et sections/lots avec sous-totaux.
+6. Sections/lots avec sous-totaux (les modèles de devis sont faits).
 7. Import CSV/Excel de la bibliothèque et export des devis.
 8. Rappels (devis envoyés sans réponse, validité qui expire) par e-mail/WhatsApp.
 9. Tableau de bord : taux d'acceptation, CA par client, devis à relancer.

@@ -171,6 +171,7 @@ export interface Database {
           unit: string;
           qty: number;
           unit_price: number;
+          breakdown: Json | null;
           created_at: string;
         };
         Insert: {
@@ -182,8 +183,9 @@ export interface Database {
           unit?: string;
           qty?: number;
           unit_price?: number;
+          breakdown?: Json | null;
         };
-        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number };
+        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null };
         Relationships: [];
       };
       license_keys: {
@@ -275,6 +277,45 @@ export interface Database {
         Update: { label?: string; unit?: string; unit_price?: number; category?: string | null; label_en?: string | null };
         Relationships: [];
       };
+      labor_rates: {
+        Row: { id: string; tenant_id: string; trade: string; unit: 'h' | 'j'; rate: number; created_at: string; updated_at: string };
+        Insert: { id?: string; tenant_id: string; trade: string; unit?: 'h' | 'j'; rate?: number };
+        Update: { trade?: string; unit?: 'h' | 'j'; rate?: number };
+        Relationships: [];
+      };
+      quote_templates: {
+        Row: { id: string; tenant_id: string; name: string; trade: string | null; notes: string | null; created_at: string; updated_at: string };
+        Insert: { id?: string; tenant_id: string; name: string; trade?: string | null; notes?: string | null };
+        Update: { name?: string; trade?: string | null; notes?: string | null };
+        Relationships: [];
+      };
+      quote_template_items: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          template_id: string;
+          position: number;
+          label: string;
+          unit: string;
+          qty: number;
+          unit_price: number;
+          breakdown: Json | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          tenant_id: string;
+          template_id: string;
+          position?: number;
+          label: string;
+          unit?: string;
+          qty?: number;
+          unit_price?: number;
+          breakdown?: Json | null;
+        };
+        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null };
+        Relationships: [];
+      };
       tenant_glossary: {
         Row: { id: string; tenant_id: string; lang: 'en'; source: string; target: string; created_at: string };
         Insert: { id?: string; tenant_id: string; lang?: 'en'; source: string; target: string };
@@ -308,6 +349,10 @@ export interface Database {
     };
     Views: { [_ in never]: never };
     Functions: {
+      save_quote_as_template: {
+        Args: { p_quote: string; p_name: string; p_trade?: string | null; p_template?: string };
+        Returns: string;
+      };
       duplicate_quote: {
         Args: { p_source: string; p_new_id?: string; p_title?: string | null };
         Returns: string;

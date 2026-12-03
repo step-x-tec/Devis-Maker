@@ -35,7 +35,8 @@ select test.ok(
     'public.am_i_platform_admin()',
     'public.create_tenant(text,text,text)',
     'public.duplicate_quote(uuid,uuid,text)',
-    'public.redeem_license(uuid,text)'
+    'public.redeem_license(uuid,text)',
+    'public.save_quote_as_template(uuid,text,text,uuid)'
   ]::text[],
   'liste exacte des fonctions exécutables par authenticated');
 
@@ -70,8 +71,8 @@ select test.ok(not has_table_privilege('anon', 'public.zz_future_tbl', 'select')
 select test.ok(
   (select array_agg(c.relname::text order by c.relname::text) from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname <> 'zz_future_tbl')
-  = array['ai_usage_events','audit_log','catalog_items','clients','license_keys','memberships','plans','platform_admins',
-          'profiles','quote_items','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
+  = array['ai_usage_events','audit_log','catalog_items','clients','labor_rates','license_keys','memberships','plans','platform_admins',
+          'profiles','quote_items','quote_template_items','quote_templates','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
   'liste exacte des tables de public');
 
 select test.ok(
@@ -79,8 +80,8 @@ select test.ok(
      select table_name, string_agg(privilege_type, ',' order by privilege_type) privs
        from information_schema.table_privileges
       where grantee = 'authenticated' and table_schema = 'public' and table_name <> 'zz_future_tbl' group by table_name) t)
-  = 'audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | memberships:SELECT | plans:SELECT | profiles:SELECT'
-    || ' | quote_items:DELETE,SELECT | quote_translations:DELETE,SELECT | quotes:DELETE,SELECT | support_messages:SELECT'
+  = 'audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | labor_rates:DELETE,SELECT | memberships:SELECT | plans:SELECT | profiles:SELECT'
+    || ' | quote_items:DELETE,SELECT | quote_template_items:DELETE,SELECT | quote_templates:DELETE,SELECT | quote_translations:DELETE,SELECT | quotes:DELETE,SELECT | support_messages:SELECT'
     || ' | support_threads:SELECT | tenant_glossary:DELETE,SELECT | tenants:SELECT',
   'droits de table exacts pour authenticated (aucun droit sur license_keys en table, platform_admins, ai_usage_events)');
 
@@ -95,9 +96,15 @@ select test.ok(
     || ' | catalog_items.UPDATE=category,label,label_en,unit,unit_price'
     || ' | clients.INSERT=address,email,id,name,notes,phone,tax_id,tenant_id'
     || ' | clients.UPDATE=address,deleted_at,email,name,notes,phone,tax_id'
+    || ' | labor_rates.INSERT=id,rate,tenant_id,trade,unit'
+    || ' | labor_rates.UPDATE=rate,trade,unit'
     || ' | profiles.UPDATE=display_name,locale,phone'
-    || ' | quote_items.INSERT=id,label,position,qty,quote_id,tenant_id,unit,unit_price'
-    || ' | quote_items.UPDATE=label,position,qty,unit,unit_price'
+    || ' | quote_items.INSERT=breakdown,id,label,position,qty,quote_id,tenant_id,unit,unit_price'
+    || ' | quote_items.UPDATE=breakdown,label,position,qty,unit,unit_price'
+    || ' | quote_template_items.INSERT=breakdown,id,label,position,qty,template_id,tenant_id,unit,unit_price'
+    || ' | quote_template_items.UPDATE=breakdown,label,position,qty,unit,unit_price'
+    || ' | quote_templates.INSERT=id,name,notes,tenant_id,trade'
+    || ' | quote_templates.UPDATE=name,notes,trade'
     || ' | quote_translations.INSERT=content,lang,model,quote_id,reviewed,source_hash,tenant_id'
     || ' | quote_translations.UPDATE=content,model,reviewed,source_hash'
     || ' | quotes.INSERT=client_id,created_by,currency,discount_pct,id,issued_on,notes,status,tenant_id,title,tva_rate,valid_until'

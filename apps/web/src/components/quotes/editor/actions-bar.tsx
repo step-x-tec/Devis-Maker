@@ -1,4 +1,4 @@
-import { Check, Copy, Languages, Printer, Share2 } from 'lucide-react';
+import { Check, Copy, Languages, LayoutTemplate, Printer, Share2 } from 'lucide-react';
 import { Button } from '@devispro/ui';
 import type { TranslationStatus } from '../translate-panel';
 
@@ -10,6 +10,7 @@ export function ActionsBar({
   duplicating,
   onTranslate,
   onDuplicate,
+  onSaveTemplate,
   onShare,
 }: {
   quoteId: string;
@@ -18,6 +19,7 @@ export function ActionsBar({
   duplicating: boolean;
   onTranslate: () => void;
   onDuplicate: () => void;
+  onSaveTemplate: () => void;
   onShare: () => void;
 }) {
   const hasTranslation = translationStatus === 'current' || translationStatus === 'stale';
@@ -43,6 +45,11 @@ export function ActionsBar({
       {canWrite ? (
         <Button variant="secondary" size="sm" onClick={onDuplicate} loading={duplicating}>
           <Copy className="size-4" aria-hidden /> Dupliquer
+        </Button>
+      ) : null}
+      {canWrite ? (
+        <Button variant="secondary" size="sm" onClick={onSaveTemplate}>
+          <LayoutTemplate className="size-4" aria-hidden /> Enregistrer comme modèle
         </Button>
       ) : null}
       <Button variant="secondary" size="sm" onClick={onShare}>

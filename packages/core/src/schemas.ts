@@ -89,6 +89,25 @@ export const glossaryTermSchema = z.object({
 });
 export type GlossaryTermInput = z.infer<typeof glossaryTermSchema>;
 
+export const laborRateSchema = z.object({
+  trade: z.string().trim().min(1, 'Métier requis').max(80),
+  unit: z.enum(['h', 'j']),
+  rate: z.coerce.number().min(0, 'Taux ≥ 0').max(99_999_999_999),
+});
+export type LaborRateInput = z.infer<typeof laborRateSchema>;
+
+export const templateSaveSchema = z.object({
+  name: z.string().trim().min(1, 'Nom requis').max(120),
+  trade: z
+    .string()
+    .trim()
+    .max(40)
+    .transform((v) => v || null)
+    .nullable()
+    .default(null),
+});
+export type TemplateSaveInput = z.infer<typeof templateSaveSchema>;
+
 /** Les clés sont normalisées côté serveur (tirets/casse ignorés) ; on vérifie seulement la forme. */
 export const licenseKeySchema = z
   .string()

@@ -7,3 +7,5 @@ export * from './ai/groq';
 export * from './translation';
 export * from './security';
 export * from './quote-lines';
+export * from './pricing';
+export * from './templates';
