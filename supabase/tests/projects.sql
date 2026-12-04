@@ -172,6 +172,14 @@ select test.ok((select count(*) from public.quote_items where quote_id = :'q1') 
 select test.affects(format($$update public.quotes set status = 'sent' where id = %L$$, :'q1'), 1, 'devis libéré une fois le chantier supprimé');
 reset role;
 
+-- ---------------------------------------------------------------------
+-- 5. Migration 0007 : index et verrou du garde de démarrage
+-- ---------------------------------------------------------------------
+select test.ok((select count(*) = 2 from pg_indexes where schemaname = 'public' and indexname in ('project_expenses_tenant_idx', 'item_progress_tenant_idx')),
+               'index tenant_id présents (plafond de lignes sans balayage complet)');
+select test.ok((select p.prosrc ilike '%for share%' from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private' and p.proname = 'projects_guard'),
+               'le garde de démarrage verrouille le devis (FOR SHARE)');
+
 rollback;
 \echo
 \echo '=== TESTS 0006 : PASSÉS ==='

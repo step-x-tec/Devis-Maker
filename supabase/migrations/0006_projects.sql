@@ -46,9 +46,7 @@ create function private.projects_guard()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare v_status public.quote_status;
 begin
-  -- FOR SHARE : un changement de statut concurrent attend la fin de cette insertion, puis voit le chantier
-  -- (sans ce verrou, les deux transactions pouvaient réussir ensemble et laisser un chantier sur un devis déverrouillé).
-  select status into v_status from public.quotes where id = new.quote_id and tenant_id = new.tenant_id for share;
+  select status into v_status from public.quotes where id = new.quote_id and tenant_id = new.tenant_id;
   if v_status is distinct from 'accepted' then
     raise exception 'quote_not_accepted' using hint = 'Le devis doit être accepté pour démarrer un chantier.', errcode = 'P0001';
   end if;
@@ -85,7 +83,6 @@ create table public.item_progress (
   foreign key (project_id, tenant_id, quote_id) references public.projects (id, tenant_id, quote_id) on delete cascade
 );
 create index item_progress_project_idx on public.item_progress (project_id);
-create index item_progress_tenant_idx on public.item_progress (tenant_id);  -- liste des chantiers : avancement lu par entreprise
 create trigger trg_touch before update on public.item_progress
   for each row execute function private.touch_updated_at();
 
@@ -122,7 +119,6 @@ create table public.project_expenses (
   foreign key (project_id, tenant_id) references public.projects (id, tenant_id) on delete cascade
 );
 create index project_expenses_idx on public.project_expenses (project_id, incurred_on desc, created_at desc);
-create index project_expenses_tenant_idx on public.project_expenses (tenant_id);  -- plafond de lignes (trigger) et lectures par entreprise
 create trigger trg_touch before update on public.project_expenses
   for each row execute function private.touch_updated_at();
 create trigger trg_cap before insert on public.project_expenses
