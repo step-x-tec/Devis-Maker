@@ -104,7 +104,9 @@ export function amountInWords(amount: number, currency: string, lang: DocLang): 
   // Français : pluriel à partir de 2 (zéro franc, un franc) ; anglais : pluriel sauf pour exactement 1 (zero francs)
   const plural = lang === 'en' ? whole !== 1 : whole > 1;
   const unit = names ? (plural ? names[1] : names[0]) : currency;
-  let text = `${lang === 'en' ? en(whole) : fr(whole)} ${unit}`;
-  if (minor > 0) text += lang === 'en' ? ` and ${minor} cents` : ` et ${minor} centime${minor > 1 ? 's' : ''}`;
+  // Français : « un million DE francs », « deux millions D'euros » (million/milliard sont des noms) ; pas pour « un million deux cent mille francs »
+  const link = lang === 'fr' && whole > 0 && whole % 1e6 === 0 ? (/^[aeiouyhéèêàâîïôûù]/i.test(unit) ? " d'" : ' de ') : ' ';
+  let text = `${lang === 'en' ? en(whole) : fr(whole)}${link}${unit}`;
+  if (minor > 0) text += lang === 'en' ? ` and ${minor} cent${minor === 1 ? '' : 's'}` : ` et ${minor} centime${minor > 1 ? 's' : ''}`;
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

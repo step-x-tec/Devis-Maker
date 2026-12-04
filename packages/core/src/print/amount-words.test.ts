@@ -31,12 +31,12 @@ describe('amountInWords (français)', () => {
     [80000, 'Quatre-vingt mille francs CFA'],
     [200000, 'Deux cent mille francs CFA'],
     [250500, 'Deux cent cinquante mille cinq cents francs CFA'],
-    [1000000, 'Un million francs CFA'],
-    [2000000, 'Deux millions francs CFA'],
+    [1000000, 'Un million de francs CFA'],
+    [2000000, 'Deux millions de francs CFA'],
     [1080000, 'Un million quatre-vingt mille francs CFA'],
-    [200000000, 'Deux cents millions francs CFA'],
-    [80000000, 'Quatre-vingts millions francs CFA'],
-    [1500000000, 'Un milliard cinq cents millions francs CFA'],
+    [200000000, 'Deux cents millions de francs CFA'],
+    [80000000, 'Quatre-vingts millions de francs CFA'],
+    [1500000000, 'Un milliard cinq cents millions de francs CFA'],
     [123456789, 'Cent vingt-trois millions quatre cent cinquante-six mille sept cent quatre-vingt-neuf francs CFA'],
   ])('%i → %s', (n, expected) => {
     expect(f(n)).toBe(expected);
@@ -50,6 +50,16 @@ describe('amountInWords (français)', () => {
     expect(f(999_999_999_999)).toContain('milliards');
   });
 
+  it("« de » / « d' » après million et milliard, pas après un nombre qui continue", () => {
+    expect(amountInWords(2_000_000, 'EUR', 'fr')).toBe("Deux millions d'euros");
+    expect(amountInWords(1_000_000_000, 'XOF', 'fr')).toBe('Un milliard de francs CFA');
+    expect(amountInWords(1_000_001, 'XOF', 'fr')).toBe('Un million un francs CFA');
+    expect(amountInWords(1_000_000, 'XOF', 'en')).toBe('One million CFA francs');
+  });
+  it('anglais : « 1 cent » au singulier', () => {
+    expect(amountInWords(1.01, 'EUR', 'en')).toBe('One euro and 1 cent');
+    expect(amountInWords(1.02, 'EUR', 'en')).toBe('One euro and 2 cents');
+  });
   it('autres devises : centimes pour les devises décimales, code ISO sinon', () => {
     expect(amountInWords(1250.5, 'EUR', 'fr')).toBe('Mille deux cent cinquante euros et 50 centimes');
     expect(amountInWords(5, 'GNF', 'fr')).toBe('Cinq GNF');

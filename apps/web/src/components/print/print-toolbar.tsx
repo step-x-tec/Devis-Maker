@@ -47,7 +47,13 @@ export function PrintToolbar({
   async function saveDefault() {
     setSaving(true);
     try {
-      await saveCompanyProfile(tenantId, { template, show_signature: signature, show_amount_words: words, show_breakdown: breakdown });
+      // L'annexe (coûts et marge) n'est enregistrée par défaut que si son interrupteur est visible : jamais à partir d'un simple lien ?detail=1
+      await saveCompanyProfile(tenantId, {
+        template,
+        show_signature: signature,
+        show_amount_words: words,
+        ...(hasBreakdown ? { show_breakdown: breakdown } : {}),
+      });
       toast.success('Modèle enregistré par défaut pour tous vos devis.');
       router.refresh();
     } catch (e) {

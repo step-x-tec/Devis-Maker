@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { buildPrintDoc, isDocLang, resolvePrintTemplate, sourceHash, translationContentSchema, type TranslationContent } from '@devispro/core';
 import { getTenantContext } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
+import { fetchAll } from '@/lib/paginate';
 import { PrintDocument } from '@/components/print/render';
 import { PrintToolbar } from '@/components/print/print-toolbar';
 
@@ -35,17 +36,17 @@ export default async function PrintPage({
   if (quoteRes.error) throw new Error(quoteRes.error.message); // erreur réseau/serveur : écran d'erreur, pas « introuvable »
   const quote = quoteRes.data;
   if (!quote) notFound();
-  const [itemsRes, clientRes, translationRes, profileRes] = await Promise.all([
-    supabase.from('quote_items').select('*').eq('quote_id', id).order('position').order('created_at'),
+  const [items, clientRes, translationRes, profileRes] = await Promise.all([
+    // par tranches : PostgREST plafonne à 1000 lignes sans erreur, et les lignes imprimées doivent s'additionner au total
+    fetchAll((from, to) => supabase.from('quote_items').select('*').eq('quote_id', id).order('position').order('created_at').order('id').range(from, to)),
     quote.client_id ? supabase.from('clients').select('*').eq('id', quote.client_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     lang === 'en'
       ? supabase.from('quote_translations').select('*').eq('quote_id', id).eq('lang', 'en').maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     supabase.from('company_profiles').select('*').eq('tenant_id', ctx.tenant.id).maybeSingle(),
   ]);
-  const failed = itemsRes.error ?? clientRes.error ?? translationRes.error ?? profileRes.error;
+  const failed = clientRes.error ?? translationRes.error ?? profileRes.error;
   if (failed) throw new Error(failed.message);
-  const items = itemsRes.data ?? [];
   const profile = profileRes.data;
 
   // Traduction (anglais) : contenu validé + état (relue ? à jour ?)

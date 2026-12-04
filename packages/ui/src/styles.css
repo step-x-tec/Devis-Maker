@@ -81,6 +81,8 @@ dialog::backdrop { background: rgb(2 6 23 / 0.55); backdrop-filter: blur(2px); }
 
 /* Un mot très long sans espace ne doit jamais faire déborder le document (écran et impression) */
 .print-exact td, .print-exact p, .print-exact h1, .print-exact h2 { overflow-wrap: anywhere; }
+/* … mais jamais au milieu d'un nombre : les colonnes de chiffres gardent leur largeur */
+.print-exact td.tabular-nums { overflow-wrap: normal; white-space: nowrap; }
 
 /* Impression A4 : marges de page et numérotation (marges nommées : Chrome/Edge récents ; ignorées ailleurs sans dommage) */
 @page {
