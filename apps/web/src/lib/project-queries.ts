@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Row } from '@devispro/db';
-import type { ExpenseInput, ProjectInput } from '@devispro/core';
+import { friendlyError, type ExpenseInput, type ProjectInput } from '@devispro/core';
+import { useToast } from '@devispro/ui';
 import { throwIf, useOptimisticList } from './queries';
 import { fetchAll } from './paginate';
 import { supabaseBrowser } from './supabase/client';
@@ -58,6 +59,7 @@ export function useStartProject(tenantId: string, userId: string) {
 
 export function useUpdateProject(tenantId: string, projectId: string) {
   const qc = useQueryClient();
+  const toast = useToast();
   return useMutation({
     mutationFn: async (patch: Partial<ProjectInput> & { status?: ProjectRow['status'] }) => {
       const { data, error } = await supabaseBrowser().from('projects').update(patch).eq('id', projectId).select('id');
@@ -70,7 +72,10 @@ export function useUpdateProject(tenantId: string, projectId: string) {
       if (prev) qc.setQueryData<ProjectRow>(projectKeys.one(projectId), { ...prev, ...patch });
       return { prev };
     },
-    onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(projectKeys.one(projectId), ctx.prev),
+    onError: (e, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(projectKeys.one(projectId), ctx.prev);
+      toast.error(friendlyError(e));
+    },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: projectKeys.one(projectId) });
       void qc.invalidateQueries({ queryKey: projectKeys.list(tenantId) });
@@ -110,9 +115,12 @@ const PROGRESS_MUTATION = 'set-progress';
  */
 export function useSetProgress(projectId: string) {
   const qc = useQueryClient();
+  const toast = useToast();
   const key = projectKeys.progress(projectId);
   return useMutation({
     mutationKey: [PROGRESS_MUTATION, projectId],
+    // Écritures envoyées DANS L'ORDRE des appuis : deux appuis rapprochés (25 % puis 50 %) ne peuvent pas arriver inversés
+    scope: { id: `${PROGRESS_MUTATION}-${projectId}` },
     mutationFn: async (v: { itemId: string; pct: number }) => {
       const { data, error } = await supabaseBrowser().from('item_progress').update({ pct: v.pct }).eq('item_id', v.itemId).select('item_id');
       throwIf(error);
@@ -124,8 +132,9 @@ export function useSetProgress(projectId: string) {
       qc.setQueryData<ProgressRow[]>(key, (old = []) => old.map((p) => (p.item_id === v.itemId ? { ...p, pct: v.pct } : p)));
       return { prev };
     },
-    onError: (_e, _v, ctx) => {
+    onError: (e, _v, ctx) => {
       if (ctx?.prev) qc.setQueryData(key, ctx.prev);
+      toast.error(friendlyError(e));
     },
     onSettled: () => {
       if (qc.isMutating({ mutationKey: [PROGRESS_MUTATION, projectId] }) <= 1) void qc.invalidateQueries({ queryKey: key });
@@ -155,6 +164,7 @@ export function useExpenses(projectId: string, initialData?: ExpenseRow[]) {
 const byDateDesc = (a: ExpenseRow, b: ExpenseRow) => (a.incurred_on === b.incurred_on ? b.created_at.localeCompare(a.created_at) : b.incurred_on.localeCompare(a.incurred_on));
 
 export function useCreateExpense(tenantId: string, projectId: string, userId: string) {
+  const toast = useToast();
   return useOptimisticList<ExpenseRow, ExpenseInput & { id: string }>(
     projectKeys.expenses(projectId),
     async (v) => {
@@ -166,10 +176,12 @@ export function useCreateExpense(tenantId: string, projectId: string, userId: st
       const row: ExpenseRow = { ...v, tenant_id: tenantId, project_id: projectId, created_by: userId, created_at: now, updated_at: now };
       return [...old, row].sort(byDateDesc);
     },
+    (e) => toast.error(friendlyError(e)),
   );
 }
 
 export function useUpdateExpense(projectId: string) {
+  const toast = useToast();
   return useOptimisticList<ExpenseRow, ExpenseInput & { id: string }>(
     projectKeys.expenses(projectId),
     async ({ id, ...patch }) => {
@@ -178,10 +190,12 @@ export function useUpdateExpense(projectId: string) {
       assertAffected(data);
     },
     (old, { id, ...patch }) => old.map((e) => (e.id === id ? { ...e, ...patch } : e)).sort(byDateDesc),
+    (e) => toast.error(friendlyError(e)),
   );
 }
 
 export function useDeleteExpense(projectId: string) {
+  const toast = useToast();
   return useOptimisticList<ExpenseRow, string>(
     projectKeys.expenses(projectId),
     async (id) => {
@@ -190,6 +204,7 @@ export function useDeleteExpense(projectId: string) {
       assertAffected(data);
     },
     (old, id) => old.filter((e) => e.id !== id),
+    (e) => toast.error(friendlyError(e)),
   );
 }
 

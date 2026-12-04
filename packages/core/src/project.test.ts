@@ -144,6 +144,15 @@ describe('schémas', () => {
     expect(expenseSchema.safeParse({ ...base, label: '  ' }).success).toBe(false);
     expect(expenseSchema.safeParse({ ...base, incurred_on: '1999-12-31' }).success).toBe(false);
     expect(expenseSchema.safeParse({ ...base, qty: '' }).success).toBe(true);
+    // messages en français (jamais ceux de zod en anglais)
+    const msg = (v: unknown) => {
+      const r = expenseSchema.safeParse(v);
+      return r.success ? null : r.error.issues[0]?.message;
+    };
+    expect(msg({ ...base, amount: Number.NaN })).toBe('Montant invalide (chiffres uniquement)');
+    expect(msg({ ...base, amount: 0 })).toBe('Montant > 0');
+    expect(msg({ ...base, qty: Number.NaN })).toBe('Quantité invalide (chiffres uniquement)');
+    expect(msg({ ...base, qty: -2 })).toBe('Quantité ≥ 0');
   });
 });
 

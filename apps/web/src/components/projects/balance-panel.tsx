@@ -38,7 +38,7 @@ export function BalancePanel({ s, currency }: { s: ProjectSummary; currency: str
           <span className="font-medium">Avancement global</span>
           <span className="tabular-nums">{s.progressPct.toLocaleString('fr-FR')} %</span>
         </div>
-        <Progress value={s.progressPct} />
+        <Progress value={s.progressPct} label="Avancement global du chantier" />
         <p className="text-xs text-muted">Reste à réaliser : {m(s.remainingHT)} HT</p>
       </Card>
 

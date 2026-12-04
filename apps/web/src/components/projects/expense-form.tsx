@@ -54,7 +54,8 @@ export function ExpenseForm({
   const [d, setD] = React.useState<Draft>(() => (initial ? fromRow(initial) : fresh()));
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const labelRef = React.useRef<HTMLInputElement>(null);
-  const showDetails = Boolean(initial && (initial.supplier || initial.qty !== null));
+  const showDetails = initial ? Boolean(initial.supplier || initial.qty !== null) : d.incurred_on !== toIsoDate();
+  const amountRef = React.useRef<HTMLInputElement>(null);
   const patch = (p: Partial<Draft>) => setD((prev) => ({ ...prev, ...p }));
 
   function applyLabor(rateId: string, qtyStr: string) {
@@ -93,6 +94,7 @@ export function ExpenseForm({
     setErrors({});
     onSubmit(parsed.data);
     if (!initial) {
+      // On garde nature et date pour enchaîner (ex. reçus d'hier) ; si la date n'est pas celle d'aujourd'hui, le bloc « Date… » reste ouvert pour qu'elle soit visible.
       setD({ ...fresh(), kind: d.kind, incurred_on: d.incurred_on });
       labelRef.current?.focus();
     }
@@ -102,13 +104,12 @@ export function ExpenseForm({
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3">
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Nature de la dépense">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Nature de la dépense">
         {COMPONENT_KINDS.map((k) => (
           <button
             key={k}
             type="button"
-            role="radio"
-            aria-checked={d.kind === k}
+            aria-pressed={d.kind === k}
             onClick={() => patch({ kind: k, rateId: k === 'labor' ? d.rateId : '' })}
             className={cn(
               'h-10 rounded-full border px-4 text-sm font-medium transition-colors',
@@ -132,7 +133,7 @@ export function ExpenseForm({
               ))}
             </Select>
           </Field>
-          <Field label={rates.find((r) => r.id === d.rateId)?.unit === 'h' ? 'Heures' : 'Jours'} htmlFor="x-days">
+          <Field label={rates.find((r) => r.id === d.rateId)?.unit === 'h' ? 'Heures' : 'Jours'} htmlFor="x-days" error={errors.qty}>
             <Input id="x-days" inputMode="decimal" value={d.qty} onChange={(e) => applyLabor(d.rateId, e.target.value)} placeholder="3" />
           </Field>
         </div>
@@ -149,10 +150,17 @@ export function ExpenseForm({
             placeholder={d.kind === 'labor' ? 'Maçon, 3 jours' : d.kind === 'equipment' ? 'Location bétonnière' : 'Ciment 20 sacs'}
             autoFocus={!initial}
             enterKeyHint="next"
+            onKeyDown={(e) => {
+              // « Suivant » du clavier mobile : passer au montant au lieu d'envoyer le formulaire
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                amountRef.current?.focus();
+              }
+            }}
           />
         </Field>
         <Field label={`Montant (${currency})`} htmlFor="x-amount" error={errors.amount}>
-          <Input id="x-amount" inputMode="decimal" value={d.amount} onChange={(e) => patch({ amount: e.target.value })} placeholder="0" enterKeyHint="done" />
+          <Input id="x-amount" ref={amountRef} inputMode="decimal" value={d.amount} onChange={(e) => patch({ amount: e.target.value })} placeholder="0" enterKeyHint="done" />
         </Field>
       </div>
 

@@ -10,6 +10,7 @@ import { useTenant } from '../tenant-context';
 import { BalancePanel } from './balance-panel';
 import { ExpensesPanel } from './expenses-panel';
 import { ProgressPanel } from './progress-panel';
+import { SaveNotice } from './save-notice';
 import {
   useDeleteProject,
   useExpenses,
@@ -60,6 +61,12 @@ export function ProjectDetail({
   const [deleting, setDeleting] = React.useState(false);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
+  // « Terminé » se propose seulement quand CHAQUE ligne est à 100 % (la moyenne pondérée arrondie peut afficher 100 % trop tôt)
+  const allDone = React.useMemo(() => {
+    const pct = new Map(progress.map((p) => [p.item_id, Number(p.pct)]));
+    return items.length > 0 && items.every((i) => (pct.get(i.id) ?? 0) >= 100);
+  }, [items, progress]);
+
   const summary = React.useMemo(
     () =>
       summarizeProject(
@@ -71,7 +78,7 @@ export function ProjectDetail({
     [items, progress, expenses, quote.discount_pct],
   );
 
-  const onError = (err: unknown) => toast.error(friendlyError(err));
+  const onDeleteError = (err: unknown) => toast.error(friendlyError(err));
 
   function submitEdit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -84,7 +91,7 @@ export function ProjectDetail({
       return;
     }
     setErrors({});
-    update.mutate(parsed.data, { onError });
+    update.mutate(parsed.data);
     setEditing(false);
   }
 
@@ -116,7 +123,7 @@ export function ProjectDetail({
           <Select
             aria-label="Statut du chantier"
             value={project.status}
-            onChange={(e) => update.mutate({ status: e.target.value as ProjectStatus }, { onError })}
+            onChange={(e) => update.mutate({ status: e.target.value as ProjectStatus })}
             className="h-9 w-auto"
           >
             {PROJECT_STATUSES.map((s) => (
@@ -138,21 +145,39 @@ export function ProjectDetail({
       </div>
       {project.notes ? <p className="mb-4 whitespace-pre-line rounded-xl bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">{project.notes}</p> : null}
 
-      {canWrite && project.status === 'active' && summary.progressPct >= 100 ? (
+      {canWrite && project.status === 'active' && allDone ? (
         <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           <span>Toutes les lignes sont terminées.</span>
-          <Button size="sm" onClick={() => update.mutate({ status: 'done' }, { onError })}>
+          <Button size="sm" onClick={() => update.mutate({ status: 'done' })}>
             Marquer le chantier terminé
           </Button>
         </div>
       ) : null}
 
-      <div className="mb-4 flex gap-2" role="tablist" aria-label="Sections du chantier">
+      <SaveNotice />
+
+      <div
+        className="mb-4 flex gap-2"
+        role="tablist"
+        aria-label="Sections du chantier"
+        onKeyDown={(e) => {
+          // Flèches gauche/droite : passer d'un onglet à l'autre (clavier et lecteurs d'écran)
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+          e.preventDefault();
+          const i = TABS.findIndex(([v]) => v === tab);
+          const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]![0];
+          setTab(next);
+          document.getElementById(`tab-${next}`)?.focus();
+        }}
+      >
         {TABS.map(([value, label]) => (
           <button
             key={value}
+            id={`tab-${value}`}
             role="tab"
             aria-selected={tab === value}
+            aria-controls={`panel-${value}`}
+            tabIndex={tab === value ? 0 : -1}
             onClick={() => setTab(value)}
             className={cn(
               'inline-flex h-10 items-center rounded-full border px-4 text-sm font-medium transition-colors',
@@ -164,13 +189,15 @@ export function ProjectDetail({
         ))}
       </div>
 
-      {tab === 'progress' ? (
-        <ProgressPanel projectId={projectId} items={items} initialProgress={initialProgress} />
-      ) : tab === 'expenses' ? (
-        <ExpensesPanel projectId={projectId} initialExpenses={initialExpenses} initialRates={initialRates} />
-      ) : (
-        <BalancePanel s={summary} currency={quote.currency || currency} />
-      )}
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        {tab === 'progress' ? (
+          <ProgressPanel projectId={projectId} items={items} initialProgress={initialProgress} />
+        ) : tab === 'expenses' ? (
+          <ExpensesPanel projectId={projectId} initialExpenses={initialExpenses} initialRates={initialRates} />
+        ) : (
+          <BalancePanel s={summary} currency={quote.currency || currency} />
+        )}
+      </div>
 
       <Dialog open={editing} onClose={() => { setEditing(false); setErrors({}); }} title="Modifier le chantier">
         <form key={`${project.updated_at}`} onSubmit={submitEdit} noValidate className="space-y-3">
@@ -215,7 +242,7 @@ export function ProjectDetail({
                   router.push('/chantiers');
                   router.refresh();
                 },
-                onError,
+                onError: onDeleteError,
               })
             }
           >

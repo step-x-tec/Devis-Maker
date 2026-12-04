@@ -48,12 +48,14 @@ export type ProjectInput = z.infer<typeof projectSchema>;
 /** Même bornes que les contraintes SQL de `project_expenses` (numeric(14,2), numeric(12,3), date ≥ 2000). */
 export const expenseSchema = z.object({
   incurred_on: validDate.refine((s) => s >= '2000-01-01', 'Date invalide'),
-  kind: z.enum(COMPONENT_KINDS),
-  label: z.string().trim().min(1, 'Libellé requis').max(200),
-  amount: z.coerce.number().finite().gt(0, 'Montant > 0').max(999_999_999_999.99),
-  qty: z.preprocess(emptyToNull, z.coerce.number().finite().min(0).max(999_999_999.999).nullable()).default(null),
-  unit: z.preprocess(emptyToNull, z.string().trim().max(20).nullable()).default(null),
-  supplier: z.preprocess(emptyToNull, z.string().trim().max(120).nullable()).default(null),
+  kind: z.enum(COMPONENT_KINDS, { error: 'Nature invalide' }),
+  label: z.string().trim().min(1, 'Libellé requis').max(200, 'Au plus 200 caractères'),
+  amount: z.coerce.number({ error: 'Montant invalide (chiffres uniquement)' }).finite('Montant invalide').gt(0, 'Montant > 0').max(999_999_999_999.99, 'Montant trop élevé'),
+  qty: z
+    .preprocess(emptyToNull, z.coerce.number({ error: 'Quantité invalide (chiffres uniquement)' }).finite('Quantité invalide').min(0, 'Quantité ≥ 0').max(999_999_999.999, 'Quantité trop grande').nullable())
+    .default(null),
+  unit: z.preprocess(emptyToNull, z.string().trim().max(20, 'Au plus 20 caractères').nullable()).default(null),
+  supplier: z.preprocess(emptyToNull, z.string().trim().max(120, 'Au plus 120 caractères').nullable()).default(null),
 });
 export type ExpenseInput = z.infer<typeof expenseSchema>;
 

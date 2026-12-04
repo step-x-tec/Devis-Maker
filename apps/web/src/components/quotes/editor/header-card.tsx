@@ -10,6 +10,7 @@ export function HeaderCard({
   canWrite,
   editable,
   locked,
+  hasProject,
   onField,
   onBlur,
 }: {
@@ -18,6 +19,8 @@ export function HeaderCard({
   canWrite: boolean;
   editable: boolean;
   locked: boolean;
+  /** Un chantier existe : le devis doit rester « accepté » (sinon le serveur refuse le changement). */
+  hasProject: boolean;
   onField: <K extends keyof Head>(key: K, value: Head[K], immediate?: boolean) => void;
   onBlur: () => void;
 }) {
@@ -37,8 +40,8 @@ export function HeaderCard({
             ))}
           </Select>
         </Field>
-        <Field label="Statut" htmlFor="status">
-          <Select id="status" value={head.status} disabled={!canWrite} onChange={(e) => onField('status', e.target.value as QuoteStatus, true)}>
+        <Field label="Statut" htmlFor="status" hint={hasProject ? 'Un chantier est lié à ce devis : supprimez-le d’abord pour changer le statut.' : undefined}>
+          <Select id="status" value={head.status} disabled={!canWrite || hasProject} onChange={(e) => onField('status', e.target.value as QuoteStatus, true)}>
             {(Object.keys(QUOTE_STATUS_LABEL) as QuoteStatus[]).map((s) => (
               <option key={s} value={s}>
                 {QUOTE_STATUS_LABEL[s]}

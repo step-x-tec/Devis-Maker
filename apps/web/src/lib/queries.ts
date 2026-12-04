@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Row } from '@devispro/db';
 import { translationContentSchema, type ClientInput, type TranslationContent } from '@devispro/core';
+import { fetchAll } from './paginate';
 import { supabaseBrowser } from './supabase/client';
 
 export type ClientRow = Row<'clients'>;
@@ -136,15 +137,11 @@ export function useArchiveClient(tenantId: string) {
 export function useQuotes(tenantId: string, initialData?: QuoteRow[]) {
   return useQuery({
     queryKey: keys.quotes(tenantId),
-    queryFn: async () => {
-      const { data, error } = await supabaseBrowser()
-        .from('quotes')
-        .select('*')
-        .eq('tenant_id', tenantId)
-        .order('created_at', { ascending: false });
-      throwIf(error);
-      return data;
-    },
+    // Par tranches : PostgREST tronque en silence à 1000 lignes (voir lib/paginate.ts)
+    queryFn: () =>
+      fetchAll<QuoteRow>((from, to) =>
+        supabaseBrowser().from('quotes').select('*').eq('tenant_id', tenantId).order('created_at', { ascending: false }).order('id').range(from, to),
+      ),
     initialData,
   });
 }
@@ -188,6 +185,8 @@ export function useOptimisticList<T extends { id: string }, V>(
   queryKey: readonly unknown[],
   mutationFn: (v: V) => Promise<unknown>,
   apply: (old: T[], v: V) => T[],
+  /** Appelée à l'échec, même si l'écran qui a lancé la mutation a été quitté entre-temps (contrairement à `mutate(…, { onError })`). */
+  onFail?: (error: unknown) => void,
 ) {
   const qc = useQueryClient();
   return useMutation({
@@ -198,7 +197,10 @@ export function useOptimisticList<T extends { id: string }, V>(
       qc.setQueryData<T[]>(queryKey, (old = []) => apply(old, v));
       return { prev };
     },
-    onError: (_e, _v, ctx) => ctx && qc.setQueryData(queryKey, ctx.prev),
+    onError: (e, _v, ctx) => {
+      if (ctx) qc.setQueryData(queryKey, ctx.prev);
+      onFail?.(e);
+    },
     onSettled: () => qc.invalidateQueries({ queryKey }),
   });
 }

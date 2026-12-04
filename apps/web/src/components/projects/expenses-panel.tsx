@@ -2,8 +2,8 @@
 
 import * as React from 'react';
 import { Pencil, Receipt, Trash2 } from 'lucide-react';
-import { Badge, Button, Card, Dialog, EmptyState, useToast } from '@devispro/ui';
-import { COMPONENT_KIND_LABELS, formatDate, formatMoney, friendlyError, type ExpenseInput } from '@devispro/core';
+import { Badge, Button, Card, Dialog, EmptyState } from '@devispro/ui';
+import { COMPONENT_KIND_LABELS, formatDate, formatMoney, type ExpenseInput } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { ExpenseForm } from './expense-form';
 import { useCreateExpense, useDeleteExpense, useExpenses, useUpdateExpense, type ExpenseRow } from '@/lib/project-queries';
@@ -14,7 +14,6 @@ const KIND_TONE = { material: 'info', labor: 'brand', equipment: 'warning', othe
 /** Dépenses réelles du chantier (hors taxes) : saisie rapide en haut, historique en dessous. */
 export function ExpensesPanel({ projectId, initialExpenses, initialRates }: { projectId: string; initialExpenses: ExpenseRow[]; initialRates: LaborRateRow[] }) {
   const { tenantId, userId, currency, canWrite } = useTenant();
-  const toast = useToast();
   const { data: expenses = [] } = useExpenses(projectId, initialExpenses);
   const { data: rates = [] } = useLaborRates(tenantId, initialRates);
   const create = useCreateExpense(tenantId, projectId, userId);
@@ -24,7 +23,6 @@ export function ExpensesPanel({ projectId, initialExpenses, initialRates }: { pr
   const [deleting, setDeleting] = React.useState<ExpenseRow | null>(null);
 
   const total = React.useMemo(() => expenses.reduce((s, e) => s + Math.round(Number(e.amount) * 100), 0) / 100, [expenses]);
-  const onError = (err: unknown) => toast.error(friendlyError(err));
 
   return (
     <div className="space-y-4">
@@ -35,7 +33,7 @@ export function ExpensesPanel({ projectId, initialExpenses, initialRates }: { pr
             rates={rates}
             currency={currency}
             submitLabel="Ajouter"
-            onSubmit={(v: ExpenseInput) => create.mutate({ id: crypto.randomUUID(), ...v }, { onError })}
+            onSubmit={(v: ExpenseInput) => create.mutate({ id: crypto.randomUUID(), ...v })}
           />
         </Card>
       ) : null}
@@ -104,7 +102,7 @@ export function ExpensesPanel({ projectId, initialExpenses, initialRates }: { pr
             submitLabel="Enregistrer"
             onCancel={() => setEditing(null)}
             onSubmit={(v) => {
-              update.mutate({ id: editing.id, ...v }, { onError });
+              update.mutate({ id: editing.id, ...v });
               setEditing(null);
             }}
           />
@@ -122,7 +120,7 @@ export function ExpensesPanel({ projectId, initialExpenses, initialRates }: { pr
           <Button
             variant="danger"
             onClick={() => {
-              if (deleting) remove.mutate(deleting.id, { onError });
+              if (deleting) remove.mutate(deleting.id);
               setDeleting(null);
             }}
           >

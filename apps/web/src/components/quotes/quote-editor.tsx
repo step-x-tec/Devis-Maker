@@ -59,6 +59,7 @@ export function QuoteEditor({
 }) {
   const { tenantId, tenantName, canWrite } = useTenant();
   const router = useRouter();
+  const [projectId, setProjectId] = React.useState(initialProjectId);
   const toast = useToast();
   const qc = useQueryClient();
   const sb = React.useMemo(() => supabaseBrowser(), []);
@@ -364,10 +365,10 @@ export function QuoteEditor({
             <Lock className="size-3.5" aria-hidden /> Devis accepté : lignes verrouillées
           </span>
         ) : null}
-        {locked ? <ProjectLink quoteId={quoteId} title={head.title} canWrite={canWrite} projectId={initialProjectId} /> : null}
+        {locked ? <ProjectLink quoteId={quoteId} title={head.title} canWrite={canWrite} projectId={projectId} onStarted={setProjectId} /> : null}
       </div>
 
-      <HeaderCard head={head} clients={clients} canWrite={canWrite} editable={editable} locked={locked} onField={setField} onBlur={flushAll} />
+      <HeaderCard head={head} clients={clients} canWrite={canWrite} editable={editable} locked={locked} hasProject={projectId !== null} onField={setField} onBlur={flushAll} />
 
       <LinesCard
         items={items}

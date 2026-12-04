@@ -10,7 +10,19 @@ import { useTenant } from '../../tenant-context';
 import { useStartProject } from '@/lib/project-queries';
 
 /** Sur un devis accepté : ouvrir le chantier existant, ou le démarrer en un geste (le nom reprend le titre du devis). */
-export function ProjectLink({ quoteId, title, canWrite, projectId }: { quoteId: string; title: string; canWrite: boolean; projectId: string | null }) {
+export function ProjectLink({
+  quoteId,
+  title,
+  canWrite,
+  projectId,
+  onStarted,
+}: {
+  quoteId: string;
+  title: string;
+  canWrite: boolean;
+  projectId: string | null;
+  onStarted: (projectId: string) => void;
+}) {
   const { tenantId, userId } = useTenant();
   const router = useRouter();
   const toast = useToast();
@@ -32,7 +44,10 @@ export function ProjectLink({ quoteId, title, canWrite, projectId }: { quoteId: 
         start.mutate(
           { quoteId, name: title.trim().slice(0, 200) || 'Chantier', startedOn: toIsoDate() },
           {
-            onSuccess: (id) => router.push(`/chantiers/${id}`),
+            onSuccess: (id) => {
+              onStarted(id); // le bouton devient « Ouvrir le chantier » même si l'on revient sur cette page
+              router.push(`/chantiers/${id}`);
+            },
             onError: (err) => toast.error(friendlyError(err)),
           },
         )

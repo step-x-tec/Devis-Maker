@@ -20,17 +20,38 @@ export default async function ProjectsPage() {
   // Avancement global de chaque chantier (lecture seule, calculé ici une fois par chargement de page)
   const progressByProject: Record<string, number> = {};
   if (projects.length > 0) {
-    const [items, progress] = await Promise.all([
-      fetchAll((from, to) =>
-        supabase.from('quote_items').select('id,quote_id,qty,unit_price').in('quote_id', projects.map((p) => p.quote_id)).order('id').range(from, to),
+    // Identifiants envoyés par lots de 100 : une liste de centaines d'UUID dans l'URL dépasserait la limite de la passerelle
+    const quoteIds = projects.map((p) => p.quote_id);
+    const chunks: string[][] = [];
+    for (let i = 0; i < quoteIds.length; i += 100) chunks.push(quoteIds.slice(i, i + 100));
+    const [itemChunks, progress] = await Promise.all([
+      Promise.all(
+        chunks.map((ids) =>
+          fetchAll((from, to) => supabase.from('quote_items').select('id,quote_id,qty,unit_price').in('quote_id', ids).order('id').range(from, to)),
+        ),
       ),
       fetchAll((from, to) => supabase.from('item_progress').select('item_id,project_id,pct').eq('tenant_id', tenantId).order('item_id').range(from, to)),
     ]);
+    const linesByQuote = new Map<string, { id: string; qty: number; unit_price: number }[]>();
+    for (const i of itemChunks.flat()) {
+      const list = linesByQuote.get(i.quote_id) ?? [];
+      list.push({ id: i.id, qty: Number(i.qty), unit_price: Number(i.unit_price) });
+      linesByQuote.set(i.quote_id, list);
+    }
+    const progressByProjectId = new Map<string, { item_id: string; pct: number }[]>();
+    for (const x of progress) {
+      const list = progressByProjectId.get(x.project_id) ?? [];
+      list.push({ item_id: x.item_id, pct: Number(x.pct) });
+      progressByProjectId.set(x.project_id, list);
+    }
     const quoteById = new Map(quotes.map((q) => [q.id, q]));
     for (const p of projects) {
-      const lines = items.filter((i) => i.quote_id === p.quote_id).map((i) => ({ id: i.id, qty: Number(i.qty), unit_price: Number(i.unit_price) }));
-      const pr = progress.filter((x) => x.project_id === p.id).map((x) => ({ item_id: x.item_id, pct: Number(x.pct) }));
-      progressByProject[p.id] = summarizeProject(lines, pr, [], Number(quoteById.get(p.quote_id)?.discount_pct ?? 0)).progressPct;
+      progressByProject[p.id] = summarizeProject(
+        linesByQuote.get(p.quote_id) ?? [],
+        progressByProjectId.get(p.id) ?? [],
+        [],
+        Number(quoteById.get(p.quote_id)?.discount_pct ?? 0),
+      ).progressPct;
     }
   }
 

@@ -158,11 +158,12 @@ export function EmptyState({
   );
 }
 
-export function Progress({ value, tone = 'brand' }: { value: number; tone?: 'brand' | 'danger' }) {
+export function Progress({ value, tone = 'brand', label }: { value: number; tone?: 'brand' | 'danger'; label?: string }) {
   const v = Math.max(0, Math.min(100, value));
   return (
     <div
       role="progressbar"
+      aria-label={label}
       aria-valuenow={v}
       aria-valuemin={0}
       aria-valuemax={100}

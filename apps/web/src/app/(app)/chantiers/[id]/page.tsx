@@ -15,6 +15,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const supabase = await supabaseServer();
   const tenantId = ctx.tenant.id;
   const project = await supabase.from('projects').select('*').eq('id', id).eq('tenant_id', tenantId).maybeSingle();
+  if (project.error) throw new Error(project.error.message); // erreur réseau/serveur : écran d'erreur, pas « introuvable »
   if (!project.data) notFound();
   const quoteId = project.data.quote_id;
 
@@ -27,6 +28,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
     ),
     supabase.from('labor_rates').select('*').eq('tenant_id', tenantId).order('trade'),
   ]);
+  if (quote.error) throw new Error(quote.error.message);
+  if (rates.error) throw new Error(rates.error.message);
   if (!quote.data) notFound();
 
   return (

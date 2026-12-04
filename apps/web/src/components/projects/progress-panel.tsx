@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { Card, Progress, cn, useToast } from '@devispro/ui';
-import { PROGRESS_STEPS, clampPct, formatMoney, friendlyError, lineAmount } from '@devispro/core';
+import { Card, Progress, cn } from '@devispro/ui';
+import { PROGRESS_STEPS, clampPct, formatMoney, lineAmount } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { useProgress, useSetProgress, type ProgressRow } from '@/lib/project-queries';
 import type { QuoteItemRow } from '@/lib/queries';
@@ -10,14 +10,13 @@ import type { QuoteItemRow } from '@/lib/queries';
 /** Avancement ligne par ligne : un geste (0 / 25 / 50 / 75 / 100 %) ou une valeur libre. Enregistré instantanément. */
 export function ProgressPanel({ projectId, items, initialProgress }: { projectId: string; items: QuoteItemRow[]; initialProgress: ProgressRow[] }) {
   const { currency, canWrite } = useTenant();
-  const toast = useToast();
   const { data: progress = [] } = useProgress(projectId, initialProgress);
   const set = useSetProgress(projectId);
   const pctByItem = React.useMemo(() => new Map(progress.map((p) => [p.item_id, Number(p.pct)])), [progress]);
 
   function setPct(itemId: string, pct: number) {
     if (!canWrite) return;
-    set.mutate({ itemId, pct: clampPct(pct) }, { onError: (err) => toast.error(friendlyError(err)) });
+    set.mutate({ itemId, pct: clampPct(pct) });
   }
 
   if (items.length === 0) return <p className="py-10 text-center text-sm text-muted">Ce devis n'a aucune ligne.</p>;
@@ -40,7 +39,7 @@ export function ProgressPanel({ projectId, items, initialProgress }: { projectId
                   {pct.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %
                 </p>
               </div>
-              <Progress value={pct} />
+              <Progress value={pct} label={`Avancement : ${it.label}`} />
               {canWrite ? (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {PROGRESS_STEPS.map((step) => (
@@ -49,7 +48,7 @@ export function ProgressPanel({ projectId, items, initialProgress }: { projectId
                       type="button"
                       onClick={() => setPct(it.id, step)}
                       aria-pressed={pct === step}
-                      aria-label={`${it.label} : ${step} %`}
+                      aria-label={step === 100 ? `${it.label} : terminé (100 %)` : `${it.label} : ${step} %`}
                       className={cn(
                         'h-10 min-w-12 rounded-lg border px-3 text-sm font-medium tabular-nums transition-colors',
                         pct === step ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-surface text-ink hover:bg-black/5 dark:hover:bg-white/5',
