@@ -79,7 +79,21 @@ dialog::backdrop { background: rgb(2 6 23 / 0.55); backdrop-filter: blur(2px); }
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 }
 
+/* Un mot très long sans espace ne doit jamais faire déborder le document (écran et impression) */
+.print-exact td, .print-exact p, .print-exact h1, .print-exact h2 { overflow-wrap: anywhere; }
+
+/* Impression A4 : marges de page et numérotation (marges nommées : Chrome/Edge récents ; ignorées ailleurs sans dommage) */
+@page {
+  size: A4;
+  margin: 12mm 12mm 16mm;
+  @bottom-right { content: counter(page) " / " counter(pages); font-size: 9px; color: #64748b; }
+}
+
 @media print {
   body { background: #fff; color: #000; }
   .no-print { display: none !important; }
+  /* Sans cela, les navigateurs n'impriment pas les fonds de couleur (bandeaux, lignes alternées) */
+  .print-exact, .print-exact * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  thead { display: table-header-group; } /* en-tête du tableau répété sur chaque page */
+  tr, img { break-inside: avoid; }
 }

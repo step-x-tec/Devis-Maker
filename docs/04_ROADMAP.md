@@ -12,7 +12,8 @@ Légende : ✅ construit et vérifié dans l'environnement de construction · �
 
 ## Phase 1 — Cœur du produit (MVP)
 🟡 Inscription/connexion, création d'entreprise, clients (optimiste), devis + lignes avec enregistrement automatique, totaux instantanés, verrouillage des devis acceptés, impression navigateur.
-⬜ Catalogue d'articles, modèles PDF serveur (React-PDF), logo et cachet (Storage `tenant_id/…` + policies), export JSON des données (présent dans Réglages ; export complet à étendre).
+✅ Impression personnalisable : 5 modèles, logo (data-URL validée), couleur, coordonnées, montant en lettres (`docs/11_AMELIORATIONS.md`).
+⬜ Catalogue d'articles, PDF généré côté serveur (React-PDF), cachet (Storage `tenant_id/…` + policies), export JSON des données (présent dans Réglages ; export complet à étendre).
 **Sortie :** un utilisateur crée et télécharge un devis PDF de bout en bout sur son téléphone.
 
 ## Phase 2 — Monétisation et administration

@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Download } from 'lucide-react';
+import Link from 'next/link';
+import { Download, Printer } from 'lucide-react';
 import { Button, Card, Field, Input, Select, useToast } from '@devispro/ui';
 import { COUNTRIES, countryByCode, friendlyError, onboardingSchema } from '@devispro/core';
 import { supabaseBrowser } from '@/lib/supabase/client';
@@ -110,6 +111,14 @@ export function SettingsView({
             <p className="text-sm text-muted">Seuls les administrateurs peuvent modifier l'entreprise.</p>
           )}
         </form>
+      </Card>
+
+      <Card className="lg:col-span-2">
+        <h2 className="mb-1 font-semibold">Impression des devis</h2>
+        <p className="mb-3 text-sm text-muted">Logo, coordonnées, couleur, moyens de paiement et 5 modèles de mise en page pour vos devis PDF.</p>
+        <Link href="/reglages/impression" className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-medium hover:border-brand-500">
+          <Printer className="size-4" aria-hidden /> Personnaliser l'impression
+        </Link>
       </Card>
 
       <Card>

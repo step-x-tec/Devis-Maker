@@ -18,7 +18,7 @@ done
 
 # \ir (include relatif) résout depuis le dossier du fichier de test
 cd supabase/tests
-for t in security_regression admin_rpc catalog_translation_ai templates_labor projects security_baseline; do
+for t in security_regression admin_rpc catalog_translation_ai templates_labor projects company_profile security_baseline; do
   echo "=== ${t} ==="
   psql -v ON_ERROR_STOP=1 -q -d "${DB}" -f "${t}.sql" 2>&1 | grep -E "PASS|FAIL|TESTS|ERROR"
 done

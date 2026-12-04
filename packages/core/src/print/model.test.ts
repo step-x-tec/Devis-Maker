@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest';
+import { buildPrintDoc, isSafeLogo, normalizeAccent, readableOn, resolvePrintTemplate, tint, PRINT_TEMPLATES, type PrintProfileInput, type PrintSource } from './model';
+import { samplePrintDoc } from './sample';
+
+const profile: PrintProfileInput = {
+  legal_name: ' Alice BTP SARL ',
+  tagline: '',
+  address: 'Lomé',
+  phone: null,
+  email: null,
+  website: null,
+  tax_id: 'NIF 1',
+  registration_no: null,
+  payment_info: 'Mobile Money 90 00 00 00',
+  footer_text: null,
+  logo: null,
+  accent: '#0F766E',
+  template: 'moderne',
+  show_signature: true,
+  show_amount_words: true,
+  show_breakdown: false,
+};
+const src: PrintSource = {
+  lang: 'fr',
+  tenantName: 'Alice',
+  profile,
+  client: null,
+  quote: { number: 'D-1', title: 'Mur', status: 'accepted', issued_on: '2026-01-01', valid_until: null, currency: 'XOF', notes: 'Acompte 40 %', subtotal: '1000.00', discount_pct: '0', discount_amount: '0', tva_rate: '18', tax_amount: '180.00', total: '1180.00' },
+  items: [{ id: 'a', label: 'Dalle', unit: 'm2', qty: '2.5', unit_price: '400.00', breakdown: null }],
+  translation: null,
+};
+
+describe('couleurs', () => {
+  it('normalizeAccent : #rrggbb sûr, sinon défaut', () => {
+    expect(normalizeAccent('#0F766E')).toBe('#0f766e');
+    expect(normalizeAccent('red')).toBe('#1e3a8a');
+    expect(normalizeAccent('#12345')).toBe('#1e3a8a');
+    expect(normalizeAccent('#123456; background:url(x)')).toBe('#1e3a8a');
+    expect(normalizeAccent(null)).toBe('#1e3a8a');
+  });
+  it('readableOn : texte blanc sur fond sombre, sombre sur fond clair', () => {
+    expect(readableOn('#1e3a8a')).toBe('#ffffff');
+    expect(readableOn('#000000')).toBe('#ffffff');
+    expect(readableOn('#fde047')).toBe('#0f172a'); // jaune
+    expect(readableOn('#ffffff')).toBe('#0f172a');
+  });
+  it('tint : éclaircit vers le blanc', () => {
+    expect(tint('#000000', 0)).toBe('rgb(255 255 255)');
+    expect(tint('#000000', 1)).toBe('rgb(0 0 0)');
+    expect(tint('#ff0000', 0.1)).toBe('rgb(255 230 230)');
+  });
+});
+
+describe('logo', () => {
+  it('accepte PNG/JPEG/WebP en data-URL, refuse le reste', () => {
+    expect(isSafeLogo('data:image/png;base64,iVBORw0KGgo=')).toBe(true);
+    expect(isSafeLogo('data:image/jpeg;base64,/9j/4AAQ')).toBe(true);
+    expect(isSafeLogo('data:image/svg+xml;base64,PHN2Zz4=')).toBe(false);
+    expect(isSafeLogo('https://x.com/a.png')).toBe(false);
+    expect(isSafeLogo('data:image/png;base64,AAA" onerror="x')).toBe(false);
+    expect(isSafeLogo(null)).toBe(false);
+    expect(isSafeLogo('data:image/png;base64,' + 'A'.repeat(262_144))).toBe(false);
+  });
+});
+
+describe('modèles', () => {
+  it('resolvePrintTemplate : inconnu → classique', () => {
+    expect(resolvePrintTemplate('moderne')).toBe('moderne');
+    expect(resolvePrintTemplate('disparu')).toBe('classique');
+    expect(resolvePrintTemplate(undefined)).toBe('classique');
+    expect(PRINT_TEMPLATES.map((t) => t.id)).toEqual(['classique', 'moderne', 'minimal', 'elegant', 'compact']);
+  });
+});
+
+describe('buildPrintDoc', () => {
+  it('reprend le profil, nettoie les vides et applique les options', () => {
+    const d = buildPrintDoc(src);
+    expect(d.company).toMatchObject({ name: 'Alice BTP SARL', tagline: null, address: 'Lomé', taxId: 'NIF 1', logo: null });
+    expect(d.options).toMatchObject({ template: 'moderne', accent: '#0f766e', onAccent: '#ffffff', showSignature: true, showWords: true, showBreakdown: false });
+  });
+  it('sans profil : nom de l’entreprise, valeurs par défaut', () => {
+    const d = buildPrintDoc({ ...src, profile: null });
+    expect(d.company.name).toBe('Alice');
+    expect(d.options).toMatchObject({ template: 'classique', accent: '#1e3a8a', showSignature: true, showWords: true, showBreakdown: false });
+  });
+  it('totaux de ligne en centimes, totaux du devis repris tels quels de la base, montant en lettres', () => {
+    const d = buildPrintDoc(src);
+    expect(d.lines[0]).toMatchObject({ n: 1, qty: 2.5, unitPrice: 400, total: 1000 });
+    expect(d.totals).toMatchObject({ subtotal: 1000, tax: 180, total: 1180 });
+    expect(d.amountWords).toBe('Mille cent quatre-vingts francs CFA');
+  });
+  it('les remplacements ponctuels priment sur le profil', () => {
+    const d = buildPrintDoc({ ...src, override: { template: 'compact', signature: false, words: false, breakdown: true } });
+    expect(d.options).toMatchObject({ template: 'compact', showSignature: false, showWords: false, showBreakdown: true });
+  });
+  it('un logo invalide est ignoré (jamais injecté dans la page)', () => {
+    const d = buildPrintDoc({ ...src, profile: { ...profile, logo: 'javascript:alert(1)' } });
+    expect(d.company.logo).toBeNull();
+  });
+  it('traduction anglaise : désignations, titre, conditions et unités ; montants inchangés', () => {
+    const d = buildPrintDoc({
+      ...src,
+      lang: 'en',
+      translation: { title: 'Wall', notes: '40% deposit', items: [{ id: 'a', label: 'Slab', unit: 'm2' }] } as never,
+    });
+    expect(d.lines[0]).toMatchObject({ label: 'Slab', total: 1000 });
+    expect(d.quote).toMatchObject({ title: 'Wall', notes: '40% deposit' });
+    expect(d.totals.total).toBe(1180);
+    expect(d.amountWords).toBe('One thousand one hundred and eighty CFA francs');
+  });
+  it('sous-détail : composants et totaux calculés', () => {
+    const bd = { v: 1, fg_pct: 10, margin_pct: 15, components: [{ kind: 'material', label: 'Ciment', unit: 'sac', qty: 2, cost: 5000 }] };
+    const d = buildPrintDoc({ ...src, items: [{ id: 'a', label: 'Dalle', unit: 'm2', qty: 1, unit_price: 12650, breakdown: bd }] });
+    expect(d.lines[0]!.breakdown).toMatchObject({ direct: 10000, overhead: 1000, margin: 1650, unitPrice: 12650 });
+    expect(d.lines[0]!.breakdown!.components[0]).toMatchObject({ amount: 10000 });
+  });
+  it('sous-détail invalide : ignoré', () => {
+    const d = buildPrintDoc({ ...src, items: [{ id: 'a', label: 'x', unit: 'u', qty: 1, unit_price: 1, breakdown: { v: 9 } }] });
+    expect(d.lines[0]!.breakdown).toBeNull();
+  });
+});
+
+describe('samplePrintDoc', () => {
+  it('totaux cohérents avec les lignes, dans les deux langues', () => {
+    for (const lang of ['fr', 'en'] as const) {
+      const d = samplePrintDoc(null, 'Entreprise', lang);
+      const sub = d.lines.reduce((s, l) => s + l.total, 0);
+      expect(d.totals.subtotal).toBe(sub);
+      expect(d.totals.total).toBe(d.totals.subtotal - d.totals.discount + d.totals.tax);
+      expect(d.amountWords.length).toBeGreaterThan(5);
+      expect(d.lines.some((l) => l.breakdown)).toBe(true);
+    }
+  });
+});
+
+import { companyProfileSchema } from './schema';
+describe('companyProfileSchema', () => {
+  const base = { template: 'moderne', show_signature: true, show_amount_words: true, show_breakdown: false, accent: '#0F766E' };
+  it('normalise : vides → null, couleur en minuscules, e-mail en minuscules', () => {
+    const r = companyProfileSchema.parse({ ...base, legal_name: '  ', email: ' Contact@Exemple.COM ', phone: ' +228 90 ' });
+    expect(r).toMatchObject({ legal_name: null, email: 'contact@exemple.com', phone: '+228 90', accent: '#0f766e', logo: null });
+  });
+  it('refuse les valeurs invalides, en français', () => {
+    const msg = (v: object) => {
+      const r = companyProfileSchema.safeParse({ ...base, ...v });
+      return r.success ? null : r.error.issues[0]?.message;
+    };
+    expect(msg({ email: 'pas-un-email' })).toBe('E-mail invalide');
+    expect(msg({ accent: 'bleu' })).toBe('Couleur invalide');
+    expect(msg({ tagline: 'x'.repeat(161) })).toBe('Au plus 160 caractères');
+    expect(msg({ logo: 'data:image/svg+xml;base64,PHN2Zz4=' })).toBe('Logo invalide (PNG, JPEG ou WebP)');
+    expect(msg({ template: 'inconnu' })).toBe('Modèle inconnu');
+    expect(msg({ logo: 'data:image/png;base64,iVBORw0KGgo=' })).toBeNull();
+  });
+});

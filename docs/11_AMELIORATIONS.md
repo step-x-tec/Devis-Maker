@@ -23,7 +23,7 @@ Classées par rapport valeur/effort. Aucune estimation de durée, comme convenu.
 **Valeur forte**
 1. **Lien de consultation client + acceptation en ligne** (jeton à usage limité, expiration, journal). Le client voit le devis, l'accepte ou le refuse ; statut mis à jour. *Décision produit requise : durée de validité du lien, preuve d'acceptation.*
 2. **Paiement des abonnements** (Mobile Money / carte) via webhook signé → seul endroit où `service_role` sera nécessaire (secret serveur). *Fournisseur de paiement à choisir.*
-3. **PDF serveur personnalisable** (logo, couleurs, pied de page, mentions légales par pays) avec `@react-pdf/renderer`.
+3. **PDF généré côté serveur** (fichier à envoyer par WhatsApp/e-mail sans passer par « Imprimer »). *L'impression personnalisable est faite (voir ci-dessous) ; reste la génération d'un fichier serveur avec `@react-pdf/renderer`.*
 4. **Factures + acomptes** générés depuis un devis accepté / un chantier (numérotation séparée, rapprochement des paiements). *Moyen de paiement à choisir.*
 5. **Mode hors-ligne (PWA)** : saisie de devis sans réseau, synchronisation ensuite — décisif pour les chantiers mal couverts.
 
@@ -41,3 +41,10 @@ Classées par rapport valeur/effort. Aucune estimation de durée, comme convenu.
 14. Sentry, sauvegardes testées, icônes PWA. *(CSP à nonce : faite, voir `12_SECURITE_CLES_ET_DONNEES.md`.)*
 15. Épingler les actions GitHub sur un SHA ; export/suppression complète des données d'une entreprise (obligations légales) ; test d'intrusion externe avant un lancement large.
 16. Mesure de performance sur appareil réel (Android d'entrée de gamme, 3G).
+
+## Impression personnalisable (faite)
+- 5 modèles : **classique**, **moderne**, **minimal**, **élégant**, **compact** ; choix par devis (barre d'outils) et modèle par défaut de l'entreprise.
+- Identité : logo (redimensionné côté navigateur, PNG/JPEG/WebP seulement), couleur d'accent (texte toujours lisible), coordonnées, n° fiscal/RCCM, modalités de paiement, pied de page.
+- Options : montant en lettres (FR/EN), zone de signature, annexe « décomposition des prix » (désactivée par défaut : elle montre coûts et marge au client).
+- Pagination A4 avec en-tête de tableau répété et numéros de page (Chrome/Edge ≥ 131 pour les numéros ; sinon l'impression reste correcte, sans numéros).
+- Écriture réservée aux rôles owner/admin (RLS + droits par colonne, voir `supabase/tests/company_profile.sql`).

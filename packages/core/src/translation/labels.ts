@@ -23,6 +23,18 @@ export interface DocLabels {
   terms: string;
   company: string;
   approval: string;
+  lineNo: string;
+  amountWordsLead: string;
+  payment: string;
+  taxIdShort: string;
+  registration: string;
+  breakdownTitle: string;
+  directCost: string;
+  overhead: string;
+  margin: string;
+  unitPriceShort: string;
+  page: string;
+  kinds: Record<'material' | 'labor' | 'equipment' | 'other', string>;
   statusLabel: Record<QuoteStatus, string>;
 }
 
@@ -49,6 +61,18 @@ export const DOC_LABELS: Record<DocLang, DocLabels> = {
     terms: 'Conditions',
     company: "L'entreprise",
     approval: 'Bon pour accord (date, signature)',
+    lineNo: 'N°',
+    amountWordsLead: 'Arrêté le présent devis à la somme de',
+    payment: 'Règlement',
+    taxIdShort: 'NIF',
+    registration: 'RCCM',
+    breakdownTitle: 'Annexe : détail des prix',
+    directCost: 'Déboursé sec',
+    overhead: 'Frais généraux',
+    margin: 'Marge',
+    unitPriceShort: 'P.U.',
+    page: 'Page',
+    kinds: { material: 'Matériaux', labor: "Main d'œuvre", equipment: 'Matériel', other: 'Divers' },
     statusLabel: { draft: 'Brouillon', sent: 'Envoyé', accepted: 'Accepté', rejected: 'Refusé', expired: 'Expiré' },
   },
   en: {
@@ -72,6 +96,18 @@ export const DOC_LABELS: Record<DocLang, DocLabels> = {
     terms: 'Terms and conditions',
     company: 'The contractor',
     approval: 'Approved and accepted (date, signature)',
+    lineNo: 'No.',
+    amountWordsLead: 'This quotation is closed at the sum of',
+    payment: 'Payment',
+    taxIdShort: 'Tax ID',
+    registration: 'Reg. no.',
+    breakdownTitle: 'Appendix: price breakdown',
+    directCost: 'Direct cost',
+    overhead: 'Overheads',
+    margin: 'Margin',
+    unitPriceShort: 'U.P.',
+    page: 'Page',
+    kinds: { material: 'Materials', labor: 'Labour', equipment: 'Equipment', other: 'Other' },
     statusLabel: { draft: 'Draft', sent: 'Sent', accepted: 'Accepted', rejected: 'Rejected', expired: 'Expired' },
   },
 };

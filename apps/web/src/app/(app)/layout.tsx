@@ -25,12 +25,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         email={ctx.email}
       >
         {ctx.tenant.suspended_at ? (
-          <p role="alert" className="mb-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+          <p role="alert" className="no-print mb-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
             Ce compte est suspendu : la consultation reste possible, mais les modifications sont désactivées.
             Contactez le support.
           </p>
         ) : ctx.planExpired ? (
-          <p role="alert" className="mb-4 rounded-xl bg-amber-500/15 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+          <p role="alert" className="no-print mb-4 rounded-xl bg-amber-500/15 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
             Votre abonnement a expiré : vous êtes revenu au plan Gratuit. Activez une clé dans « Plan » pour retrouver
             toutes les fonctions.
           </p>

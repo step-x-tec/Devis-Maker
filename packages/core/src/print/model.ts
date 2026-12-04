@@ -1,0 +1,273 @@
+/**
+ * Document imprimable d'un devis : un modèle de données unique (`PrintDoc`), construit côté serveur à partir des
+ * lignes lues en base, et rendu par l'un des modèles d'impression (`apps/web/src/components/print/*`).
+ *
+ * Les montants viennent de la base (totaux calculés par le serveur) : aucun modèle ne recalcule un total.
+ * Seuls les totaux de ligne (quantité × prix) sont dérivés ici, avec la même arithmétique en centimes que le reste.
+ */
+import type { QuoteStatus } from '../domain';
+import { formatDate, formatMoney } from '../money';
+import { computeBreakdown, parseBreakdown, type ComponentKind } from '../pricing';
+import { lineAmount } from '../project';
+import { DOC_LABELS, type DocLabels, type DocLang } from '../translation/labels';
+import { translateUnit } from '../translation/units';
+import type { TranslationContent } from '../translation/pipeline';
+import { amountInWords } from './amount-words';
+
+/* ───────────── Modèles d'impression ───────────── */
+export const PRINT_TEMPLATES = [
+  { id: 'classique', name: 'Classique', description: 'Sobre et lisible : en-tête sur deux colonnes, tableau net.' },
+  { id: 'moderne', name: 'Moderne', description: 'Bandeau de couleur, lignes alternées, total mis en valeur.' },
+  { id: 'minimal', name: 'Minimal', description: 'Épuré : fins traits, beaucoup d’air, sans aplat de couleur.' },
+  { id: 'elegant', name: 'Élégant', description: 'Cadre fin, capitales espacées, empattements : style cabinet.' },
+  { id: 'compact', name: 'Compact', description: 'Dense, pour les devis de 30 lignes et plus (moins de pages).' },
+] as const;
+export type PrintTemplateId = (typeof PRINT_TEMPLATES)[number]['id'];
+export const DEFAULT_PRINT_TEMPLATE: PrintTemplateId = 'classique';
+export const DEFAULT_ACCENT = '#1e3a8a';
+
+export const isPrintTemplate = (v: unknown): v is PrintTemplateId => PRINT_TEMPLATES.some((t) => t.id === v);
+/** Nom inconnu (ancienne valeur, modèle retiré) → modèle par défaut : l'impression ne casse jamais. */
+export const resolvePrintTemplate = (v: unknown): PrintTemplateId => (isPrintTemplate(v) ? v : DEFAULT_PRINT_TEMPLATE);
+
+/* ───────────── Couleur d'accent ───────────── */
+const HEX = /^#[0-9a-fA-F]{6}$/;
+/** Valeur sûre pour un attribut `style` : #rrggbb en minuscules, sinon la couleur par défaut (jamais de texte libre dans le CSS). */
+export const normalizeAccent = (v: unknown): string => (typeof v === 'string' && HEX.test(v) ? v.toLowerCase() : DEFAULT_ACCENT);
+
+function luminance(hex: string): number {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+}
+/** Texte lisible sur la couleur d'accent : blanc ou presque noir, selon le meilleur contraste (un accent jaune reste lisible). */
+export function readableOn(hex: string): '#ffffff' | '#0f172a' {
+  const l = luminance(normalizeAccent(hex));
+  // #0f172a a une luminance relative ≈ 0,0085 : contraste = (L + 0,05) / (0,0085 + 0,05)
+  return 1.05 / (l + 0.05) >= (l + 0.05) / 0.0585 ? '#ffffff' : '#0f172a';
+}
+/** Version très claire de la couleur (fond de lignes alternées, de bandeaux) : `amount` = part de couleur, 0-1. */
+export function tint(hex: string, amount: number): string {
+  const h = normalizeAccent(hex);
+  const mix = (i: number) => Math.round(255 - (255 - parseInt(h.slice(i, i + 2), 16)) * Math.min(1, Math.max(0, amount)));
+  return `rgb(${mix(1)} ${mix(3)} ${mix(5)})`;
+}
+
+/* ───────────── Logo ───────────── */
+/** Même règle que la contrainte SQL de `company_profiles.logo` : PNG/JPEG/WebP en data-URL, jamais de SVG. */
+export const LOGO_DATA_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+export const LOGO_MAX_CHARS = 262_144;
+export const LOGO_MAX_EDGE = 480; // côté maximal en pixels après réduction dans le navigateur
+export const isSafeLogo = (v: unknown): v is string => typeof v === 'string' && v.length <= LOGO_MAX_CHARS && LOGO_DATA_URL.test(v);
+
+/* ───────────── Document ───────────── */
+export interface PrintCompany {
+  name: string;
+  tagline: string | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  taxId: string | null;
+  registrationNo: string | null;
+  paymentInfo: string | null;
+  footerText: string | null;
+  logo: string | null;
+}
+export interface PrintClient {
+  name: string;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  taxId: string | null;
+}
+export interface PrintBreakdown {
+  components: Array<{ kind: ComponentKind; label: string; unit: string; qty: number; cost: number; amount: number }>;
+  direct: number;
+  fgPct: number;
+  overhead: number;
+  marginPct: number;
+  margin: number;
+  unitPrice: number;
+}
+export interface PrintLine {
+  n: number;
+  label: string;
+  qty: number;
+  unit: string;
+  unitPrice: number;
+  total: number;
+  breakdown: PrintBreakdown | null;
+}
+export interface PrintOptions {
+  template: PrintTemplateId;
+  accent: string;
+  onAccent: '#ffffff' | '#0f172a';
+  showSignature: boolean;
+  showWords: boolean;
+  showBreakdown: boolean;
+}
+export interface PrintDoc {
+  lang: DocLang;
+  L: DocLabels;
+  company: PrintCompany;
+  client: PrintClient | null;
+  quote: {
+    number: string;
+    title: string;
+    status: QuoteStatus;
+    issuedOn: string | null;
+    validUntil: string | null;
+    currency: string;
+    notes: string | null;
+  };
+  lines: PrintLine[];
+  totals: { subtotal: number; discountPct: number; discount: number; tvaRate: number; tax: number; total: number };
+  amountWords: string;
+  options: PrintOptions;
+}
+
+/** Formatage selon la langue et la devise du document (les modèles n'appellent jamais Intl eux-mêmes). */
+export function makeFormat(doc: Pick<PrintDoc, 'L' | 'lang' | 'quote'>) {
+  const { L, lang, quote } = doc;
+  return {
+    money: (n: number) => formatMoney(n, quote.currency, L.locale),
+    date: (s: string | null) => formatDate(s, L.locale),
+    pct: (n: number) => (lang === 'en' ? `${n}%` : `${n} %`),
+    qty: (n: number) => n.toLocaleString(L.locale, { maximumFractionDigits: 3 }),
+  };
+}
+
+/* ───────────── Construction depuis les lignes de la base ───────────── */
+export interface PrintProfileInput {
+  legal_name: string | null;
+  tagline: string | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  tax_id: string | null;
+  registration_no: string | null;
+  payment_info: string | null;
+  footer_text: string | null;
+  logo: string | null;
+  accent: string;
+  template: string;
+  show_signature: boolean;
+  show_amount_words: boolean;
+  show_breakdown: boolean;
+}
+export interface PrintSource {
+  lang: DocLang;
+  tenantName: string;
+  profile: PrintProfileInput | null;
+  client: { name: string; address: string | null; phone: string | null; email: string | null; tax_id: string | null } | null;
+  quote: {
+    number: string;
+    title: string;
+    status: QuoteStatus;
+    issued_on: string | null;
+    valid_until: string | null;
+    currency: string;
+    notes: string | null;
+    subtotal: number | string;
+    discount_pct: number | string;
+    discount_amount: number | string;
+    tva_rate: number | string;
+    tax_amount: number | string;
+    total: number | string;
+  };
+  items: Array<{ id: string; label: string; unit: string; qty: number | string; unit_price: number | string; breakdown: unknown }>;
+  /** Traduction relue ou non : appliquée si fournie (titre, conditions, désignations). Les montants ne changent jamais. */
+  translation: TranslationContent | null;
+  /** Remplacements ponctuels (barre d'outils de l'aperçu) : priment sur le profil de l'entreprise. */
+  override?: Partial<{ template: PrintTemplateId; signature: boolean; words: boolean; breakdown: boolean }>;
+}
+
+const clean = (v: string | null | undefined): string | null => {
+  const t = v?.trim();
+  return t ? t : null;
+};
+
+export function buildPrintDoc(src: PrintSource): PrintDoc {
+  const { lang, profile, quote } = src;
+  const L = DOC_LABELS[lang];
+  const tr = src.translation;
+  const trItems = new Map((tr?.items ?? []).map((i) => [i.id, i]));
+
+  const accent = normalizeAccent(profile?.accent);
+  const lines: PrintLine[] = src.items.map((it, idx) => {
+    const qty = Number(it.qty);
+    const unitPrice = Number(it.unit_price);
+    const t = trItems.get(it.id);
+    const bd = parseBreakdown(it.breakdown);
+    let breakdown: PrintBreakdown | null = null;
+    if (bd && bd.components.length > 0) {
+      const r = computeBreakdown(bd);
+      breakdown = {
+        components: bd.components.map((c) => ({ ...c, amount: lineAmount(c.qty, c.cost) })),
+        direct: r.direct,
+        fgPct: bd.fg_pct,
+        overhead: r.overhead,
+        marginPct: bd.margin_pct,
+        margin: r.margin,
+        unitPrice: r.unitPrice,
+      };
+    }
+    return {
+      n: idx + 1,
+      label: lang === 'en' && t?.label?.trim() ? t.label : it.label,
+      qty,
+      unit: lang === 'en' ? translateUnit(it.unit) : it.unit,
+      unitPrice,
+      total: lineAmount(qty, unitPrice),
+      breakdown,
+    };
+  });
+
+  const total = Number(quote.total);
+  return {
+    lang,
+    L,
+    company: {
+      name: clean(profile?.legal_name) ?? src.tenantName,
+      tagline: clean(profile?.tagline),
+      address: clean(profile?.address),
+      phone: clean(profile?.phone),
+      email: clean(profile?.email),
+      website: clean(profile?.website),
+      taxId: clean(profile?.tax_id),
+      registrationNo: clean(profile?.registration_no),
+      paymentInfo: clean(profile?.payment_info),
+      footerText: clean(profile?.footer_text),
+      logo: isSafeLogo(profile?.logo) ? profile!.logo : null,
+    },
+    client: src.client ? { name: src.client.name, address: src.client.address, phone: src.client.phone, email: src.client.email, taxId: src.client.tax_id } : null,
+    quote: {
+      number: quote.number,
+      title: tr?.title?.trim() || quote.title,
+      status: quote.status,
+      issuedOn: quote.issued_on,
+      validUntil: quote.valid_until,
+      currency: quote.currency,
+      notes: tr ? tr.notes?.trim() || quote.notes : quote.notes,
+    },
+    lines,
+    totals: {
+      subtotal: Number(quote.subtotal),
+      discountPct: Number(quote.discount_pct),
+      discount: Number(quote.discount_amount),
+      tvaRate: Number(quote.tva_rate),
+      tax: Number(quote.tax_amount),
+      total,
+    },
+    amountWords: amountInWords(total, quote.currency, lang),
+    options: {
+      template: src.override?.template ?? resolvePrintTemplate(profile?.template),
+      accent,
+      onAccent: readableOn(accent),
+      showSignature: src.override?.signature ?? profile?.show_signature ?? true,
+      showWords: src.override?.words ?? profile?.show_amount_words ?? true,
+      showBreakdown: src.override?.breakdown ?? profile?.show_breakdown ?? false,
+    },
+  };
+}

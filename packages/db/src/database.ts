@@ -1,5 +1,5 @@
 /**
- * Types de la base — ÉCRITS À LA MAIN pour correspondre à supabase/migrations/0001 à 0006.
+ * Types de la base — ÉCRITS À LA MAIN pour correspondre à supabase/migrations/0001 à 0008.
  * Une fois le projet Supabase de dev créé, les régénérer : `npm run db:types`
  * (écrit database.generated.ts) puis remplacer cet export par le fichier généré.
  *
@@ -314,6 +314,67 @@ export interface Database {
           breakdown?: Json | null;
         };
         Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null };
+        Relationships: [];
+      };
+      company_profiles: {
+        Row: {
+          tenant_id: string;
+          legal_name: string | null;
+          tagline: string | null;
+          address: string | null;
+          phone: string | null;
+          email: string | null;
+          website: string | null;
+          tax_id: string | null;
+          registration_no: string | null;
+          payment_info: string | null;
+          footer_text: string | null;
+          logo: string | null;
+          accent: string;
+          template: string;
+          show_signature: boolean;
+          show_amount_words: boolean;
+          show_breakdown: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          tenant_id: string;
+          legal_name?: string | null;
+          tagline?: string | null;
+          address?: string | null;
+          phone?: string | null;
+          email?: string | null;
+          website?: string | null;
+          tax_id?: string | null;
+          registration_no?: string | null;
+          payment_info?: string | null;
+          footer_text?: string | null;
+          logo?: string | null;
+          accent?: string;
+          template?: string;
+          show_signature?: boolean;
+          show_amount_words?: boolean;
+          show_breakdown?: boolean;
+        };
+        Update: {
+          legal_name?: string | null;
+          tagline?: string | null;
+          address?: string | null;
+          phone?: string | null;
+          email?: string | null;
+          website?: string | null;
+          tax_id?: string | null;
+          registration_no?: string | null;
+          payment_info?: string | null;
+          footer_text?: string | null;
+          logo?: string | null;
+          accent?: string;
+          template?: string;
+          show_signature?: boolean;
+          show_amount_words?: boolean;
+          show_breakdown?: boolean;
+        };
         Relationships: [];
       };
       projects: {
