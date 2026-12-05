@@ -1,5 +1,6 @@
 import { makeFormat, type PrintDoc } from '@devispro/core';
 import { AmountWords, BreakdownAnnex, ClientLines, CompanyLines, Logo, Payment, QuoteDates, SectionTitle, Closing, Terms, Totals } from './shared';
+import { LineRows } from './line-rows';
 
 /** Classique : sobre et lisible, en-tête sur deux colonnes, tableau à en-tête de couleur d'accent. */
 export function Classique({ doc }: { doc: PrintDoc }) {
@@ -49,16 +50,7 @@ export function Classique({ doc }: { doc: PrintDoc }) {
           </tr>
         </thead>
         <tbody>
-          {doc.lines.map((l) => (
-            <tr key={l.n} className="break-inside-avoid border-b border-slate-200">
-              <td className="px-3 py-2 text-slate-500">{l.n}</td>
-              <td className="px-3 py-2">{l.label}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{f.qty(l.qty)}</td>
-              <td className="px-3 py-2">{l.unit}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{f.money(l.unitPrice)}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{f.money(l.total)}</td>
-            </tr>
-          ))}
+          <LineRows doc={doc} f={f} cell="px-3 py-2" noClass="text-slate-500" accentStyle={{ color: accent }} />
         </tbody>
       </table>
 

@@ -1,5 +1,6 @@
 import { makeFormat, type PrintDoc } from '@devispro/core';
 import { AmountWords, BreakdownAnnex, ClientLines, CompanyLines, Logo, Payment, QuoteDates, SectionTitle, Closing, Terms, Totals } from './shared';
+import { LineRows } from './line-rows';
 
 /** Minimal : aucun aplat de couleur, fins traits, beaucoup d'espace. La couleur d'accent ne sert qu'au titre et au total. */
 export function Minimal({ doc }: { doc: PrintDoc }) {
@@ -48,16 +49,7 @@ export function Minimal({ doc }: { doc: PrintDoc }) {
           </tr>
         </thead>
         <tbody>
-          {doc.lines.map((l) => (
-            <tr key={l.n} className="break-inside-avoid border-b border-slate-100">
-              <td className="py-2.5 pr-2 text-slate-400">{l.n}</td>
-              <td className="py-2.5 pr-2">{l.label}</td>
-              <td className="py-2.5 pr-2 text-right tabular-nums">{f.qty(l.qty)}</td>
-              <td className="py-2.5 pr-2 text-slate-500">{l.unit}</td>
-              <td className="py-2.5 pr-2 text-right tabular-nums">{f.money(l.unitPrice)}</td>
-              <td className="py-2.5 text-right tabular-nums">{f.money(l.total)}</td>
-            </tr>
-          ))}
+          <LineRows doc={doc} f={f} cell="py-2.5 pr-2" lastCell="py-2.5" row="break-inside-avoid border-b border-slate-100" noClass="text-slate-400" unitClass="text-slate-500" accentStyle={{ color: accent }} />
         </tbody>
       </table>
 

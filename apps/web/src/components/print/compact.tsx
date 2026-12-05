@@ -1,5 +1,6 @@
 import { makeFormat, type PrintDoc } from '@devispro/core';
 import { AmountWords, BreakdownAnnex, ClientLines, CompanyLines, Logo, Payment, QuoteDates, SectionTitle, Closing, Terms, Totals } from './shared';
+import { LineRows } from './line-rows';
 
 /** Compact : police et marges réduites pour tenir sur moins de pages (devis de 30 lignes et plus). */
 export function Compact({ doc }: { doc: PrintDoc }) {
@@ -48,16 +49,7 @@ export function Compact({ doc }: { doc: PrintDoc }) {
           </tr>
         </thead>
         <tbody>
-          {doc.lines.map((l) => (
-            <tr key={l.n} className="break-inside-avoid border-b border-slate-200">
-              <td className="px-1.5 py-1 text-slate-500">{l.n}</td>
-              <td className="px-1.5 py-1">{l.label}</td>
-              <td className="px-1.5 py-1 text-right tabular-nums">{f.qty(l.qty)}</td>
-              <td className="px-1.5 py-1">{l.unit}</td>
-              <td className="px-1.5 py-1 text-right tabular-nums">{f.money(l.unitPrice)}</td>
-              <td className="px-1.5 py-1 text-right tabular-nums">{f.money(l.total)}</td>
-            </tr>
-          ))}
+          <LineRows doc={doc} f={f} cell="px-1.5 py-1" accentStyle={{ color: accent }} />
         </tbody>
       </table>
 

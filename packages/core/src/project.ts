@@ -10,6 +10,7 @@
  */
 import { z } from 'zod';
 import { COMPONENT_KINDS, computeBreakdown, parseBreakdown, type ComponentKind } from './pricing';
+import { computeLineAmounts } from './totals';
 
 export const PROJECT_STATUSES = ['active', 'paused', 'done'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
@@ -65,6 +66,9 @@ export interface ProjectItem {
   id: string;
   qty: number;
   unit_price: number;
+  /** Absent = article. Main d'œuvre isolée (migration 0009) : fixe, ou en % du total des articles si `pct` est renseigné. */
+  kind?: 'article' | 'labor';
+  pct?: number | null;
   /** JSON brut de `quote_items.breakdown` (peut être null ou invalide : alors la ligne n'a pas de budget détaillé). */
   breakdown?: unknown;
 }
@@ -143,8 +147,10 @@ export function summarizeProject(
   const budget = zeroKinds();
   const planned = zeroKinds();
 
-  for (const it of items) {
-    const value = divRound(toMilli(it.qty) * toCents(it.unit_price), 1000n);
+  // Montant de chaque ligne : le même calcul que le devis (une main d'œuvre en % dépend du total des articles)
+  const lineAmounts = computeLineAmounts(items.map((it) => ({ qty: it.qty, unit_price: it.unit_price, kind: it.kind, pct: it.pct }))).amounts;
+  for (const [idx, it] of items.entries()) {
+    const value = toCents(lineAmounts[idx]!);
     const pct = pctByItem.get(it.id) ?? 0n; // sans ligne d'avancement : 0 %
     subtotal += value;
     earnedSub += divRound(value * pct, 10000n);

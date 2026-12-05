@@ -153,3 +153,29 @@ describe('companyProfileSchema', () => {
     expect(msg({ logo: 'data:image/png;base64,iVBORw0KGgo=' })).toBeNull();
   });
 });
+
+describe('main d\'œuvre isolée à l\'impression', () => {
+  it('les articles passent avant la main d\'œuvre, avec leurs sous-totaux ; une main d\'œuvre en % porte sur les articles', async () => {
+    const { samplePrintDoc } = await import('./sample');
+    const doc = samplePrintDoc(null, 'Test', 'fr', 'XOF');
+    expect(doc.lines.map((l) => l.kind)).toEqual(['article', 'article', 'article', 'article', 'article', 'labor', 'labor']);
+    expect(doc.lines.map((l) => l.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    const articles = doc.lines.filter((l) => l.kind === 'article').reduce((a, l) => a + l.total, 0);
+    const pctLine = doc.lines.find((l) => l.pct != null)!;
+    expect(pctLine.total).toBe(Math.round(articles * 0.2));
+    expect(doc.sections.hasLabor).toBe(true);
+    expect(doc.sections.articles).toBe(articles);
+    expect(doc.sections.articles + doc.sections.labor).toBe(doc.totals.subtotal);
+  });
+  it('sans main d\'œuvre : pas de section à part', async () => {
+    const { buildPrintDoc } = await import('./model');
+    const { samplePrintDoc } = await import('./sample');
+    const base = samplePrintDoc(null, 'Test', 'fr', 'XOF');
+    const doc = buildPrintDoc({
+      lang: 'fr', tenantName: 'T', profile: null, client: null, translation: null,
+      quote: { ...base.quote, issued_on: null, valid_until: null, subtotal: 100, discount_pct: 0, discount_amount: 0, tva_rate: 0, tax_amount: 0, total: 100 },
+      items: [{ id: 'a', label: 'A', unit: 'u', qty: 1, unit_price: 100, breakdown: null }],
+    });
+    expect(doc.sections).toEqual({ hasLabor: false, articles: 100, labor: 0 });
+  });
+});

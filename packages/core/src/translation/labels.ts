@@ -33,6 +33,10 @@ export interface DocLabels {
   overhead: string;
   margin: string;
   unitPriceShort: string;
+  laborTitle: string;
+  articlesSubtotal: string;
+  laborSubtotal: string;
+  ofArticles: string;
   page: string;
   kinds: Record<'material' | 'labor' | 'equipment' | 'other', string>;
   statusLabel: Record<QuoteStatus, string>;
@@ -71,6 +75,10 @@ export const DOC_LABELS: Record<DocLang, DocLabels> = {
     overhead: 'Frais généraux',
     margin: 'Marge',
     unitPriceShort: 'P.U.',
+    laborTitle: "Main d'œuvre",
+    articlesSubtotal: 'Sous-total articles',
+    laborSubtotal: "Sous-total main d'œuvre",
+    ofArticles: 'des articles',
     page: 'Page',
     kinds: { material: 'Matériaux', labor: "Main d'œuvre", equipment: 'Matériel', other: 'Divers' },
     statusLabel: { draft: 'Brouillon', sent: 'Envoyé', accepted: 'Accepté', rejected: 'Refusé', expired: 'Expiré' },
@@ -106,6 +114,10 @@ export const DOC_LABELS: Record<DocLang, DocLabels> = {
     overhead: 'Overheads',
     margin: 'Margin',
     unitPriceShort: 'U.P.',
+    laborTitle: 'Labour',
+    articlesSubtotal: 'Materials subtotal',
+    laborSubtotal: 'Labour subtotal',
+    ofArticles: 'of materials',
     page: 'Page',
     kinds: { material: 'Materials', labor: 'Labour', equipment: 'Equipment', other: 'Other' },
     statusLabel: { draft: 'Draft', sent: 'Sent', accepted: 'Accepted', rejected: 'Rejected', expired: 'Expired' },

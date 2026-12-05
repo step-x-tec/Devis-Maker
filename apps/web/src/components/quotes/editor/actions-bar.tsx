@@ -1,6 +1,6 @@
 import { Check, Copy, Languages, LayoutTemplate, Printer, Share2 } from 'lucide-react';
 import { Button } from '@devispro/ui';
-import type { TranslationStatus } from '../translate-panel';
+import type { TranslationStatus } from '../translation-status';
 
 /** Barre d'actions du devis : impression (FR/EN), traduction, duplication, partage WhatsApp. */
 export function ActionsBar({

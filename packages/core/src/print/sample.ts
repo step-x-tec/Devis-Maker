@@ -1,5 +1,6 @@
 import { buildPrintDoc, type PrintDoc, type PrintProfileInput } from './model';
 import type { DocLang } from '../translation/labels';
+import { computeLineAmounts } from '../totals';
 
 /**
  * Devis d'EXEMPLE pour l'aperçu des modèles (réglages d'impression) : coordonnées et logo viennent du profil réel
@@ -14,7 +15,7 @@ export function samplePrintDoc(profile: PrintProfileInput | null, tenantName: st
       id: 's3',
       label: fr ? 'Maçonnerie d’agglos de 15, enduite deux faces' : '15 cm block masonry, rendered both sides',
       unit: 'm2',
-      qty: 54,
+      qty: 55,
       unit_price: 8887,
       breakdown: {
         v: 1,
@@ -30,8 +31,11 @@ export function samplePrintDoc(profile: PrintProfileInput | null, tenantName: st
     },
     { id: 's4', label: fr ? 'Portail métallique 3 m, peinture antirouille' : 'Steel gate 3 m, anti-rust paint', unit: 'u', qty: 1, unit_price: 185000, breakdown: null },
     { id: 's5', label: fr ? 'Peinture acrylique deux couches' : 'Acrylic paint, two coats', unit: 'm2', qty: 108, unit_price: 1800, breakdown: null },
+    // Main d'œuvre isolée : une ligne en % des articles et une ligne à montant fixe
+    { id: 's6', label: fr ? 'Main d’œuvre de pose et finitions' : 'Installation and finishing labour', unit: '%', qty: 1, unit_price: 0, kind: 'labor' as const, pct: 20, breakdown: null },
+    { id: 's7', label: fr ? 'Chef de chantier' : 'Site supervisor', unit: fr ? 'jour' : 'day', qty: 4, unit_price: 25000, kind: 'labor' as const, pct: null, breakdown: null },
   ];
-  const subtotal = items.reduce((s, i) => s + Math.round(i.qty * i.unit_price), 0);
+  const subtotal = Math.round(computeLineAmounts(items.map((i) => ({ qty: i.qty, unit_price: i.unit_price, kind: 'kind' in i ? i.kind : undefined, pct: 'pct' in i ? i.pct : null }))).amounts.reduce((a, b) => a + b, 0));
   const discount = Math.round(subtotal * 0.05);
   const tax = Math.round((subtotal - discount) * 0.18);
   return buildPrintDoc({

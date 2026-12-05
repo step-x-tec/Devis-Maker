@@ -1,5 +1,6 @@
 import { makeFormat, tint, type PrintDoc } from '@devispro/core';
 import { AmountWords, BreakdownAnnex, ClientLines, CompanyLines, Logo, Payment, QuoteDates, SectionTitle, Closing, Terms, Totals } from './shared';
+import { LineRows } from './line-rows';
 
 /** Moderne : bandeau de couleur plein, deux cartes d'information, lignes alternées, total dans un encadré de couleur. */
 export function Moderne({ doc }: { doc: PrintDoc }) {
@@ -56,16 +57,7 @@ export function Moderne({ doc }: { doc: PrintDoc }) {
           </tr>
         </thead>
         <tbody>
-          {doc.lines.map((l, i) => (
-            <tr key={l.n} className="break-inside-avoid" style={i % 2 === 1 ? { background: soft } : undefined}>
-              <td className="px-3 py-2 text-slate-500">{l.n}</td>
-              <td className="px-3 py-2">{l.label}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{f.qty(l.qty)}</td>
-              <td className="px-3 py-2">{l.unit}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{f.money(l.unitPrice)}</td>
-              <td className="px-3 py-2 text-right font-medium tabular-nums">{f.money(l.total)}</td>
-            </tr>
-          ))}
+          <LineRows doc={doc} f={f} cell="px-3 py-2" row="break-inside-avoid" stripe={soft} totalClass="font-medium" accentStyle={{ color: accent }} />
         </tbody>
       </table>
 

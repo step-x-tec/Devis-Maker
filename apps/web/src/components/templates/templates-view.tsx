@@ -68,7 +68,7 @@ export function TemplatesView({
         notes = choice.tpl.notes;
       } else {
         const items = await fetchTemplateItems(choice.row.id);
-        lines = items.map((i) => ({ label: i.label, unit: i.unit, qty: Number(i.qty), unit_price: Number(i.unit_price), breakdown: parseBreakdown(i.breakdown) }));
+        lines = items.map((i) => ({ label: i.label, unit: i.unit, qty: Number(i.qty), unit_price: Number(i.unit_price), breakdown: parseBreakdown(i.breakdown), kind: i.kind, pct: i.pct == null ? null : Number(i.pct) }));
         notes = choice.row.notes;
       }
       const id = await create.mutateAsync({ title, client_id: String(f.get('client_id') ?? '') || null, notes, lines });

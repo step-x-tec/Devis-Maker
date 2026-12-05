@@ -27,15 +27,15 @@ export default async function ProjectsPage() {
     const [itemChunks, progress] = await Promise.all([
       Promise.all(
         chunks.map((ids) =>
-          fetchAll((from, to) => supabase.from('quote_items').select('id,quote_id,qty,unit_price').in('quote_id', ids).order('id').range(from, to)),
+          fetchAll((from, to) => supabase.from('quote_items').select('id,quote_id,qty,unit_price,kind,pct').in('quote_id', ids).order('id').range(from, to)),
         ),
       ),
       fetchAll((from, to) => supabase.from('item_progress').select('item_id,project_id,pct').eq('tenant_id', tenantId).order('item_id').range(from, to)),
     ]);
-    const linesByQuote = new Map<string, { id: string; qty: number; unit_price: number }[]>();
+    const linesByQuote = new Map<string, { id: string; qty: number; unit_price: number; kind: 'article' | 'labor'; pct: number | null }[]>();
     for (const i of itemChunks.flat()) {
       const list = linesByQuote.get(i.quote_id) ?? [];
-      list.push({ id: i.id, qty: Number(i.qty), unit_price: Number(i.unit_price) });
+      list.push({ id: i.id, qty: Number(i.qty), unit_price: Number(i.unit_price), kind: i.kind, pct: i.pct == null ? null : Number(i.pct) });
       linesByQuote.set(i.quote_id, list);
     }
     const progressByProjectId = new Map<string, { item_id: string; pct: number }[]>();

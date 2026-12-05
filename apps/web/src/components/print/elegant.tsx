@@ -1,5 +1,6 @@
 import { makeFormat, type PrintDoc } from '@devispro/core';
 import { AmountWords, BreakdownAnnex, ClientLines, CompanyLines, Logo, Payment, QuoteDates, SectionTitle, Closing, Terms, Totals } from './shared';
+import { LineRows } from './line-rows';
 
 /** Élégant : cadre fin, en-tête centré, capitales espacées, caractères à empattements (polices système : aucun téléchargement). */
 export function Elegant({ doc }: { doc: PrintDoc }) {
@@ -53,16 +54,7 @@ export function Elegant({ doc }: { doc: PrintDoc }) {
           </tr>
         </thead>
         <tbody>
-          {doc.lines.map((l) => (
-            <tr key={l.n} className="break-inside-avoid border-b border-slate-200">
-              <td className="px-2 py-2 text-slate-500">{l.n}</td>
-              <td className="px-2 py-2">{l.label}</td>
-              <td className="px-2 py-2 text-right tabular-nums">{f.qty(l.qty)}</td>
-              <td className="px-2 py-2">{l.unit}</td>
-              <td className="px-2 py-2 text-right tabular-nums">{f.money(l.unitPrice)}</td>
-              <td className="px-2 py-2 text-right tabular-nums">{f.money(l.total)}</td>
-            </tr>
-          ))}
+          <LineRows doc={doc} f={f} cell="px-2 py-2" accentStyle={{ color: accent }} />
         </tbody>
       </table>
 

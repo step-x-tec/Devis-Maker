@@ -38,3 +38,23 @@ export function duplicateLine<T extends { id: string }>(lines: readonly T[], id:
   list.splice(i + 1, 0, copy);
   return { list, copy };
 }
+
+/** Ordre d'affichage, d'impression et de suivi : d'abord les articles, puis la main d'œuvre, chacun dans l'ordre des positions. */
+export function orderLines<T extends { kind?: string; position: number }>(lines: readonly T[]): T[] {
+  const rank = (l: T) => (l.kind === 'labor' ? 1 : 0);
+  return [...lines].sort((a, b) => rank(a) - rank(b) || a.position - b.position);
+}
+
+/**
+ * Déplace une ligne parmi celles du MÊME type (articles entre eux, main d'œuvre entre elle) en échangeant les positions
+ * des deux voisines ; `null` si le déplacement est impossible. Les positions restent uniques et ne changent que pour ces deux lignes.
+ */
+export function moveWithinKind<T extends { id: string; kind?: string; position: number }>(lines: readonly T[], id: string, dir: -1 | 1): T[] | null {
+  const me = lines.find((l) => l.id === id);
+  if (!me) return null;
+  const group = lines.filter((l) => (l.kind === 'labor') === (me.kind === 'labor')).sort((a, b) => a.position - b.position);
+  const i = group.findIndex((l) => l.id === id);
+  const other = group[i + dir];
+  if (!other) return null;
+  return lines.map((l) => (l.id === me.id ? { ...l, position: other.position } : l.id === other.id ? { ...l, position: me.position } : l));
+}

@@ -59,7 +59,11 @@ export const quoteItemSchema = z.object({
   unit: z.string().trim().min(1).max(20).default('u'),
   qty: z.coerce.number().min(0, 'Quantité ≥ 0').max(999_999_999),
   unit_price: z.coerce.number().min(0, 'Prix ≥ 0').max(99_999_999_999),
-});
+  /** Article ou main d'œuvre (isolée des articles). */
+  kind: z.enum(['article', 'labor']).default('article'),
+  /** Main d'œuvre en % des articles (null = montant fixe). Jamais sur un article. */
+  pct: z.coerce.number().min(0, 'Pourcentage ≥ 0').max(1000, 'Pourcentage ≤ 1000').nullable().default(null),
+}).refine((v) => v.pct === null || v.kind === 'labor', { message: 'Seule la main d\'œuvre peut être en pourcentage', path: ['pct'] });
 export type QuoteItemInput = z.infer<typeof quoteItemSchema>;
 
 export const catalogItemSchema = z.object({

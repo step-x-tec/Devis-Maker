@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { duplicateLine, moveLine, nextPosition, parseDecimal, renumber } from './quote-lines';
+import { duplicateLine, moveLine, moveWithinKind, nextPosition, orderLines, parseDecimal, renumber } from './quote-lines';
 
 const L = (id: string, position: number) => ({ id, position, label: id });
 
@@ -37,5 +37,30 @@ describe('lignes de devis', () => {
     expect(r.copy).toMatchObject({ id: 'x', label: 'a' });
     expect(duplicateLine(src, 'nope', 'y')).toBeNull();
     expect(src).toHaveLength(2);
+  });
+});
+
+describe('articles puis main d\'œuvre', () => {
+  const l = [
+    { id: 'a', position: 1, kind: 'article' },
+    { id: 'm', position: 2, kind: 'labor' },
+    { id: 'b', position: 3, kind: 'article' },
+    { id: 'n', position: 4, kind: 'labor' },
+  ];
+  it('orderLines : articles d\'abord, puis main d\'œuvre, chacun par position', () => {
+    expect(orderLines(l).map((x) => x.id)).toEqual(['a', 'b', 'm', 'n']);
+    expect(orderLines([{ id: 'x', position: 2 }, { id: 'y', position: 1 }]).map((x) => x.id)).toEqual(['y', 'x']);
+  });
+  it('moveWithinKind : échange avec la voisine du même type', () => {
+    const r = moveWithinKind(l, 'b', -1)!;
+    expect(orderLines(r).map((x) => x.id)).toEqual(['b', 'a', 'm', 'n']);
+    const r2 = moveWithinKind(l, 'n', -1)!;
+    expect(orderLines(r2).map((x) => x.id)).toEqual(['a', 'b', 'n', 'm']);
+    expect(new Set(r2.map((x) => x.position)).size).toBe(4);
+  });
+  it('moveWithinKind : bord de groupe ou id inconnu → null', () => {
+    expect(moveWithinKind(l, 'a', -1)).toBeNull();
+    expect(moveWithinKind(l, 'n', 1)).toBeNull();
+    expect(moveWithinKind(l, 'zz', 1)).toBeNull();
   });
 });

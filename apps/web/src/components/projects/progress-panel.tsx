@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Card, Progress, cn } from '@devispro/ui';
-import { PROGRESS_STEPS, clampPct, formatMoney, lineAmount } from '@devispro/core';
+import { PROGRESS_STEPS, clampPct, computeLineAmounts, formatMoney, orderLines } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { useProgress, useSetProgress, type ProgressRow } from '@/lib/project-queries';
 import type { QuoteItemRow } from '@/lib/queries';
@@ -19,11 +19,18 @@ export function ProgressPanel({ projectId, items, initialProgress }: { projectId
     set.mutate({ itemId, pct: clampPct(pct) });
   }
 
+  // Articles d'abord, puis main d'œuvre ; le montant d'une main d'œuvre en % dépend des articles (même calcul que le devis)
+  const ordered = React.useMemo(() => orderLines(items), [items]);
+  const amountById = React.useMemo(() => {
+    const { amounts } = computeLineAmounts(items.map((i) => ({ qty: Number(i.qty), unit_price: Number(i.unit_price), kind: i.kind, pct: i.pct == null ? null : Number(i.pct) })));
+    return new Map(items.map((i, idx) => [i.id, amounts[idx]!]));
+  }, [items]);
+
   if (items.length === 0) return <p className="py-10 text-center text-sm text-muted">Ce devis n'a aucune ligne.</p>;
 
   return (
     <ul className="space-y-2.5">
-      {items.map((it) => {
+      {ordered.map((it) => {
         const pct = pctByItem.get(it.id) ?? 0;
         return (
           <li key={it.id}>
@@ -32,7 +39,8 @@ export function ProgressPanel({ projectId, items, initialProgress }: { projectId
                 <div className="min-w-0">
                   <p className="font-medium leading-snug">{it.label}</p>
                   <p className="mt-0.5 text-xs text-muted">
-                    {Number(it.qty).toLocaleString('fr-FR')} {it.unit} · {formatMoney(lineAmount(Number(it.qty), Number(it.unit_price)), currency)}
+                    {it.kind === 'labor' ? "Main d'œuvre · " : ''}
+                    {it.pct != null ? `${Number(it.pct).toLocaleString('fr-FR')} % des articles` : `${Number(it.qty).toLocaleString('fr-FR')} ${it.unit}`} · {formatMoney(amountById.get(it.id) ?? 0, currency)}
                   </p>
                 </div>
                 <p className={cn('shrink-0 text-lg font-semibold tabular-nums', pct >= 100 && 'text-emerald-600 dark:text-emerald-400')}>

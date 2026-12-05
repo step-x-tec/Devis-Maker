@@ -58,6 +58,9 @@ export interface NewQuoteLine {
   qty: number;
   unit_price: number;
   breakdown: Json | null;
+  /** Absent = article. Une main d'œuvre en % garde son pourcentage (migration 0009). */
+  kind?: 'article' | 'labor';
+  pct?: number | null;
 }
 
 /** Crée un devis brouillon et ses lignes ; si les lignes échouent, le brouillon vide est supprimé. */
@@ -90,6 +93,8 @@ export function useCreateQuoteFromLines(tenantId: string, userId: string, curren
             qty: l.qty,
             unit_price: l.unit_price,
             breakdown: l.breakdown,
+            kind: l.kind ?? 'article',
+            pct: l.pct ?? null,
           })),
         );
         if (items.error) {

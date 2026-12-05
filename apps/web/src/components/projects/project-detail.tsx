@@ -70,7 +70,7 @@ export function ProjectDetail({
   const summary = React.useMemo(
     () =>
       summarizeProject(
-        items.map((i) => ({ id: i.id, qty: Number(i.qty), unit_price: Number(i.unit_price), breakdown: i.breakdown })),
+        items.map((i) => ({ id: i.id, qty: Number(i.qty), unit_price: Number(i.unit_price), kind: i.kind, pct: i.pct == null ? null : Number(i.pct), breakdown: i.breakdown })),
         progress.map((p) => ({ item_id: p.item_id, pct: Number(p.pct) })),
         expenses.map((e) => ({ kind: e.kind, amount: Number(e.amount) })),
         Number(quote.discount_pct),

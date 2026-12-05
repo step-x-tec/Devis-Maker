@@ -9,6 +9,8 @@ import type { QuoteStatus } from '../domain';
 import { formatDate, formatMoney } from '../money';
 import { computeBreakdown, parseBreakdown, type ComponentKind } from '../pricing';
 import { lineAmount } from '../project';
+import { orderLines } from '../quote-lines';
+import { computeLineAmounts } from '../totals';
 import { DOC_LABELS, type DocLabels, type DocLang } from '../translation/labels';
 import { translateUnit } from '../translation/units';
 import type { TranslationContent } from '../translation/pipeline';
@@ -92,6 +94,10 @@ export interface PrintBreakdown {
 export interface PrintLine {
   n: number;
   label: string;
+  /** Article ou main d'œuvre (affichée dans sa propre section, après les articles). */
+  kind: 'article' | 'labor';
+  /** Main d'œuvre en % des articles (null = montant fixe ou article). */
+  pct: number | null;
   qty: number;
   unit: string;
   unitPrice: number;
@@ -121,6 +127,8 @@ export interface PrintDoc {
     notes: string | null;
   };
   lines: PrintLine[];
+  /** Sous-totaux des deux sections ; `hasLabor` : la main d'œuvre est présentée à part. */
+  sections: { hasLabor: boolean; articles: number; labor: number };
   totals: { subtotal: number; discountPct: number; discount: number; tvaRate: number; tax: number; total: number };
   amountWords: string;
   options: PrintOptions;
@@ -176,7 +184,7 @@ export interface PrintSource {
     tax_amount: number | string;
     total: number | string;
   };
-  items: Array<{ id: string; label: string; unit: string; qty: number | string; unit_price: number | string; breakdown: unknown }>;
+  items: Array<{ id: string; label: string; unit: string; qty: number | string; unit_price: number | string; breakdown: unknown; kind?: 'article' | 'labor'; pct?: number | string | null; position?: number }>;
   /** Traduction relue ou non : appliquée si fournie (titre, conditions, désignations). Les montants ne changent jamais. */
   translation: TranslationContent | null;
   /** Remplacements ponctuels (barre d'outils de l'aperçu) : priment sur le profil de l'entreprise. */
@@ -195,7 +203,10 @@ export function buildPrintDoc(src: PrintSource): PrintDoc {
   const trItems = new Map((tr?.items ?? []).map((i) => [i.id, i]));
 
   const accent = normalizeAccent(profile?.accent);
-  const lines: PrintLine[] = src.items.map((it, idx) => {
+  // Articles d'abord, puis main d'œuvre (chacun dans l'ordre du devis) ; le montant d'une main d'œuvre en % vient du même calcul que la base
+  const ordered = orderLines(src.items.map((it, i) => ({ ...it, position: it.position ?? i })));
+  const amounts = computeLineAmounts(ordered.map((it) => ({ qty: Number(it.qty), unit_price: Number(it.unit_price), kind: it.kind, pct: it.pct == null ? null : Number(it.pct) })));
+  const lines: PrintLine[] = ordered.map((it, idx) => {
     const qty = Number(it.qty);
     const unitPrice = Number(it.unit_price);
     const t = trItems.get(it.id);
@@ -216,10 +227,12 @@ export function buildPrintDoc(src: PrintSource): PrintDoc {
     return {
       n: idx + 1,
       label: lang === 'en' && t?.label?.trim() ? t.label : it.label,
+      kind: it.kind === 'labor' ? 'labor' : 'article',
+      pct: it.kind === 'labor' && it.pct != null ? Number(it.pct) : null,
       qty,
       unit: lang === 'en' ? translateUnit(it.unit) : it.unit,
       unitPrice,
-      total: lineAmount(qty, unitPrice),
+      total: amounts.amounts[idx]!,
       breakdown,
     };
   });
@@ -252,6 +265,7 @@ export function buildPrintDoc(src: PrintSource): PrintDoc {
       notes: tr ? tr.notes?.trim() || quote.notes : quote.notes,
     },
     lines,
+    sections: { hasLabor: lines.some((l) => l.kind === 'labor'), articles: amounts.articles, labor: amounts.labor },
     totals: {
       subtotal: Number(quote.subtotal),
       discountPct: Number(quote.discount_pct),

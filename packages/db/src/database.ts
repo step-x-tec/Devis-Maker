@@ -1,5 +1,5 @@
 /**
- * Types de la base — ÉCRITS À LA MAIN pour correspondre à supabase/migrations/0001 à 0008.
+ * Types de la base — ÉCRITS À LA MAIN pour correspondre à supabase/migrations/0001 à 0009.
  * Une fois le projet Supabase de dev créé, les régénérer : `npm run db:types`
  * (écrit database.generated.ts) puis remplacer cet export par le fichier généré.
  *
@@ -172,6 +172,8 @@ export interface Database {
           qty: number;
           unit_price: number;
           breakdown: Json | null;
+          kind: 'article' | 'labor';
+          pct: number | null;
           created_at: string;
         };
         Insert: {
@@ -184,8 +186,10 @@ export interface Database {
           qty?: number;
           unit_price?: number;
           breakdown?: Json | null;
+          kind?: 'article' | 'labor';
+          pct?: number | null;
         };
-        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null };
+        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null; kind?: 'article' | 'labor'; pct?: number | null };
         Relationships: [];
       };
       license_keys: {
@@ -300,6 +304,8 @@ export interface Database {
           qty: number;
           unit_price: number;
           breakdown: Json | null;
+          kind: 'article' | 'labor';
+          pct: number | null;
           created_at: string;
         };
         Insert: {
@@ -312,8 +318,10 @@ export interface Database {
           qty?: number;
           unit_price?: number;
           breakdown?: Json | null;
+          kind?: 'article' | 'labor';
+          pct?: number | null;
         };
-        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null };
+        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null; kind?: 'article' | 'labor'; pct?: number | null };
         Relationships: [];
       };
       company_profiles: {

@@ -162,3 +162,17 @@ describe('toIsoDate', () => {
     expect(toIsoDate(new Date(2026, 0, 5, 0, 1))).toBe('2026-01-05');
   });
 });
+
+describe('chantier avec main d\'œuvre isolée', () => {
+  it('la main d\'œuvre en % est valorisée comme sur le devis et suit son propre avancement', () => {
+    const items = [
+      { id: 'a', qty: 1, unit_price: 1000 },
+      { id: 'm', qty: 1, unit_price: 0, kind: 'labor' as const, pct: 30 }, // 300
+      { id: 'f', qty: 2, unit_price: 100, kind: 'labor' as const }, // 200
+    ];
+    const s = summarizeProject(items, [{ item_id: 'a', pct: 100 }, { item_id: 'm', pct: 50 }], [], 0);
+    expect(s.contractHT).toBe(1500);
+    expect(s.earnedHT).toBe(1150); // 1000 + 50 % de 300
+    expect(s.progressPct).toBe(76.67);
+  });
+});
