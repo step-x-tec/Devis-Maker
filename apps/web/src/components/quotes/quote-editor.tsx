@@ -29,10 +29,10 @@ import { translationStatus, useSourceHash } from './translation-status';
 
 import { ActionsBar } from './editor/actions-bar';
 import { ProjectLink } from './editor/project-link';
+import { BillingLink } from './editor/billing-link';
 import { HeaderCard } from './editor/header-card';
 import { LinesCard } from './editor/lines-card';
 import { LaborCard } from './editor/labor-card';
-import { PriceDetail } from './editor/price-detail';
 import { SaveTemplateDialog } from './editor/save-template-dialog';
 import { SaveIndicator } from './editor/save-indicator';
 import { TotalsCard } from './editor/totals-card';
@@ -41,6 +41,8 @@ import { useWriteQueue } from './editor/use-write-queue';
 import { useLibrary } from './editor/use-library';
 
 // Panneau de traduction : chargé à la première ouverture seulement (poids de la page d'édition)
+// Chargés à la demande : le détail de prix n'est ouvert que sur une ligne, et le panneau de traduction presque jamais
+const PriceDetail = dynamic(() => import('./editor/price-detail').then((m) => m.PriceDetail), { ssr: false });
 const TranslatePanel = dynamic(() => import('./translate-panel').then((m) => m.TranslatePanel), { ssr: false });
 
 const CATALOG_LIST_ID = 'catalog-options';
@@ -349,6 +351,7 @@ export function QuoteEditor({
             <Lock className="size-3.5" aria-hidden /> Devis accepté : lignes verrouillées
           </span>
         ) : null}
+        {locked ? <BillingLink quoteId={quoteId} /> : null}
         {locked ? <ProjectLink quoteId={quoteId} title={head.title} canWrite={canWrite} projectId={projectId} onStarted={setProjectId} /> : null}
       </div>
 

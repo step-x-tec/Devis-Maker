@@ -1,0 +1,150 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { Receipt } from 'lucide-react';
+import { Badge, Card, EmptyState, PageHeader, cn } from '@devispro/ui';
+import { INVOICE_STATE_LABEL, formatDate, formatMoney, invoiceState, toIsoDate, type InvoiceState } from '@devispro/core';
+import { useTenant } from '../tenant-context';
+import { useAllInvoices, type InvoiceRow } from '@/lib/billing-queries';
+import { STATE_TONE } from './state-tone';
+
+export interface QuoteInfo {
+  number: string;
+  title: string;
+  currency: string;
+  client: string | null;
+}
+
+type Filter = 'collect' | 'overdue' | 'paid' | 'planned';
+const FILTERS: Array<[Filter, string]> = [
+  ['collect', 'À encaisser'],
+  ['overdue', 'En retard'],
+  ['paid', 'Payées'],
+  ['planned', 'Planifiées'],
+];
+const matches = (f: Filter, s: InvoiceState) =>
+  f === 'collect' ? s === 'unpaid' || s === 'partial' || s === 'overdue' : f === 'overdue' ? s === 'overdue' : f === 'paid' ? s === 'paid' : s === 'planned';
+
+/** Toutes les factures de l'entreprise : ce qu'il reste à encaisser, ce qui est en retard, ce qui est payé. */
+export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: InvoiceRow[]; quoteInfo: Record<string, QuoteInfo> }) {
+  const { tenantId, currency: tenantCurrency } = useTenant();
+  const { data: invoices = [] } = useAllInvoices(tenantId, initialInvoices);
+  const [today] = React.useState(() => toIsoDate());
+  const [filter, setFilter] = React.useState<Filter>('collect');
+
+  const rows = React.useMemo(
+    () => invoices.filter((i) => i.status !== 'void').map((i) => ({ inv: i, state: invoiceState(i, today) })),
+    [invoices, today],
+  );
+  const counts = React.useMemo(() => {
+    const c: Record<Filter, number> = { collect: 0, overdue: 0, paid: 0, planned: 0 };
+    for (const r of rows) for (const [f] of FILTERS) if (matches(f, r.state)) c[f]++;
+    return c;
+  }, [rows]);
+
+  // Totaux par devise : on n'additionne jamais des devises différentes
+  const totals = React.useMemo(() => {
+    const m = new Map<string, { collect: bigint; overdue: bigint; paid: bigint }>();
+    for (const { inv, state } of rows) {
+      if (inv.status !== 'issued') continue;
+      const cur = quoteInfo[inv.quote_id]?.currency ?? tenantCurrency;
+      const t = m.get(cur) ?? { collect: 0n, overdue: 0n, paid: 0n };
+      const rest = BigInt(Math.round(inv.total * 100)) - BigInt(Math.round(inv.paid * 100));
+      t.collect += rest;
+      t.paid += BigInt(Math.round(inv.paid * 100));
+      if (state === 'overdue') t.overdue += rest;
+      m.set(cur, t);
+    }
+    return [...m.entries()];
+  }, [rows, quoteInfo, tenantCurrency]);
+
+  const shown = rows.filter((r) => matches(filter, r.state));
+
+  return (
+    <>
+      <PageHeader title="Factures" description="Ce que vos clients vous doivent, et ce qui est déjà encaissé. Les factures se préparent depuis un devis accepté." />
+
+      {totals.map(([cur, t]) => (
+        <div key={cur} className="mb-4 grid grid-cols-3 gap-3">
+          <Card className="space-y-1 p-4">
+            <p className="text-xs text-muted">À encaisser</p>
+            <p className="text-lg font-semibold tabular-nums">{formatMoney(Number(t.collect) / 100, cur)}</p>
+          </Card>
+          <Card className="space-y-1 p-4">
+            <p className="text-xs text-muted">En retard</p>
+            <p className={cn('text-lg font-semibold tabular-nums', t.overdue > 0n && 'text-red-600 dark:text-red-400')}>{formatMoney(Number(t.overdue) / 100, cur)}</p>
+          </Card>
+          <Card className="space-y-1 p-4">
+            <p className="text-xs text-muted">Déjà encaissé</p>
+            <p className="text-lg font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{formatMoney(Number(t.paid) / 100, cur)}</p>
+          </Card>
+        </div>
+      ))}
+
+      <div role="group" aria-label="Filtrer les factures" className="mb-4 flex gap-1 overflow-x-auto">
+        {FILTERS.map(([f, label]) => (
+          <button
+            key={f}
+            type="button"
+            aria-pressed={filter === f}
+            onClick={() => setFilter(f)}
+            className={cn(
+              'h-10 shrink-0 rounded-xl px-3 text-sm font-medium transition-colors',
+              filter === f ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300' : 'text-muted hover:bg-black/5 dark:hover:bg-white/5',
+            )}
+          >
+            {label} <span className="text-xs opacity-70">{counts[f]}</span>
+          </button>
+        ))}
+      </div>
+
+      {rows.length === 0 ? (
+        <EmptyState
+          icon={<Receipt className="size-8" />}
+          title="Aucune facture pour l'instant"
+          description="Ouvrez un devis accepté et choisissez « Facturation » : prévoyez l'acompte et le solde, émettez les factures, enregistrez les paiements reçus."
+          action={
+            <Link href="/devis" className="inline-flex h-11 items-center rounded-xl bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700">
+              Voir mes devis
+            </Link>
+          }
+        />
+      ) : shown.length === 0 ? (
+        <p className="py-10 text-center text-sm text-muted">Rien dans cette catégorie.</p>
+      ) : (
+        <ul className="space-y-2">
+          {shown.map(({ inv, state }) => {
+            const q = quoteInfo[inv.quote_id];
+            const cur = q?.currency ?? tenantCurrency;
+            return (
+              <li key={inv.id}>
+                <Link href={`/devis/${inv.quote_id}/facturation`} className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                  <Card className="flex flex-wrap items-center justify-between gap-3 p-4 transition-colors hover:border-brand-500/50">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">
+                        {inv.number ? `${inv.number} · ` : ''}
+                        {inv.label}
+                      </p>
+                      <p className="truncate text-xs text-muted">
+                        {q ? `${q.number}${q.client ? ` · ${q.client}` : ''}` : 'Devis'}
+                        {inv.due_on ? ` · échéance ${formatDate(inv.due_on)}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <p className="font-semibold tabular-nums">{formatMoney(inv.total, cur)}</p>
+                        {inv.status === 'issued' && inv.paid > 0 ? <p className="text-xs text-muted tabular-nums">payé {formatMoney(inv.paid, cur)}</p> : null}
+                      </div>
+                      <Badge tone={STATE_TONE[state]}>{INVOICE_STATE_LABEL[state]}</Badge>
+                    </div>
+                  </Card>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}

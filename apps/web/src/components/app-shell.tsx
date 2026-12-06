@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { BookOpen, Building2, FileText, HardHat, KeyRound, LayoutDashboard, LayoutTemplate, LifeBuoy, LogOut, Settings, Users } from 'lucide-react';
+import { BookOpen, Building2, FileText, HardHat, KeyRound, LayoutDashboard, LayoutTemplate, LifeBuoy, LogOut, Receipt, Settings, Users } from 'lucide-react';
 import { Badge, cn } from '@devispro/ui';
 import { setActiveTenant } from '@/lib/actions';
 
@@ -11,6 +11,7 @@ const NAV = [
   { href: '/dashboard', label: 'Accueil', icon: LayoutDashboard },
   { href: '/devis', label: 'Devis', icon: FileText },
   { href: '/chantiers', label: 'Chantiers', icon: HardHat },
+  { href: '/factures', label: 'Factures', icon: Receipt },
   { href: '/modeles', label: 'Modèles', icon: LayoutTemplate },
   { href: '/clients', label: 'Clients', icon: Users },
   { href: '/catalogue', label: 'Articles', icon: BookOpen },

@@ -10,4 +10,5 @@ export * from './quote-lines';
 export * from './pricing';
 export * from './templates';
 export * from './project';
+export * from './billing';
 export * from './print';

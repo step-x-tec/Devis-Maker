@@ -1,0 +1,211 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { Banknote, Printer, Trash2 } from 'lucide-react';
+import { Badge, Button, Card, Dialog, Progress, useToast } from '@devispro/ui';
+import { INVOICE_MODE_LABEL, INVOICE_STATE_LABEL, PAYMENT_METHOD_LABEL, formatDate, formatMoney, friendlyError, invoiceState, type PaymentMethod } from '@devispro/core';
+import type { InvoiceRow, PaymentRow } from '@/lib/billing-queries';
+import { useDeleteInvoice, useDeletePayment, useSetInvoiceStatus, useUpdateInvoice } from '@/lib/billing-queries';
+import { STATE_TONE } from './state-tone';
+
+type Confirm = 'issue' | 'void' | 'delete' | null;
+
+export function InvoiceCard({
+  invoice,
+  payments,
+  currency,
+  today,
+  canWrite,
+  tenantId,
+  quoteId,
+  onPay,
+}: {
+  invoice: InvoiceRow;
+  payments: PaymentRow[];
+  currency: string;
+  today: string;
+  canWrite: boolean;
+  tenantId: string;
+  quoteId: string;
+  onPay: (invoice: InvoiceRow) => void;
+}) {
+  const toast = useToast();
+  const setStatus = useSetInvoiceStatus(tenantId, quoteId);
+  const del = useDeleteInvoice(tenantId, quoteId);
+  const update = useUpdateInvoice(tenantId, quoteId);
+  const delPay = useDeletePayment(tenantId, quoteId);
+  const [confirm, setConfirmRaw] = React.useState<Confirm>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  // Chaque ouverture ou fermeture de la confirmation repart sans ancienne erreur
+  const setConfirm = (c: Confirm) => {
+    setError(null);
+    setConfirmRaw(c);
+  };
+
+  const state = invoiceState(invoice, today);
+  const remaining = Math.max(0, Math.round(invoice.total * 100 - invoice.paid * 100) / 100);
+  const pctPaid = invoice.total > 0 ? Math.min(100, Math.round((invoice.paid / invoice.total) * 100)) : 0;
+  const issued = invoice.status === 'issued';
+  const planned = invoice.status === 'planned';
+
+  function run() {
+    setError(null);
+    const done = () => setConfirm(null);
+    const fail = (err: unknown) => setError(friendlyError(err));
+    if (confirm === 'issue') setStatus.mutate({ id: invoice.id, status: 'issued' }, { onSuccess: () => (toast.success('Facture émise.'), done()), onError: fail });
+    if (confirm === 'void') setStatus.mutate({ id: invoice.id, status: 'void' }, { onSuccess: () => (toast.success('Facture annulée.'), done()), onError: fail });
+    if (confirm === 'delete') del.mutate(invoice.id, { onSuccess: done, onError: fail });
+  }
+
+  const pending = setStatus.isPending || del.isPending;
+  const title = invoice.number ? `${invoice.number} · ${invoice.label}` : invoice.label;
+  const detail =
+    invoice.mode === 'percent' && invoice.pct !== null
+      ? `${invoice.pct.toLocaleString('fr-FR')} % du devis`
+      : invoice.mode === 'fixed'
+        ? INVOICE_MODE_LABEL.fixed
+        : INVOICE_MODE_LABEL.balance;
+
+  return (
+    <Card className={state === 'void' ? 'space-y-3 opacity-60' : 'space-y-3'}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{title}</p>
+          <p className="text-xs text-muted">
+            {detail}
+            {invoice.issued_on ? ` · émise le ${formatDate(invoice.issued_on)}` : ''}
+          </p>
+        </div>
+        <Badge tone={STATE_TONE[state]}>{INVOICE_STATE_LABEL[state]}</Badge>
+      </div>
+
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+        <div>
+          <p className="text-xl font-semibold tabular-nums">{formatMoney(invoice.total, currency)}</p>
+          <p className="text-xs text-muted tabular-nums">
+            {formatMoney(invoice.net, currency)} HT + {formatMoney(invoice.tax, currency)} TVA
+          </p>
+        </div>
+        {issued || planned ? (
+          <label className="flex items-center gap-2 text-xs text-muted">
+            Échéance
+            <input
+              type="date"
+              defaultValue={invoice.due_on ?? ''}
+              key={`${invoice.id}-${invoice.due_on ?? ''}`}
+              disabled={!canWrite}
+              onBlur={(e) => {
+                const v = e.target.value || null;
+                if (v === invoice.due_on) return;
+                update.mutate({ id: invoice.id, patch: { due_on: v } }, { onError: (err) => toast.error(friendlyError(err)) });
+              }}
+              className="h-9 rounded-lg border border-line bg-surface px-2 text-sm text-ink"
+            />
+          </label>
+        ) : null}
+      </div>
+
+      {issued ? (
+        <div className="space-y-1.5">
+          <Progress value={pctPaid} label={`Encaissé : ${invoice.label}`} />
+          <p className="text-xs text-muted tabular-nums">
+            Encaissé {formatMoney(invoice.paid, currency)} · reste {formatMoney(remaining, currency)}
+          </p>
+        </div>
+      ) : null}
+
+      {payments.length > 0 ? (
+        <ul className="divide-y divide-line rounded-xl border border-line text-sm" aria-label="Paiements reçus">
+          {payments.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <span className="min-w-0">
+                <span className="font-medium tabular-nums">{formatMoney(p.amount, currency)}</span>
+                <span className="text-muted">
+                  {' '}
+                  · {formatDate(p.paid_on)} · {PAYMENT_METHOD_LABEL[p.method as PaymentMethod]}
+                  {p.provider ? ` (${p.provider})` : ''}
+                  {p.reference ? ` · ${p.reference}` : ''}
+                </span>
+              </span>
+              {canWrite ? (
+                <button
+                  type="button"
+                  aria-label={`Supprimer le paiement de ${formatMoney(p.amount, currency)} du ${formatDate(p.paid_on)}`}
+                  disabled={delPay.isPending}
+                  onClick={() => delPay.mutate(p.id, { onError: (err) => toast.error(friendlyError(err)) })}
+                  className="-my-1 rounded-lg p-3 text-muted hover:bg-red-500/10 hover:text-red-600"
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        {planned && canWrite ? (
+          <>
+            {invoice.total > 0 ? (
+              <Button size="sm" onClick={() => setConfirm('issue')}>
+                Émettre la facture
+              </Button>
+            ) : (
+              <p className="self-center text-xs text-muted">Rien à facturer : le reste du devis est déjà couvert par les autres tranches. Supprimez cette tranche.</p>
+            )}
+            <Button size="sm" variant="ghost" onClick={() => setConfirm('delete')}>
+              <Trash2 className="size-4" aria-hidden /> Supprimer
+            </Button>
+          </>
+        ) : null}
+        {issued ? (
+          <>
+            <Link href={`/factures/${invoice.id}/print`} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/5">
+              <Printer className="size-4" aria-hidden /> Imprimer / PDF
+            </Link>
+            {canWrite && remaining > 0 ? (
+              <Button size="sm" onClick={() => onPay(invoice)}>
+                <Banknote className="size-4" aria-hidden /> Encaisser
+              </Button>
+            ) : null}
+            {canWrite && invoice.paid === 0 ? (
+              <Button size="sm" variant="ghost" onClick={() => setConfirm('void')}>
+                Annuler la facture
+              </Button>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+
+      <Dialog
+        open={confirm !== null}
+        onClose={() => setConfirm(null)}
+        title={confirm === 'issue' ? 'Émettre cette facture ?' : confirm === 'void' ? 'Annuler cette facture ?' : 'Supprimer cette tranche ?'}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-muted">
+            {confirm === 'issue'
+              ? 'Un numéro lui est attribué et son montant ne pourra plus changer. Vous pourrez l’annuler tant qu’aucun paiement n’est enregistré.'
+              : confirm === 'void'
+                ? 'La facture est annulée et son numéro reste réservé (jamais réutilisé). Le montant redevient facturable sur le devis.'
+                : 'Cette tranche planifiée n’a pas encore été émise : elle disparaît de l’échéancier.'}
+          </p>
+          {error ? (
+            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setConfirm(null)}>
+              Retour
+            </Button>
+            <Button variant={confirm === 'issue' ? 'primary' : 'danger'} loading={pending} onClick={run}>
+              {confirm === 'issue' ? 'Émettre' : confirm === 'void' ? 'Annuler la facture' : 'Supprimer'}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+    </Card>
+  );
+}

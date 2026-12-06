@@ -71,7 +71,7 @@ select test.ok(not has_table_privilege('anon', 'public.zz_future_tbl', 'select')
 select test.ok(
   (select array_agg(c.relname::text order by c.relname::text) from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname <> 'zz_future_tbl')
-  = array['ai_usage_events','audit_log','catalog_items','clients','company_profiles','item_progress','labor_rates','license_keys','memberships','plans','platform_admins',
+  = array['ai_usage_events','audit_log','catalog_items','clients','company_profiles','invoices','item_progress','labor_rates','license_keys','memberships','payments','plans','platform_admins',
           'profiles','project_expenses','projects','quote_items','quote_template_items','quote_templates','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
   'liste exacte des tables de public');
 
@@ -80,7 +80,7 @@ select test.ok(
      select table_name, string_agg(privilege_type, ',' order by privilege_type) privs
        from information_schema.table_privileges
       where grantee = 'authenticated' and table_schema = 'public' and table_name <> 'zz_future_tbl' group by table_name) t)
-  = 'audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | company_profiles:SELECT | item_progress:SELECT | labor_rates:DELETE,SELECT | memberships:SELECT | plans:SELECT | profiles:SELECT'
+  = 'audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | company_profiles:SELECT | invoices:DELETE,SELECT | item_progress:SELECT | labor_rates:DELETE,SELECT | memberships:SELECT | payments:DELETE,SELECT | plans:SELECT | profiles:SELECT'
     || ' | project_expenses:DELETE,SELECT | projects:DELETE,SELECT'
     || ' | quote_items:DELETE,SELECT | quote_template_items:DELETE,SELECT | quote_templates:DELETE,SELECT | quote_translations:DELETE,SELECT | quotes:DELETE,SELECT | support_messages:SELECT'
     || ' | support_threads:SELECT | tenant_glossary:DELETE,SELECT | tenants:SELECT',
@@ -99,9 +99,13 @@ select test.ok(
     || ' | clients.UPDATE=address,deleted_at,email,name,notes,phone,tax_id'
     || ' | company_profiles.INSERT=accent,address,email,footer_text,legal_name,logo,payment_info,phone,registration_no,show_amount_words,show_breakdown,show_signature,tagline,tax_id,template,tenant_id,website'
     || ' | company_profiles.UPDATE=accent,address,email,footer_text,legal_name,logo,payment_info,phone,registration_no,show_amount_words,show_breakdown,show_signature,tagline,tax_id,template,website'
+    || ' | invoices.INSERT=created_by,due_on,id,label,mode,notes,pct,position,quote_id,requested,tenant_id'
+    || ' | invoices.UPDATE=due_on,label,mode,notes,pct,position,requested,status'
     || ' | item_progress.UPDATE=pct'
     || ' | labor_rates.INSERT=id,rate,tenant_id,trade,unit'
     || ' | labor_rates.UPDATE=rate,trade,unit'
+    || ' | payments.INSERT=amount,created_by,id,invoice_id,method,paid_on,provider,reference,tenant_id'
+    || ' | payments.UPDATE=amount,method,paid_on,provider,reference'
     || ' | profiles.UPDATE=display_name,locale,phone'
     || ' | project_expenses.INSERT=amount,created_by,id,incurred_on,kind,label,project_id,qty,supplier,tenant_id,unit'
     || ' | project_expenses.UPDATE=amount,incurred_on,kind,label,qty,supplier,unit'

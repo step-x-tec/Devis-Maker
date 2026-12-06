@@ -1,5 +1,5 @@
 /**
- * Types de la base — ÉCRITS À LA MAIN pour correspondre à supabase/migrations/0001 à 0009.
+ * Types de la base — ÉCRITS À LA MAIN pour correspondre à supabase/migrations/0001 à 0010.
  * Une fois le projet Supabase de dev créé, les régénérer : `npm run db:types`
  * (écrit database.generated.ts) puis remplacer cet export par le fichier généré.
  *
@@ -42,6 +42,7 @@ export interface Database {
           plan_expires_at: string | null;
           suspended_at: string | null;
           quote_seq: number;
+          invoice_seq: number;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -382,6 +383,91 @@ export interface Database {
           show_signature?: boolean;
           show_amount_words?: boolean;
           show_breakdown?: boolean;
+        };
+        Relationships: [];
+      };
+      invoices: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          quote_id: string;
+          number: string | null;
+          label: string;
+          position: number;
+          mode: 'percent' | 'fixed' | 'balance';
+          pct: number | null;
+          requested: number | null;
+          total: number;
+          net: number;
+          tax: number;
+          paid: number;
+          status: 'planned' | 'issued' | 'void';
+          issued_on: string | null;
+          due_on: string | null;
+          notes: string | null;
+          /** Instantané figé à l'émission (émetteur / client) : jamais écrit par le client. */
+          issuer: Json | null;
+          recipient: Json | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          tenant_id: string;
+          quote_id: string;
+          label: string;
+          position?: number;
+          mode: 'percent' | 'fixed' | 'balance';
+          pct?: number | null;
+          requested?: number | null;
+          due_on?: string | null;
+          notes?: string | null;
+          created_by?: string | null;
+        };
+        Update: {
+          label?: string;
+          position?: number;
+          mode?: 'percent' | 'fixed' | 'balance';
+          pct?: number | null;
+          requested?: number | null;
+          due_on?: string | null;
+          notes?: string | null;
+          status?: 'planned' | 'issued' | 'void';
+        };
+        Relationships: [];
+      };
+      payments: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          invoice_id: string;
+          paid_on: string;
+          method: 'cash' | 'mobile_money' | 'bank_transfer' | 'cheque';
+          amount: number;
+          provider: string | null;
+          reference: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          tenant_id: string;
+          invoice_id: string;
+          paid_on?: string;
+          method: 'cash' | 'mobile_money' | 'bank_transfer' | 'cheque';
+          amount: number;
+          provider?: string | null;
+          reference?: string | null;
+          created_by?: string | null;
+        };
+        Update: {
+          paid_on?: string;
+          method?: 'cash' | 'mobile_money' | 'bank_transfer' | 'cheque';
+          amount?: number;
+          provider?: string | null;
+          reference?: string | null;
         };
         Relationships: [];
       };
