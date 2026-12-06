@@ -38,20 +38,24 @@ export function Dialog({
       onClick={(e) => {
         if (e.target === ref.current) onClose(); // clic sur le fond
       }}
+      // Téléphone : « feuille » collée en bas (pouce), défilante, au-dessus du clavier ; à partir de sm : fenêtre centrée
       className={cn(
         'm-auto w-[min(92vw,34rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl open:animate-pop',
+        'max-sm:m-0 max-sm:mt-auto max-sm:max-h-[92dvh] max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:open:animate-sheet',
+        'overscroll-contain',
         className,
       )}
     >
       {open ? (
-        <div className="p-5">
+        <div className="p-5 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div aria-hidden className="mx-auto -mt-2 mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">{title}</h2>
             <button
               type="button"
               onClick={onClose}
               aria-label="Fermer"
-              className="grid size-9 place-items-center rounded-lg text-muted hover:bg-black/5 dark:hover:bg-white/10"
+              className="grid size-11 place-items-center rounded-lg text-muted hover:bg-black/5 sm:size-9 dark:hover:bg-white/10"
             >
               <X className="size-5" />
             </button>

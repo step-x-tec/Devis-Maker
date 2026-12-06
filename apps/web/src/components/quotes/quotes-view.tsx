@@ -140,7 +140,7 @@ export function QuotesView({
                 aria-selected={filter === f.value}
                 onClick={() => setFilter(f.value)}
                 className={cn(
-                  'h-9 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors',
+                  'h-10 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors',
                   filter === f.value ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-surface text-muted hover:text-ink',
                 )}
               >
@@ -163,19 +163,19 @@ export function QuotesView({
       ) : (
         <ul className="space-y-2.5">
           {visible.map((q) => (
-            <li key={q.id} className="flex items-stretch gap-2">
-              <Link href={`/devis/${q.id}`} prefetch className="min-w-0 flex-1">
-                <Card className="flex items-center justify-between gap-3 p-4 transition-shadow hover:shadow-md">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{q.title}</p>
-                    <p className="truncate text-xs text-muted">
-                      {q.number} · {q.client_id ? (clientName.get(q.client_id) ?? 'Client') : 'Sans client'} · {formatDate(q.issued_on)}
-                    </p>
+            <li key={q.id} className="relative">
+              <Link href={`/devis/${q.id}`} prefetch className="block min-w-0">
+                <Card className="space-y-1.5 p-4 transition-shadow hover:shadow-md">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="line-clamp-2 min-w-0 break-words font-medium">{q.title}</p>
+                    <Badge tone={STATUS_TONE[q.status]} className="shrink-0">
+                      {QUOTE_STATUS_LABEL[q.status]}
+                    </Badge>
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1.5">
-                    <span className="font-semibold tabular-nums">{formatMoney(Number(q.total), q.currency)}</span>
-                    <Badge tone={STATUS_TONE[q.status]}>{QUOTE_STATUS_LABEL[q.status]}</Badge>
-                  </div>
+                  <p className="truncate text-xs text-muted">
+                    {q.number} · {q.client_id ? (clientName.get(q.client_id) ?? 'Client') : 'Sans client'} · {formatDate(q.issued_on)}
+                  </p>
+                  <p className="text-lg font-semibold tabular-nums">{formatMoney(Number(q.total), q.currency)}</p>
                 </Card>
               </Link>
               {canWrite ? (
@@ -185,7 +185,7 @@ export function QuotesView({
                   disabled={duplicate.isPending}
                   aria-label={`Dupliquer ${q.title}`}
                   title="Dupliquer en brouillon"
-                  className="grid w-11 shrink-0 place-items-center rounded-xl border border-line bg-surface text-muted transition-colors hover:text-ink disabled:opacity-50"
+                  className="absolute bottom-1 right-1 grid size-11 place-items-center rounded-xl text-muted transition-colors hover:text-ink active:bg-black/5 disabled:opacity-50"
                 >
                   <Copy className={cn('size-4', duplicatingId === q.id && 'animate-pulse')} aria-hidden />
                 </button>

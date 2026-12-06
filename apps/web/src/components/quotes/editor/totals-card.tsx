@@ -43,3 +43,17 @@ export function TotalsCard({
     </Card>
   );
 }
+
+/** Téléphone : le total TTC reste visible au-dessus de la barre de navigation pendant la saisie des lignes. */
+export function MobileTotalBar({ total, currency }: { total: number; currency: string }) {
+  return (
+    <div
+      role="status"
+      aria-label="Total TTC du devis"
+      className="no-print fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex items-baseline justify-between border-t border-line bg-surface/95 px-4 py-2 backdrop-blur lg:hidden"
+    >
+      <span className="text-sm text-muted">Total TTC</span>
+      <span className="text-lg font-bold tabular-nums">{formatMoney(total, currency)}</span>
+    </div>
+  );
+}

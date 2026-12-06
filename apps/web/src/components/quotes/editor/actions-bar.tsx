@@ -24,7 +24,7 @@ export function ActionsBar({
 }) {
   const hasTranslation = translationStatus === 'current' || translationStatus === 'stale';
   return (
-    <div className="mb-4 flex flex-wrap gap-2">
+    <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0 [&_button]:whitespace-nowrap">
       <a href={`/devis/${quoteId}/print`} target="_blank" rel="noopener">
         <Button variant="secondary" size="sm">
           <Printer className="size-4" aria-hidden /> PDF / Imprimer

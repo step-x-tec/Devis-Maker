@@ -50,20 +50,33 @@ export function LinesCard(p: LinesCardProps) {
             const lineTotal = computeTotals([{ qty: num(d.qty), unit_price: num(d.unit_price) }], 0, 0).subtotal;
             return (
               <li key={d.id} className={cn('grid grid-cols-3 gap-2 p-4 sm:items-center sm:py-2.5', ROW_GRID)}>
-                <Input
-                  id={`label-${d.id}`}
-                  aria-label="Désignation"
-                  className={cn('col-span-3 sm:col-span-1', invalid && 'border-red-500')}
-                  value={d.label}
-                  list={p.editable ? (p.catalogListId ?? undefined) : undefined}
-                  autoComplete="off"
-                  disabled={!p.editable}
-                  onChange={(e) => p.onLabelChange(d, e.target.value)}
-                  onBlur={p.onBlur}
-                />
-                <Input aria-label="Quantité" inputMode="decimal" value={d.qty} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { qty: e.target.value })} />
-                <Input aria-label="Unité" value={d.unit} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { unit: e.target.value })} />
-                <Input aria-label="Prix unitaire" inputMode="decimal" value={d.unit_price} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, d.breakdown ? { unit_price: e.target.value, breakdown: null } : { unit_price: e.target.value })} />
+                {p.editable ? (
+                  <Input
+                    id={`label-${d.id}`}
+                    aria-label="Désignation"
+                    className={cn('col-span-3 sm:col-span-1', invalid && 'border-red-500')}
+                    value={d.label}
+                    list={p.catalogListId ?? undefined}
+                    autoComplete="off"
+                    onChange={(e) => p.onLabelChange(d, e.target.value)}
+                    onBlur={p.onBlur}
+                  />
+                ) : (
+                  // Verrouillé : on lit la désignation en entier (une saisie désactivée la coupe sur téléphone)
+                  <p className="col-span-3 break-words text-sm font-medium sm:col-span-1">{d.label}</p>
+                )}
+                <label className="block">
+                  <span className="mb-0.5 block text-[11px] text-muted sm:hidden">Qté</span>
+                  <Input aria-label="Quantité" inputMode="decimal" value={d.qty} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { qty: e.target.value })} />
+                </label>
+                <label className="block">
+                  <span className="mb-0.5 block text-[11px] text-muted sm:hidden">Unité</span>
+                  <Input aria-label="Unité" value={d.unit} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { unit: e.target.value })} />
+                </label>
+                <label className="block">
+                  <span className="mb-0.5 block text-[11px] text-muted sm:hidden">Prix unitaire</span>
+                  <Input aria-label="Prix unitaire" inputMode="decimal" value={d.unit_price} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, d.breakdown ? { unit_price: e.target.value, breakdown: null } : { unit_price: e.target.value })} />
+                </label>
                 <p className="col-span-3 text-right text-sm font-semibold tabular-nums sm:col-span-1">{formatMoney(lineTotal, p.currency)}</p>
                 <div className="col-span-3 flex justify-end gap-0.5 sm:col-span-1">
                   {p.editable || d.breakdown ? (

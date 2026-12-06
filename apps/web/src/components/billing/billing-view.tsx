@@ -22,11 +22,11 @@ export interface BillingQuote {
   clientName: string | null;
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: 'danger' | 'success' }) {
+function Stat({ label, value, tone, wide }: { label: string; value: string; tone?: 'danger' | 'success'; wide?: boolean }) {
   return (
-    <Card className="space-y-1 p-4">
+    <Card className={`space-y-1 p-3 sm:p-4 ${wide ? 'col-span-2 lg:col-span-1' : ''}`}>
       <p className="text-xs text-muted">{label}</p>
-      <p className={`text-lg font-semibold tabular-nums ${tone === 'danger' ? 'text-red-600 dark:text-red-400' : tone === 'success' ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>{value}</p>
+      <p className={`break-words text-base font-semibold tabular-nums sm:text-lg ${tone === 'danger' ? 'text-red-600 dark:text-red-400' : tone === 'success' ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>{value}</p>
     </Card>
   );
 }
@@ -68,7 +68,7 @@ export function BillingView({ quote, initialInvoices, initialPayments }: { quote
       />
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Stat label="Devis TTC" value={money(quote.total)} />
+        <Stat label="Devis TTC" value={money(quote.total)} wide />
         <Stat label="Facturé" value={money(s.invoiced)} />
         <Stat label="Encaissé" value={money(s.paid)} tone="success" />
         <Stat label="Reste à encaisser" value={money(s.toCollect)} tone={s.overdue > 0 ? 'danger' : undefined} />

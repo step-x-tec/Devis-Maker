@@ -3,24 +3,13 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { BookOpen, Building2, FileText, HardHat, KeyRound, LayoutDashboard, LayoutTemplate, LifeBuoy, LogOut, Receipt, Settings, Users } from 'lucide-react';
+import { Building2, LogOut } from 'lucide-react';
 import { Badge, cn } from '@devispro/ui';
 import { setActiveTenant } from '@/lib/actions';
+import { MobileNav } from './mobile-nav';
+import { NAV, PLAN_LABEL, isActive } from './nav-items';
 
-const NAV = [
-  { href: '/dashboard', label: 'Accueil', icon: LayoutDashboard },
-  { href: '/devis', label: 'Devis', icon: FileText },
-  { href: '/chantiers', label: 'Chantiers', icon: HardHat },
-  { href: '/factures', label: 'Factures', icon: Receipt },
-  { href: '/modeles', label: 'Modèles', icon: LayoutTemplate },
-  { href: '/clients', label: 'Clients', icon: Users },
-  { href: '/catalogue', label: 'Articles', icon: BookOpen },
-  { href: '/support', label: 'Support', icon: LifeBuoy },
-  { href: '/licence', label: 'Plan', icon: KeyRound },
-  { href: '/reglages', label: 'Réglages', icon: Settings },
-] as const;
 
-const PLAN_LABEL: Record<string, string> = { free: 'Gratuit', starter: 'Starter', pro: 'Pro', enterprise: 'Entreprise' };
 
 export function AppShell({
   tenantName,
@@ -40,7 +29,7 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [pending, startTransition] = React.useTransition();
-  const active = (href: string) => pathname === href || pathname.startsWith(href + '/');
+  const active = (href: string) => isActive(pathname, href);
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
@@ -109,8 +98,8 @@ export function AppShell({
       </aside>
 
       {/* Contenu */}
-      <div className="min-w-0 pb-24 lg:pb-8">
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-surface/90 px-4 backdrop-blur lg:hidden">
+      <div className="min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-8">
+        <header className="no-print sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
           <span className="truncate font-semibold">{tenantName}</span>
           <Badge tone="brand">{PLAN_LABEL[plan] ?? plan}</Badge>
         </header>
@@ -120,25 +109,7 @@ export function AppShell({
       </div>
 
       {/* Barre d'onglets (téléphone) */}
-      <nav
-        aria-label="Navigation principale"
-        className="no-print fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
-      >
-        {NAV.map(({ href, label, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active(href) ? 'page' : undefined}
-            className={cn(
-              'flex h-14 min-w-[4.5rem] flex-1 shrink-0 flex-col items-center justify-center gap-0.5 text-[10px] font-medium',
-              active(href) ? 'text-brand-600 dark:text-brand-300' : 'text-muted',
-            )}
-          >
-            <Icon className="size-5" aria-hidden />
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <MobileNav tenantId={tenantId} tenants={tenants} plan={plan} email={email} />
     </div>
   );
 }

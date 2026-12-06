@@ -71,7 +71,7 @@ export function InvoiceCard({
     <Card className={state === 'void' ? 'space-y-3 opacity-60' : 'space-y-3'}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate font-semibold">{title}</p>
+          <p className="break-words font-semibold">{title}</p>
           <p className="text-xs text-muted">
             {detail}
             {invoice.issued_on ? ` · émise le ${formatDate(invoice.issued_on)}` : ''}
@@ -100,7 +100,7 @@ export function InvoiceCard({
                 if (v === invoice.due_on) return;
                 update.mutate({ id: invoice.id, patch: { due_on: v } }, { onError: (err) => toast.error(friendlyError(err)) });
               }}
-              className="h-9 rounded-lg border border-line bg-surface px-2 text-sm text-ink"
+              className="h-11 rounded-xl border border-line bg-surface px-2 text-base text-ink sm:h-9 sm:rounded-lg sm:text-sm"
             />
           </label>
         ) : null}
@@ -161,7 +161,7 @@ export function InvoiceCard({
         ) : null}
         {issued ? (
           <>
-            <Link href={`/factures/${invoice.id}/print`} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/5">
+            <Link href={`/factures/${invoice.id}/print`} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-medium hover:bg-black/5 sm:h-9 dark:hover:bg-white/5">
               <Printer className="size-4" aria-hidden /> Imprimer / PDF
             </Link>
             {canWrite && remaining > 0 ? (

@@ -19,6 +19,7 @@ Objectif : une application qui paraît **instantanée sur un téléphone d'entr�
 | **Recherche sans à-coup** | `useDeferredValue` : la saisie reste fluide même avec des milliers de lignes |
 | **Temps réel ciblé** | Realtime uniquement sur le support (messages d'une conversation, inbox admin) |
 | **Mobile d'abord** | Barre d'onglets en bas, cibles tactiles ≥ 44 px, champs ≥ 16 px (pas de zoom iOS), `100dvh`, zones sûres (`safe-area`) |
+| **Conventions téléphone** | Navigation : 4 onglets (Accueil, Devis, Chantiers, Factures) + « Plus » (autres écrans, entreprise, compte) dans `components/mobile-nav.tsx` ; liste unique des écrans dans `components/nav-items.ts`. Boîtes de dialogue = feuille ancrée en bas (`max-sm:` dans `packages/ui/src/overlays.tsx`). Éditeur de devis : total TTC toujours visible (`MobileTotalBar`), barre d'actions défilante, champs de ligne nommés. Listes : cartes sans coupure de texte, pastilles `whitespace-nowrap`. Tout nouvel écran : pas de défilement horizontal à 390 px, champs `text-base sm:text-sm`, cibles ≥ 40 px |
 | **Accessibilité** | `<dialog>` natif (focus piégé, Échap), `aria-live`, `aria-current`, `prefers-reduced-motion`, mode sombre automatique |
 
 ## Poids mesuré (build de production, premier chargement)

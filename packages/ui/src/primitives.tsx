@@ -13,7 +13,7 @@ const BUTTON_VARIANT: Record<ButtonVariant, string> = {
   danger: 'bg-red-600 text-white hover:bg-red-700 active:bg-red-800',
 };
 const BUTTON_SIZE: Record<ButtonSize, string> = {
-  sm: 'h-9 px-3 text-sm',
+  sm: 'h-10 px-3 text-sm sm:h-9',
   md: 'h-11 px-4 text-sm',
   lg: 'h-12 px-6 text-base',
 };
@@ -123,7 +123,7 @@ const TONE: Record<Tone, string> = {
 export function Badge({ tone = 'neutral', className, ...rest }: React.HTMLAttributes<HTMLSpanElement> & { tone?: Tone }) {
   return (
     <span
-      className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium', TONE[tone], className)}
+      className={cn('inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium', TONE[tone], className)}
       {...rest}
     />
   );

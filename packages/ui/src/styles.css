@@ -53,6 +53,11 @@
     100% { opacity: 1; }
   }
   --animate-pop: pop 0.16s ease-out;
+  --animate-sheet: sheet 0.2s ease-out;
+  @keyframes sheet {
+    from { transform: translateY(100%); }
+    to { transform: none; }
+  }
   @keyframes pop {
     from { opacity: 0; transform: translateY(6px) scale(0.98); }
     to { opacity: 1; transform: none; }

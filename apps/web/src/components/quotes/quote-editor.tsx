@@ -35,7 +35,7 @@ import { LinesCard } from './editor/lines-card';
 import { LaborCard } from './editor/labor-card';
 import { SaveTemplateDialog } from './editor/save-template-dialog';
 import { SaveIndicator } from './editor/save-indicator';
-import { TotalsCard } from './editor/totals-card';
+import { MobileTotalBar, TotalsCard } from './editor/totals-card';
 import { num, toDraft, toLineInput, type Draft, type Head } from './editor/types';
 import { useWriteQueue } from './editor/use-write-queue';
 import { useLibrary } from './editor/use-library';
@@ -321,7 +321,7 @@ export function QuoteEditor({
   }
 
   return (
-    <div className="pb-6">
+    <div className="pb-16 lg:pb-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Link href="/devis" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
           <ArrowLeft className="size-4" aria-hidden /> Devis
@@ -395,6 +395,8 @@ export function QuoteEditor({
       />
 
       <TotalsCard totals={totals} sections={laborItems.length > 0 ? sections : null} currency={currency} discountPct={num(head.discount_pct)} tvaRate={num(head.tva_rate)} />
+
+      <MobileTotalBar total={totals.total} currency={currency} />
 
       {editable ? (
         <datalist id={CATALOG_LIST_ID}>

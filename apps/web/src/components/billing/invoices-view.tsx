@@ -66,18 +66,18 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
       <PageHeader title="Factures" description="Ce que vos clients vous doivent, et ce qui est déjà encaissé. Les factures se préparent depuis un devis accepté." />
 
       {totals.map(([cur, t]) => (
-        <div key={cur} className="mb-4 grid grid-cols-3 gap-3">
-          <Card className="space-y-1 p-4">
+        <div key={cur} className="mb-4 grid gap-2 sm:grid-cols-3 sm:gap-3">
+          <Card className="flex items-baseline justify-between gap-3 p-3 sm:block sm:space-y-1 sm:p-4">
             <p className="text-xs text-muted">À encaisser</p>
-            <p className="text-lg font-semibold tabular-nums">{formatMoney(Number(t.collect) / 100, cur)}</p>
+            <p className="text-base font-semibold tabular-nums sm:text-lg">{formatMoney(Number(t.collect) / 100, cur)}</p>
           </Card>
-          <Card className="space-y-1 p-4">
+          <Card className="flex items-baseline justify-between gap-3 p-3 sm:block sm:space-y-1 sm:p-4">
             <p className="text-xs text-muted">En retard</p>
-            <p className={cn('text-lg font-semibold tabular-nums', t.overdue > 0n && 'text-red-600 dark:text-red-400')}>{formatMoney(Number(t.overdue) / 100, cur)}</p>
+            <p className={cn('text-base font-semibold tabular-nums sm:text-lg', t.overdue > 0n && 'text-red-600 dark:text-red-400')}>{formatMoney(Number(t.overdue) / 100, cur)}</p>
           </Card>
-          <Card className="space-y-1 p-4">
+          <Card className="flex items-baseline justify-between gap-3 p-3 sm:block sm:space-y-1 sm:p-4">
             <p className="text-xs text-muted">Déjà encaissé</p>
-            <p className="text-lg font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{formatMoney(Number(t.paid) / 100, cur)}</p>
+            <p className="text-base font-semibold tabular-nums text-emerald-600 sm:text-lg dark:text-emerald-400">{formatMoney(Number(t.paid) / 100, cur)}</p>
           </Card>
         </div>
       ))}
@@ -90,7 +90,7 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
             className={cn(
-              'h-10 shrink-0 rounded-xl px-3 text-sm font-medium transition-colors',
+              'h-11 shrink-0 rounded-xl px-3 text-sm font-medium transition-colors',
               filter === f ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300' : 'text-muted hover:bg-black/5 dark:hover:bg-white/5',
             )}
           >

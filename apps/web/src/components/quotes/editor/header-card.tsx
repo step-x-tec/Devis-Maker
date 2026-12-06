@@ -29,8 +29,8 @@ export function HeaderCard({
       <Field label="Titre" htmlFor="title">
         <Input id="title" value={head.title} disabled={!canWrite} onChange={(e) => onField('title', e.target.value)} onBlur={onBlur} aria-invalid={head.title.trim() === ''} />
       </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Client" htmlFor="client">
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Client" htmlFor="client" className="col-span-2 sm:col-span-1">
           <Select id="client" value={head.client_id} disabled={!canWrite || locked} onChange={(e) => onField('client_id', e.target.value, true)}>
             <option value="">— Sans client —</option>
             {clients.map((c) => (
@@ -40,7 +40,7 @@ export function HeaderCard({
             ))}
           </Select>
         </Field>
-        <Field label="Statut" htmlFor="status" hint={hasProject ? 'Un chantier est lié à ce devis : supprimez-le d’abord pour changer le statut.' : undefined}>
+        <Field label="Statut" htmlFor="status" className="col-span-2 sm:col-span-1" hint={hasProject ? 'Un chantier est lié à ce devis : supprimez-le d’abord pour changer le statut.' : undefined}>
           <Select id="status" value={head.status} disabled={!canWrite || hasProject} onChange={(e) => onField('status', e.target.value as QuoteStatus, true)}>
             {(Object.keys(QUOTE_STATUS_LABEL) as QuoteStatus[]).map((s) => (
               <option key={s} value={s}>
@@ -55,7 +55,7 @@ export function HeaderCard({
         <Field label="Remise (%)" htmlFor="discount">
           <Input id="discount" inputMode="decimal" value={head.discount_pct} disabled={!editable} onChange={(e) => onField('discount_pct', e.target.value)} />
         </Field>
-        <Field label="Valable jusqu'au" htmlFor="valid">
+        <Field label="Valable jusqu'au" htmlFor="valid" className="col-span-2 sm:col-span-1">
           <Input id="valid" type="date" value={head.valid_until} disabled={!canWrite} onChange={(e) => onField('valid_until', e.target.value, true)} />
         </Field>
       </div>

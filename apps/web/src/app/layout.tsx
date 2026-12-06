@@ -19,6 +19,7 @@ export const viewport: Viewport = {
   ],
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover', // encoches : les zones sûres sont gérées par l'interface (env(safe-area-inset-*))
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
