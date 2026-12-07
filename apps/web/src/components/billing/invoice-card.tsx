@@ -3,10 +3,12 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { Banknote, Printer, Trash2 } from 'lucide-react';
-import { Badge, Button, Card, Dialog, Progress, useToast } from '@devispro/ui';
-import { INVOICE_MODE_LABEL, INVOICE_STATE_LABEL, PAYMENT_METHOD_LABEL, formatDate, formatMoney, friendlyError, invoiceState, type PaymentMethod } from '@devispro/core';
+import { Badge, Button, Card, Progress, useToast } from '@devispro/ui';
+import { CONFIRM_WORDS, INVOICE_MODE_LABEL, INVOICE_STATE_LABEL, PAYMENT_METHOD_LABEL, formatDate, formatMoney, friendlyError, invoiceState, type PaymentMethod } from '@devispro/core';
 import type { InvoiceRow, PaymentRow } from '@/lib/billing-queries';
 import { useDeleteInvoice, useDeletePayment, useSetInvoiceStatus, useUpdateInvoice } from '@/lib/billing-queries';
+import { useTenant } from '../tenant-context';
+import { ConfirmDialog } from '../confirm-dialog';
 import { STATE_TONE } from './state-tone';
 
 type Confirm = 'issue' | 'void' | 'delete' | null;
@@ -31,6 +33,9 @@ export function InvoiceCard({
   onPay: (invoice: InvoiceRow) => void;
 }) {
   const toast = useToast();
+  const { canDelete } = useTenant();
+  const [payToDelete, setPayToDelete] = React.useState<PaymentRow | null>(null);
+  const [payError, setPayError] = React.useState<string | null>(null);
   const setStatus = useSetInvoiceStatus(tenantId, quoteId);
   const del = useDeleteInvoice(tenantId, quoteId);
   const update = useUpdateInvoice(tenantId, quoteId);
@@ -128,12 +133,14 @@ export function InvoiceCard({
                   {p.reference ? ` · ${p.reference}` : ''}
                 </span>
               </span>
-              {canWrite ? (
+              {canDelete ? (
                 <button
                   type="button"
                   aria-label={`Supprimer le paiement de ${formatMoney(p.amount, currency)} du ${formatDate(p.paid_on)}`}
-                  disabled={delPay.isPending}
-                  onClick={() => delPay.mutate(p.id, { onError: (err) => toast.error(friendlyError(err)) })}
+                  onClick={() => {
+                    setPayError(null);
+                    setPayToDelete(p);
+                  }}
                   className="-my-1 rounded-lg p-3 text-muted hover:bg-red-500/10 hover:text-red-600"
                 >
                   <Trash2 className="size-4" aria-hidden />
@@ -178,34 +185,62 @@ export function InvoiceCard({
         ) : null}
       </div>
 
-      <Dialog
+      <ConfirmDialog
         open={confirm !== null}
         onClose={() => setConfirm(null)}
-        title={confirm === 'issue' ? 'Émettre cette facture ?' : confirm === 'void' ? 'Annuler cette facture ?' : 'Supprimer cette tranche ?'}
+        onConfirm={run}
+        loading={pending}
+        error={error}
+        tone={confirm === 'issue' ? 'warning' : 'danger'}
+        title={confirm === 'issue' ? 'Émettre cette facture ?' : confirm === 'void' ? 'Annuler cette facture émise ?' : 'Supprimer cette tranche ?'}
+        confirmLabel={confirm === 'issue' ? 'Émettre la facture' : confirm === 'void' ? 'Annuler la facture' : 'Supprimer la tranche'}
+        cancelLabel="Retour"
+        typed={confirm === 'void' ? { word: CONFIRM_WORDS.void } : undefined}
       >
-        <div className="space-y-4">
-          <p className="text-sm text-muted">
-            {confirm === 'issue'
-              ? 'Un numéro lui est attribué et son montant ne pourra plus changer. Vous pourrez l’annuler tant qu’aucun paiement n’est enregistré.'
-              : confirm === 'void'
-                ? 'La facture est annulée et son numéro reste réservé (jamais réutilisé). Le montant redevient facturable sur le devis.'
-                : 'Cette tranche planifiée n’a pas encore été émise : elle disparaît de l’échéancier.'}
-          </p>
-          {error ? (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {error}
+        {confirm === 'issue' ? (
+          <>
+            <p>Un numéro lui est attribué et son montant ne pourra plus changer.</p>
+            <p className="text-muted">Vous pourrez l’annuler tant qu’aucun paiement n’est enregistré.</p>
+          </>
+        ) : confirm === 'void' ? (
+          <>
+            <p>
+              La facture <strong>{title}</strong> ({formatMoney(invoice.total, currency)}) sera annulée et ne pourra plus être rétablie.
             </p>
-          ) : null}
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setConfirm(null)}>
-              Retour
-            </Button>
-            <Button variant={confirm === 'issue' ? 'primary' : 'danger'} loading={pending} onClick={run}>
-              {confirm === 'issue' ? 'Émettre' : confirm === 'void' ? 'Annuler la facture' : 'Supprimer'}
-            </Button>
-          </div>
-        </div>
-      </Dialog>
+            <p className="text-muted">Son numéro reste réservé, jamais réutilisé. Le montant redevient facturable sur le devis. Si le client l’a déjà reçue, prévenez-le.</p>
+          </>
+        ) : (
+          <p>Cette tranche planifiée n’a pas encore été émise : elle disparaît de l’échéancier.</p>
+        )}
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={payToDelete !== null}
+        onClose={() => setPayToDelete(null)}
+        onConfirm={() => {
+          if (!payToDelete) return;
+          setPayError(null);
+          delPay.mutate(payToDelete.id, {
+            onSuccess: () => (setPayToDelete(null), toast.success('Encaissement supprimé.')),
+            onError: (err) => setPayError(friendlyError(err)),
+          });
+        }}
+        loading={delPay.isPending}
+        error={payError}
+        title="Supprimer cet encaissement ?"
+        confirmLabel="Supprimer l’encaissement"
+        cancelLabel="Retour"
+      >
+        {payToDelete ? (
+          <>
+            <p>
+              L’encaissement de <strong className="tabular-nums">{formatMoney(payToDelete.amount, currency)}</strong> du {formatDate(payToDelete.paid_on)} (
+              {PAYMENT_METHOD_LABEL[payToDelete.method as PaymentMethod]}) sera supprimé.
+            </p>
+            <p className="text-muted">Le montant encaissé et le reste à payer de la facture seront recalculés. La suppression est enregistrée dans le journal d’audit.</p>
+          </>
+        ) : null}
+      </ConfirmDialog>
     </Card>
   );
 }

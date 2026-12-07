@@ -5,6 +5,7 @@ import { HardHat, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button, Card, Dialog, EmptyState, Field, Input, Select, useToast } from '@devispro/ui';
 import { formatMoney, friendlyError, laborRateSchema } from '@devispro/core';
 import { useTenant } from '../tenant-context';
+import { ConfirmDialog } from '../confirm-dialog';
 import {
   useCreateLaborRate,
   useDeleteLaborRate,
@@ -151,23 +152,21 @@ export function LaborRatesPanel({ initialRates }: { initialRates: LaborRateRow[]
         </form>
       </Dialog>
 
-      <Dialog open={deleting !== null} onClose={() => setDeleting(null)} title="Supprimer le taux ?">
-        <p className="mb-4 text-sm text-muted">« {deleting?.trade} » sera retiré. Les devis déjà créés ne sont pas modifiés.</p>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setDeleting(null)}>
-            Annuler
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => {
-              if (deleting) remove.mutate(deleting.id, { onError: (err) => toast.error(friendlyError(err)) });
-              setDeleting(null);
-            }}
-          >
-            Supprimer
-          </Button>
-        </div>
-      </Dialog>
+      <ConfirmDialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title="Supprimer le taux ?"
+        confirmLabel="Supprimer le taux"
+        onConfirm={() => {
+          if (deleting) remove.mutate(deleting.id, { onError: (err) => toast.error(friendlyError(err)) });
+          setDeleting(null);
+        }}
+      >
+        <p>
+          <strong>{deleting?.trade}</strong> sera retiré.
+        </p>
+        <p className="text-muted">Les devis déjà créés ne sont pas modifiés.</p>
+      </ConfirmDialog>
     </>
   );
 }

@@ -5,6 +5,7 @@ import { Mail, Pencil, Phone, Plus, Search, Trash2, Users } from 'lucide-react';
 import { Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Textarea, useToast } from '@devispro/ui';
 import { clientSchema, friendlyError } from '@devispro/core';
 import { useTenant } from '../tenant-context';
+import { ConfirmDialog } from '../confirm-dialog';
 import {
   useArchiveClient,
   useClients,
@@ -117,29 +118,25 @@ export function ClientsView({ initialData }: { initialData: ClientRow[] }) {
         }}
       />
 
-      <Dialog open={!!deleting} onClose={() => setDeleting(null)} title="Supprimer ce client ?">
-        <p className="mb-5 text-sm text-muted">
-          « {deleting?.name} » ne sera plus proposé dans vos listes. Ses devis existants sont conservés.
+      <ConfirmDialog
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        title="Supprimer ce client ?"
+        confirmLabel="Supprimer le client"
+        onConfirm={() => {
+          if (!deleting) return;
+          archive.mutate(deleting.id, {
+            onError: (e) => toast.error(friendlyError(e)),
+            onSuccess: () => toast.success('Client supprimé'),
+          });
+          setDeleting(null);
+        }}
+      >
+        <p>
+          <strong>{deleting?.name}</strong> ne sera plus proposé dans vos listes.
         </p>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setDeleting(null)}>
-            Annuler
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => {
-              if (!deleting) return;
-              archive.mutate(deleting.id, {
-                onError: (e) => toast.error(friendlyError(e)),
-                onSuccess: () => toast.success('Client supprimé'),
-              });
-              setDeleting(null);
-            }}
-          >
-            Supprimer
-          </Button>
-        </div>
-      </Dialog>
+        <p className="text-muted">Ses devis existants sont conservés.</p>
+      </ConfirmDialog>
     </>
   );
 }

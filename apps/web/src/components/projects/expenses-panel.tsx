@@ -2,9 +2,10 @@
 
 import * as React from 'react';
 import { Pencil, Receipt, Trash2 } from 'lucide-react';
-import { Badge, Button, Card, Dialog, EmptyState } from '@devispro/ui';
+import { Badge, Card, Dialog, EmptyState } from '@devispro/ui';
 import { COMPONENT_KIND_LABELS, formatDate, formatMoney, type ExpenseInput } from '@devispro/core';
 import { useTenant } from '../tenant-context';
+import { ConfirmDialog } from '../confirm-dialog';
 import { ExpenseForm } from './expense-form';
 import { useCreateExpense, useDeleteExpense, useExpenses, useUpdateExpense, type ExpenseRow } from '@/lib/project-queries';
 import { useLaborRates, type LaborRateRow } from '@/lib/queries';
@@ -109,25 +110,21 @@ export function ExpensesPanel({ projectId, initialExpenses, initialRates }: { pr
         ) : null}
       </Dialog>
 
-      <Dialog open={deleting !== null} onClose={() => setDeleting(null)} title="Supprimer la dépense ?">
-        <p className="mb-4 text-sm text-muted">
-          « {deleting?.label} » ({deleting ? formatMoney(Number(deleting.amount), currency) : ''}) sera retirée du chantier et de votre marge.
+      <ConfirmDialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title="Supprimer la dépense ?"
+        confirmLabel="Supprimer la dépense"
+        onConfirm={() => {
+          if (deleting) remove.mutate(deleting.id);
+          setDeleting(null);
+        }}
+      >
+        <p>
+          <strong>{deleting?.label}</strong> ({deleting ? formatMoney(Number(deleting.amount), currency) : ''}) sera retirée du chantier.
         </p>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setDeleting(null)}>
-            Annuler
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => {
-              if (deleting) remove.mutate(deleting.id);
-              setDeleting(null);
-            }}
-          >
-            Supprimer
-          </Button>
-        </div>
-      </Dialog>
+        <p className="text-muted">Le coût réel et la marge du chantier seront recalculés.</p>
+      </ConfirmDialog>
     </div>
   );
 }

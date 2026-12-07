@@ -12,6 +12,7 @@ export interface ClientTenant {
   currency: string;
   country: string;
   canWrite: boolean;
+  canDelete: boolean;
 }
 
 const Ctx = React.createContext<ClientTenant | null>(null);

@@ -5,6 +5,7 @@ import { BookOpen, HardHat, Languages, Pencil, Plus, Search, Trash2 } from 'luci
 import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, cn, useToast } from '@devispro/ui';
 import { catalogItemSchema, formatMoney, friendlyError, glossaryTermSchema } from '@devispro/core';
 import { useTenant } from '../tenant-context';
+import { ConfirmDialog } from '../confirm-dialog';
 import { LaborRatesPanel } from './labor-rates-panel';
 import {
   useCatalog,
@@ -45,6 +46,7 @@ export function CatalogueView({
   const deferred = React.useDeferredValue(search);
   const [editing, setEditing] = React.useState<CatalogRow | 'new' | null>(null);
   const [deleting, setDeleting] = React.useState<CatalogRow | null>(null);
+  const [deletingTerm, setDeletingTerm] = React.useState<GlossaryRow | null>(null);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
   const filtered = React.useMemo(() => {
@@ -219,7 +221,7 @@ export function CatalogueView({
                       <span className="font-medium">{g.source}</span> <span className="text-muted">→</span> {g.target}
                     </p>
                     {canWrite ? (
-                      <button type="button" onClick={() => removeTerm.mutate(g.id, { onError: (err) => toast.error(friendlyError(err)) })} aria-label={`Supprimer le terme ${g.source}`} className="grid size-9 shrink-0 place-items-center rounded-lg text-red-500 hover:bg-red-500/10">
+                      <button type="button" onClick={() => setDeletingTerm(g)} aria-label={`Supprimer le terme ${g.source}`} className="grid size-11 shrink-0 place-items-center rounded-lg text-red-600 hover:bg-red-500/10 sm:size-9">
                         <Trash2 className="size-4" />
                       </button>
                     ) : null}
@@ -261,25 +263,37 @@ export function CatalogueView({
         </form>
       </Dialog>
 
-      <Dialog open={deleting !== null} onClose={() => setDeleting(null)} title="Supprimer l'article ?">
-        <p className="mb-4 text-sm text-muted">
-          « {deleting?.label} » sera retiré de la bibliothèque. Les devis déjà créés ne sont pas modifiés.
+      <ConfirmDialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title="Supprimer l'article ?"
+        confirmLabel="Supprimer l’article"
+        onConfirm={() => {
+          if (deleting) remove.mutate(deleting.id, { onError: (err) => toast.error(friendlyError(err)) });
+          setDeleting(null);
+        }}
+      >
+        <p>
+          <strong>{deleting?.label}</strong> sera retiré de la bibliothèque.
         </p>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setDeleting(null)}>
-            Annuler
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => {
-              if (deleting) remove.mutate(deleting.id, { onError: (err) => toast.error(friendlyError(err)) });
-              setDeleting(null);
-            }}
-          >
-            Supprimer
-          </Button>
-        </div>
-      </Dialog>
+        <p className="text-muted">Les devis déjà créés ne sont pas modifiés.</p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={deletingTerm !== null}
+        onClose={() => setDeletingTerm(null)}
+        title="Supprimer ce terme ?"
+        confirmLabel="Supprimer le terme"
+        onConfirm={() => {
+          if (deletingTerm) removeTerm.mutate(deletingTerm.id, { onError: (err) => toast.error(friendlyError(err)) });
+          setDeletingTerm(null);
+        }}
+      >
+        <p>
+          <strong>{deletingTerm?.source}</strong> → {deletingTerm?.target}
+        </p>
+        <p className="text-muted">Les traductions suivantes utiliseront de nouveau le glossaire BTP intégré pour ce terme.</p>
+      </ConfirmDialog>
     </>
   );
 }

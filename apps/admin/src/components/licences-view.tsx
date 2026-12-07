@@ -3,8 +3,8 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Copy, Download, KeyRound } from 'lucide-react';
-import { Badge, Button, Card, Field, Input, Select, useToast } from '@devispro/ui';
-import { formatDate, friendlyError, generateLicensesSchema } from '@devispro/core';
+import { Badge, Button, Card, ConfirmDialog, Field, Input, Select, useToast } from '@devispro/ui';
+import { CONFIRM_WORDS, formatDate, friendlyError, generateLicensesSchema, matchesTyped } from '@devispro/core';
 import type { Row } from '@devispro/db';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
@@ -35,9 +35,17 @@ export function LicencesView({ initial, tenantNames }: { initial: Key[]; tenantN
     router.refresh();
   }
 
+  const [revoking, setRevoking] = React.useState<Row<'license_keys'> | null>(null);
+  const [revokeBusy, setRevokeBusy] = React.useState(false);
+  const [revokeError, setRevokeError] = React.useState<string | null>(null);
+
   async function revoke(id: string) {
+    setRevokeBusy(true);
+    setRevokeError(null);
     const { error } = await sb.rpc('admin_revoke_license_key', { p_id: id });
-    if (error) return toast.error(friendlyError(error));
+    setRevokeBusy(false);
+    if (error) return setRevokeError(friendlyError(error));
+    setRevoking(null);
     toast.success('Clé révoquée');
     router.refresh();
   }
@@ -128,7 +136,7 @@ export function LicencesView({ initial, tenantNames }: { initial: Key[]; tenantN
                 <td className="px-4 py-3 text-muted">{formatDate(k.created_at)}</td>
                 <td className="px-4 py-3 text-right">
                   {!k.redeemed_at && !k.revoked_at ? (
-                    <Button size="sm" variant="ghost" onClick={() => revoke(k.id)}>Révoquer</Button>
+                    <Button size="sm" variant="ghost" onClick={() => { setRevokeError(null); setRevoking(k); }}>Révoquer</Button>
                   ) : null}
                 </td>
               </tr>
@@ -137,6 +145,22 @@ export function LicencesView({ initial, tenantNames }: { initial: Key[]; tenantN
           </tbody>
         </table>
       </Card>
+      <ConfirmDialog
+        open={revoking !== null}
+        onClose={() => setRevoking(null)}
+        title="Révoquer cette clé ?"
+        confirmLabel="Révoquer la clé"
+        loading={revokeBusy}
+        error={revokeError}
+        typed={{ word: CONFIRM_WORDS.revoke }}
+        matches={matchesTyped}
+        onConfirm={() => revoking && void revoke(revoking.id)}
+      >
+        <p>
+          La clé <span className="font-mono">…{revoking?.key_hint}</span> ({revoking?.plan_code}, {revoking?.duration_days} j) ne pourra plus jamais être activée.
+        </p>
+        <p className="text-muted">La révocation est définitive et enregistrée dans le journal d’audit. Une clé déjà activée n’est pas concernée.</p>
+      </ConfirmDialog>
     </div>
   );
 }

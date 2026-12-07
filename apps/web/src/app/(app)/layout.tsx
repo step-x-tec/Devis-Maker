@@ -16,6 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         currency: ctx.tenant.currency,
         country: ctx.tenant.country,
         canWrite: ctx.canWrite,
+        canDelete: ctx.canDelete,
       }}
     >
       <OfflineSupportLazy userId={ctx.userId} tenantId={ctx.tenant.id} />

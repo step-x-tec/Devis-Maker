@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, CalendarDays, FileText, Pencil, Trash2 } from 'lucide-react';
 import { Badge, Button, Dialog, Field, Input, PageHeader, Select, Textarea, cn, useToast } from '@devispro/ui';
-import { PROJECT_STATUSES, PROJECT_STATUS_LABEL, formatDate, friendlyError, projectSchema, summarizeProject, type ProjectStatus } from '@devispro/core';
+import { CONFIRM_WORDS, PROJECT_STATUSES, PROJECT_STATUS_LABEL, formatDate, friendlyError, projectSchema, summarizeProject, type ProjectStatus } from '@devispro/core';
 import { useTenant } from '../tenant-context';
+import { ConfirmDialog } from '../confirm-dialog';
 import { BalancePanel } from './balance-panel';
 import { ExpensesPanel } from './expenses-panel';
 import { ProgressPanel } from './progress-panel';
@@ -47,7 +48,7 @@ export function ProjectDetail({
   initialExpenses: ExpenseRow[];
   initialRates: LaborRateRow[];
 }) {
-  const { tenantId, currency, canWrite } = useTenant();
+  const { tenantId, currency, canWrite, canDelete } = useTenant();
   const router = useRouter();
   const toast = useToast();
   const projectId = initialProject.id;
@@ -78,7 +79,10 @@ export function ProjectDetail({
     [items, progress, expenses, quote.discount_pct],
   );
 
-  const onDeleteError = (err: unknown) => toast.error(friendlyError(err));
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
+  const progressed = progress.filter((p) => Number(p.pct) > 0).length;
+  // Un chantier vide se supprime avec une confirmation simple ; avec des données : il faut taper le mot
+  const hasData = expenses.length > 0 || progressed > 0;
 
   function submitEdit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -110,9 +114,19 @@ export function ProjectDetail({
               <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
                 <Pencil className="size-4" aria-hidden /> Modifier
               </Button>
-              <button type="button" onClick={() => setDeleting(true)} aria-label="Supprimer le chantier" className="grid size-9 place-items-center rounded-xl text-red-500 hover:bg-red-500/10">
-                <Trash2 className="size-4" />
-              </button>
+              {canDelete ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setDeleting(true);
+                  }}
+                  aria-label="Supprimer le chantier"
+                  className="grid size-11 place-items-center rounded-lg text-red-600 hover:bg-red-500/10 sm:size-9"
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              ) : null}
             </>
           ) : null
         }
@@ -224,32 +238,44 @@ export function ProjectDetail({
         </form>
       </Dialog>
 
-      <Dialog open={deleting} onClose={() => setDeleting(false)} title="Supprimer ce chantier ?">
-        <p className="mb-4 text-sm text-muted">
-          L'avancement et les <strong className="text-ink">{expenses.length} dépense{expenses.length > 1 ? 's' : ''}</strong> saisies seront définitivement supprimés. Le devis, lui, reste intact.
+      <ConfirmDialog
+        open={deleting}
+        onClose={() => setDeleting(false)}
+        loading={remove.isPending}
+        error={deleteError}
+        title="Supprimer ce chantier ?"
+        confirmLabel="Supprimer le chantier"
+        typed={hasData ? { word: CONFIRM_WORDS.delete } : undefined}
+        onConfirm={() =>
+          remove.mutate(projectId, {
+            onSuccess: () => {
+              toast.success('Chantier supprimé.');
+              router.push('/chantiers');
+              router.refresh();
+            },
+            onError: (err) => setDeleteError(friendlyError(err)),
+          })
+        }
+      >
+        <p>
+          Le chantier <strong>{project.name}</strong> sera supprimé définitivement.
         </p>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setDeleting(false)}>
-            Annuler
-          </Button>
-          <Button
-            variant="danger"
-            loading={remove.isPending}
-            onClick={() =>
-              remove.mutate(projectId, {
-                onSuccess: () => {
-                  toast.success('Chantier supprimé.');
-                  router.push('/chantiers');
-                  router.refresh();
-                },
-                onError: onDeleteError,
-              })
-            }
-          >
-            Supprimer
-          </Button>
-        </div>
-      </Dialog>
+        {hasData ? (
+          <ul className="list-disc space-y-1 pl-5">
+            {progressed > 0 ? (
+              <li>
+                l’avancement de <strong>{progressed} ligne{progressed > 1 ? 's' : ''}</strong>
+              </li>
+            ) : null}
+            {expenses.length > 0 ? (
+              <li>
+                <strong>{expenses.length} dépense{expenses.length > 1 ? 's' : ''}</strong> saisie{expenses.length > 1 ? 's' : ''}
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
+        <p className="text-muted">Le devis reste intact. Cette action ne peut pas être annulée.</p>
+      </ConfirmDialog>
     </div>
   );
 }

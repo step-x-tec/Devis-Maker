@@ -14,3 +14,4 @@ export * from './billing';
 export * from './print';
 export * from './theme';
 export * from './outbox';
+export * from './confirm';

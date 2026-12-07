@@ -8,7 +8,7 @@ import { Badge, LogoMark, cn } from '@devispro/ui';
 import { setActiveTenant } from '@/lib/actions';
 import { MobileNav } from './mobile-nav';
 import { NAV, PLAN_LABEL, isActive } from './nav-items';
-import { confirmSignOut } from '@/lib/outbox';
+import { SignOutForm } from './sign-out-form';
 
 
 
@@ -88,11 +88,11 @@ export function AppShell({
           <p className="truncate px-2 text-xs text-muted" title={email}>
             {email}
           </p>
-          <form action="/auth/signout" method="post" onSubmit={confirmSignOut}>
+          <SignOutForm>
             <button className="flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm text-muted hover:bg-black/5 hover:text-ink dark:hover:bg-white/5">
               <LogOut className="size-[18px]" aria-hidden /> Se déconnecter
             </button>
-          </form>
+          </SignOutForm>
         </div>
       </aside>
 

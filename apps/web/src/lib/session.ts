@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import type { PlanCode, TenantRole } from '@devispro/core';
+import { canDeleteSensitive, type PlanCode, type TenantRole } from '@devispro/core';
 import type { Row } from '@devispro/db';
 import { supabaseServer } from './supabase/server';
 
@@ -19,6 +19,8 @@ export interface TenantContext {
   planExpired: boolean;
   /** Indication d'interface seulement : la base reste l'autorité (RLS + triggers). */
   canWrite: boolean;
+  /** Supprimer un encaissement ou un chantier : propriétaire/admin (la base applique la même règle). */
+  canDelete: boolean;
   tenants: { id: string; name: string }[];
 }
 
@@ -65,6 +67,7 @@ export const getTenantContext = cache(async (): Promise<TenantContext> => {
     plan,
     planExpired,
     canWrite: role !== 'viewer' && !tenant.suspended_at,
+    canDelete: canDeleteSensitive(role, !!tenant.suspended_at),
     tenants: tenants.map((t) => ({ id: t.id, name: t.name })),
   };
 });

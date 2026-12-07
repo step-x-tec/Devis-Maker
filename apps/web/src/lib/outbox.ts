@@ -165,12 +165,6 @@ export async function retryOp(key: string) {
   void flushOutbox();
 }
 
-/** Aide à la déconnexion : le service worker efface tout, y compris ce qui n'est pas encore parti. */
-export function confirmSignOut(e: { preventDefault: () => void }) {
-  const n = state.pending;
-  if (n > 0 && !window.confirm(`${n} modification${n > 1 ? 's ne sont' : ' n’est'} pas encore envoyée${n > 1 ? 's' : ''}. Se déconnecter maintenant les supprimera. Continuer ?`)) e.preventDefault();
-}
-
 /** Comme `dbWrite`, mais lève l'erreur du serveur (forme attendue par les mutations et la file de l'éditeur). */
 export async function writeOrThrow(input: WriteInput): Promise<void> {
   const r = await dbWrite(input);

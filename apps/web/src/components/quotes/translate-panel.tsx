@@ -15,6 +15,7 @@ import {
   type TranslationSource,
 } from '@devispro/core';
 import { useTenant } from '../tenant-context';
+import { ConfirmDialog } from '../confirm-dialog';
 import { keys, useAiCredits, useCatalog, useQuoteTranslation } from '@/lib/queries';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { translationStatus } from './translation-status';
@@ -62,9 +63,15 @@ function PanelBody({ quoteId, source, hash, beforeRun, onClose }: Props) {
   const status = translationStatus(translation, hash, isLoading);
   const noCredit = credits !== undefined && credits.remaining !== null && credits.remaining <= 0;
 
-  async function run() {
+  const [askReplace, setAskReplace] = React.useState(false);
+  function run() {
     if (running) return;
-    if (dirty && !window.confirm('Vos corrections non enregistrées seront remplacées par une nouvelle traduction. Continuer ?')) return;
+    if (dirty) setAskReplace(true);
+    else void doRun();
+  }
+
+  async function doRun() {
+    if (running) return;
     setRunning(true);
     try {
       await beforeRun();
@@ -292,6 +299,21 @@ function PanelBody({ quoteId, source, hash, beforeRun, onClose }: Props) {
           </div>
         </>
       ) : null}
+      <ConfirmDialog
+        open={askReplace}
+        onClose={() => setAskReplace(false)}
+        tone="warning"
+        title="Remplacer vos corrections ?"
+        confirmLabel="Traduire de nouveau"
+        cancelLabel="Garder mes corrections"
+        onConfirm={() => {
+          setAskReplace(false);
+          void doRun();
+        }}
+      >
+        <p>Vos corrections non enregistrées seront remplacées par une nouvelle traduction.</p>
+        <p className="text-muted">Un crédit d’IA sera utilisé. Enregistrez d’abord vos corrections si vous voulez les conserver.</p>
+      </ConfirmDialog>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { AlertTriangle, CloudUpload, WifiOff } from 'lucide-react';
 import { Button, Dialog } from '@devispro/ui';
+import { ConfirmDialog } from '../confirm-dialog';
 import { discardOp, flushOutbox, retryOp, useOutbox, type OutboxOp } from '@/lib/outbox';
 import { useQueryClient } from '@tanstack/react-query';
 import { useOnline } from './use-online';
@@ -71,24 +72,35 @@ export function OfflineBanner() {
 }
 
 function FailedRow({ op, onDone }: { op: OutboxOp; onDone: () => void }) {
+  const [ask, setAsk] = React.useState(false);
   return (
-    <li className="rounded-lg border border-line p-3">
+    <li className="border border-line p-3">
       <p className="text-sm font-semibold">{op.label}</p>
       <p className="mb-2 text-sm text-red-700 dark:text-red-300">{op.error}</p>
       <div className="flex gap-2">
         <Button size="sm" variant="secondary" onClick={() => void retryOp(op.key)}>
           Réessayer
         </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => {
-            void discardOp(op.key).then(onDone);
-          }}
-        >
+        <Button size="sm" variant="secondary" onClick={() => setAsk(true)}>
           Abandonner
         </Button>
       </div>
+      <ConfirmDialog
+        open={ask}
+        onClose={() => setAsk(false)}
+        title="Abandonner cette modification ?"
+        confirmLabel="Abandonner"
+        cancelLabel="Garder"
+        onConfirm={() => {
+          setAsk(false);
+          void discardOp(op.key).then(onDone);
+        }}
+      >
+        <p>
+          <strong>{op.label}</strong> ne sera jamais envoyée au serveur.
+        </p>
+        <p className="text-muted">La modification est supprimée de cet appareil. Pour la refaire, il faudra la saisir de nouveau.</p>
+      </ConfirmDialog>
     </li>
   );
 }

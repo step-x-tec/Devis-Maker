@@ -1,6 +1,8 @@
+import * as React from 'react';
 import { Card, Field, Input, Select, Textarea } from '@devispro/ui';
 import { QUOTE_STATUS_LABEL, type QuoteStatus } from '@devispro/core';
 import type { ClientRow } from '@/lib/queries';
+import { ConfirmDialog } from '../../confirm-dialog';
 import type { Head } from './types';
 
 /** Carte « en-tête » : titre, client, statut, TVA, remise, validité, notes. Présentationnelle : l'état vit dans l'éditeur. */
@@ -24,6 +26,13 @@ export function HeaderCard({
   onField: <K extends keyof Head>(key: K, value: Head[K], immediate?: boolean) => void;
   onBlur: () => void;
 }) {
+  // Accepter un devis le verrouille ; le rouvrir demande aussi de réfléchir (le client a pu déjà s'engager dessus)
+  const [pendingStatus, setPendingStatus] = React.useState<QuoteStatus | null>(null);
+  const changeStatus = (next: QuoteStatus) => {
+    if (next === head.status) return;
+    if (next === 'accepted' || head.status === 'accepted') setPendingStatus(next);
+    else onField('status', next, true);
+  };
   return (
     <Card className="mb-4 space-y-3">
       <Field label="Titre" htmlFor="title">
@@ -41,7 +50,7 @@ export function HeaderCard({
           </Select>
         </Field>
         <Field label="Statut" htmlFor="status" className="col-span-2 sm:col-span-1" hint={hasProject ? 'Un chantier est lié à ce devis : supprimez-le d’abord pour changer le statut.' : undefined}>
-          <Select id="status" value={head.status} disabled={!canWrite || hasProject} onChange={(e) => onField('status', e.target.value as QuoteStatus, true)}>
+          <Select id="status" value={head.status} disabled={!canWrite || hasProject} onChange={(e) => changeStatus(e.target.value as QuoteStatus)}>
             {(Object.keys(QUOTE_STATUS_LABEL) as QuoteStatus[]).map((s) => (
               <option key={s} value={s}>
                 {QUOTE_STATUS_LABEL[s]}
@@ -62,6 +71,30 @@ export function HeaderCard({
       <Field label="Notes (conditions, délais…)" htmlFor="notes">
         <Textarea id="notes" rows={3} value={head.notes} disabled={!canWrite} onChange={(e) => onField('notes', e.target.value)} onBlur={onBlur} />
       </Field>
+      <ConfirmDialog
+        open={pendingStatus !== null}
+        onClose={() => setPendingStatus(null)}
+        tone="warning"
+        title={pendingStatus === 'accepted' ? 'Marquer ce devis comme accepté ?' : 'Rouvrir ce devis accepté ?'}
+        confirmLabel={pendingStatus === 'accepted' ? 'Accepter le devis' : `Passer en « ${pendingStatus ? QUOTE_STATUS_LABEL[pendingStatus] : ''} »`}
+        cancelLabel="Retour"
+        onConfirm={() => {
+          if (pendingStatus) onField('status', pendingStatus, true);
+          setPendingStatus(null);
+        }}
+      >
+        {pendingStatus === 'accepted' ? (
+          <>
+            <p>Le devis devient la référence du contrat : le client, la TVA, la remise, la devise et les lignes ne pourront plus être modifiés.</p>
+            <p className="text-muted">Vous pourrez ensuite démarrer un chantier et planifier des factures.</p>
+          </>
+        ) : (
+          <>
+            <p>Le devis redevient modifiable. Si le client l’a déjà accepté, ses montants ne doivent plus changer sans son accord.</p>
+            <p className="text-muted">Impossible tant qu’un chantier ou une facture non annulée existe sur ce devis.</p>
+          </>
+        )}
+      </ConfirmDialog>
     </Card>
   );
 }

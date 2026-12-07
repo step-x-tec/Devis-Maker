@@ -50,7 +50,7 @@ export function Dialog({
         <div className="p-5 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <div aria-hidden className="mx-auto -mt-2 mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">{title}</h2>
+            <h2 className="text-lg font-semibold">{title.replace(/ ([?!:;»])/g, '\u00A0$1')}</h2>
             <button
               type="button"
               onClick={onClose}
@@ -118,16 +118,29 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={t.id}
             role={t.kind === 'error' ? 'alert' : 'status'}
-            className="pointer-events-auto flex max-w-md animate-pop items-start gap-2.5 rounded-xl border border-line bg-surface px-4 py-3 text-sm shadow-lg"
+            className={cn(
+              'pointer-events-auto flex w-full max-w-md animate-pop items-start gap-3 border border-l-[5px] border-line bg-surface py-3 pl-3.5 pr-2 text-sm shadow-lg',
+              t.kind === 'success' && 'border-l-emerald-600',
+              t.kind === 'error' && 'border-l-red-600',
+              t.kind === 'info' && 'border-l-sky-600',
+            )}
           >
             {t.kind === 'success' ? (
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+              <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-600" />
             ) : t.kind === 'error' ? (
-              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-red-500" />
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-red-600" />
             ) : (
-              <Info className="mt-0.5 size-4 shrink-0 text-sky-500" />
+              <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-sky-600" />
             )}
-            <span>{t.message}</span>
+            <span className="min-w-0 flex-1 font-medium leading-snug">{t.message}</span>
+            <button
+              type="button"
+              onClick={() => setItems((prev) => prev.filter((x) => x.id !== t.id))}
+              aria-label="Fermer la notification"
+              className="-my-1 grid size-9 shrink-0 place-items-center text-muted hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              <X className="size-4" />
+            </button>
           </div>
         ))}
       </div>

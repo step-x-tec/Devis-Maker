@@ -16,6 +16,7 @@ import {
   type TemplateTrade,
 } from '@devispro/core';
 import { useTenant } from '../tenant-context';
+import { ConfirmDialog } from '../confirm-dialog';
 import { useCatalog, useClients, type CatalogRow, type ClientRow, type TemplateRow } from '@/lib/queries';
 import { fetchTemplateItems, useCreateQuoteFromLines, useDeleteTemplate, useTemplates, type NewQuoteLine } from '@/lib/template-queries';
 
@@ -201,23 +202,21 @@ export function TemplatesView({
         </form>
       </Dialog>
 
-      <Dialog open={deleting !== null} onClose={() => setDeleting(null)} title="Supprimer le modèle ?">
-        <p className="mb-4 text-sm text-muted">« {deleting?.name} » sera supprimé. Les devis déjà créés ne sont pas modifiés.</p>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setDeleting(null)}>
-            Annuler
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => {
-              if (deleting) remove.mutate(deleting.id, { onError: (err) => toast.error(friendlyError(err)) });
-              setDeleting(null);
-            }}
-          >
-            Supprimer
-          </Button>
-        </div>
-      </Dialog>
+      <ConfirmDialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title="Supprimer le modèle ?"
+        confirmLabel="Supprimer le modèle"
+        onConfirm={() => {
+          if (deleting) remove.mutate(deleting.id, { onError: (err) => toast.error(friendlyError(err)) });
+          setDeleting(null);
+        }}
+      >
+        <p>
+          <strong>{deleting?.name}</strong> sera supprimé avec toutes ses lignes.
+        </p>
+        <p className="text-muted">Les devis déjà créés ne sont pas modifiés.</p>
+      </ConfirmDialog>
     </>
   );
 }
