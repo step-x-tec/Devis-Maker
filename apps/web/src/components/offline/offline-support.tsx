@@ -1,9 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import { dehydrate, hydrate, useQueryClient, type DehydratedState } from '@tanstack/react-query';
+import { dehydrate, hydrate, onlineManager, useQueryClient, type DehydratedState } from '@tanstack/react-query';
 import { supabaseBrowser } from '@/lib/supabase/client';
-import { idbDel, idbGet, idbSet } from './idb';
+import { idbDel, idbGet, idbSet } from '@/lib/idb';
+import { flushOutbox, getOutboxState, loadOutbox, subscribeOutbox } from '@/lib/outbox';
 
 const KEY_STATE = 'queries';
 const KEY_OWNER = 'owner';
@@ -30,6 +31,34 @@ export function OfflineSupport({ userId, tenantId }: { userId: string; tenantId:
     }
   }, []);
 
+  // Tant que des modifications n'ont pas été envoyées, on ne relit pas le serveur (il écraserait l'écran avec une version plus ancienne) ;
+  // dès que la boîte est vide, les lectures reprennent et tout est rafraîchi.
+  React.useEffect(() => {
+    const sync = () => onlineManager.setOnline(navigator.onLine && getOutboxState().pending === 0);
+    const flush = () => void flushOutbox({ onDone: (n) => n > 0 && void qc.invalidateQueries() });
+    onlineManager.setEventListener((setOnline) => {
+      const update = () => setOnline(navigator.onLine && getOutboxState().pending === 0);
+      window.addEventListener('online', update);
+      window.addEventListener('offline', update);
+      const unsub = subscribeOutbox(update);
+      return () => {
+        window.removeEventListener('online', update);
+        window.removeEventListener('offline', update);
+        unsub();
+      };
+    });
+    void loadOutbox().then(() => {
+      sync();
+      flush();
+    });
+    window.addEventListener('online', flush);
+    const retry = setInterval(() => getOutboxState().pending > 0 && flush(), 20_000); // réseau instable : on réessaie sans intervention
+    return () => {
+      window.removeEventListener('online', flush);
+      clearInterval(retry);
+    };
+  }, [qc]);
+
   React.useEffect(() => {
     let stopped = false;
     let cleanup = () => {};
@@ -47,16 +76,17 @@ export function OfflineSupport({ userId, tenantId }: { userId: string; tenantId:
 
     (async () => {
       const owner = await idbGet<string>(KEY_OWNER);
+      await loadOutbox();
       if (owner !== userId) {
         await idbDel(KEY_STATE);
         await idbSet(KEY_OWNER, userId);
       } else {
         const state = await idbGet<DehydratedState>(KEY_STATE);
         if (state && !stopped) {
-          if (navigator.onLine) hydrate(qc, state); // en ligne : le serveur fait foi, on ne garde que ce qui manque
+          if (navigator.onLine && getOutboxState().pending === 0) hydrate(qc, state); // en ligne et rien en attente : le serveur fait foi, on ne garde que ce qui manque
           else
             for (const q of state.queries) {
-              // hors ligne : la copie locale (qui contient aussi vos dernières modifications) l'emporte sur la page enregistrée
+              // hors ligne, ou modifications pas encore envoyées : la copie locale (qui contient vos dernières modifications) l'emporte sur la page enregistrée
               if (q.state.data !== undefined) qc.setQueryData(q.queryKey, q.state.data, { updatedAt: q.state.dataUpdatedAt });
             }
         }

@@ -34,3 +34,24 @@ async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
 export const idbGet = <T>(key: string) => run<T>('readonly', (s) => s.get(key) as IDBRequest<T>);
 export const idbSet = (key: string, value: unknown) => run('readwrite', (s) => s.put(value, key));
 export const idbDel = (key: string) => run('readwrite', (s) => s.delete(key));
+
+/** Toutes les valeurs dont la clé commence par `prefix`, dans l'ordre des clés. */
+export async function idbList<T>(prefix: string): Promise<T[]> {
+  try {
+    const db = await open();
+    return await new Promise<T[]>((resolve) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const req = tx.objectStore(STORE).getAll(IDBKeyRange.bound(prefix, prefix + '\uffff'));
+      tx.oncomplete = () => {
+        db.close();
+        resolve((req.result as T[]) ?? []);
+      };
+      tx.onerror = tx.onabort = () => {
+        db.close();
+        resolve([]);
+      };
+    });
+  } catch {
+    return [];
+  }
+}

@@ -15,6 +15,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
             refetchOnWindowFocus: false,
             retry: 1,
           },
+          // Les écritures partent toujours vers la boîte d'envoi (lib/outbox.ts) : hors ligne, elles sont rangées sur l'appareil
+          // au lieu d'être suspendues en mémoire (et perdues si l'onglet se ferme).
+          mutations: { networkMode: 'always' },
         },
       }),
   );

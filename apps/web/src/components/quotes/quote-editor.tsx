@@ -23,7 +23,7 @@ import {
 import { useTenant } from '../tenant-context';
 import { keys, useClients, useDuplicateQuote, useLaborRates, useQuoteTranslation, type ClientRow, type QuoteItemRow, type QuoteRow } from '@/lib/queries';
 import { useSaveQuoteAsTemplate } from '@/lib/template-queries';
-import { supabaseBrowser } from '@/lib/supabase/client';
+import { useOutbox, writeOrThrow } from '@/lib/outbox';
 import dynamic from 'next/dynamic';
 import { translationStatus, useSourceHash } from './translation-status';
 
@@ -38,6 +38,7 @@ import { SaveIndicator } from './editor/save-indicator';
 import { MobileTotalBar, TotalsCard } from './editor/totals-card';
 import { num, toDraft, toLineInput, type Draft, type Head } from './editor/types';
 import { useWriteQueue } from './editor/use-write-queue';
+import { useQuoteSnapshot } from './editor/use-quote-snapshot';
 import { useLibrary } from './editor/use-library';
 
 // Panneau de traduction : chargé à la première ouverture seulement (poids de la page d'édition)
@@ -69,7 +70,6 @@ export function QuoteEditor({
   const [projectId, setProjectId] = React.useState(initialProjectId);
   const toast = useToast();
   const qc = useQueryClient();
-  const sb = React.useMemo(() => supabaseBrowser(), []);
   const { data: clients = [] } = useClients(tenantId, initialClients);
   const duplicateQuote = useDuplicateQuote(tenantId);
   const { data: laborRates = [] } = useLaborRates(tenantId);
@@ -81,6 +81,7 @@ export function QuoteEditor({
   const [translateLoaded, setTranslateLoaded] = React.useState(false);
 
   const quoteId = initialQuote.id;
+  const scopeKey = `quote:${quoteId}`;
   const currency = initialQuote.currency;
 
   const [head, setHead] = React.useState<Head>({
@@ -98,6 +99,14 @@ export function QuoteEditor({
   itemsRef.current = items;
   const headRef = React.useRef(head);
   headRef.current = head;
+  const outbox = useOutbox();
+  const queued = outbox.ops.some((o) => o.status === 'pending' && o.scope === scopeKey);
+  useQuoteSnapshot(quoteId, head, items, (snap) => {
+    setHead(snap.head);
+    headRef.current = snap.head;
+    setItems(snap.items);
+    itemsRef.current = snap.items;
+  });
 
   const locked = head.status === 'accepted';
   const editable = canWrite && !locked;
@@ -112,10 +121,11 @@ export function QuoteEditor({
     const h = headRef.current;
     const title = h.title.trim();
     if (!title) return; // titre vide : on n'enregistre pas
-    enqueue('head', async () => {
-      const { error } = await sb
-        .from('quotes')
-        .update({
+    enqueue('head', () =>
+      writeOrThrow({
+        table: 'quotes',
+        action: 'update',
+        values: {
           title,
           client_id: h.client_id || null,
           status: h.status,
@@ -123,11 +133,13 @@ export function QuoteEditor({
           discount_pct: Math.min(100, num(h.discount_pct)),
           valid_until: h.valid_until || null,
           notes: h.notes.trim() || null,
-        })
-        .eq('id', quoteId);
-      if (error) throw new Error(error.message);
-    });
-  }, [enqueue, sb, quoteId]);
+        },
+        match: { column: 'id', value: quoteId },
+        scope: scopeKey,
+        label: `Devis « ${title} » : en-tête`,
+      }),
+    );
+  }, [enqueue, quoteId, scopeKey]);
 
   function setField<K extends keyof Head>(key: K, value: Head[K], immediate = false) {
     setHead((h) => ({ ...h, [key]: value }));
@@ -147,12 +159,11 @@ export function QuoteEditor({
       if (!d) return;
       const parsed = quoteItemSchema.safeParse({ label: d.label, unit: d.unit || 'u', qty: num(d.qty), unit_price: num(d.unit_price), kind: d.kind, pct: d.pct === null ? null : Math.min(1000, num(d.pct)) });
       if (!parsed.success) return; // ligne invalide : surlignée en rouge, pas enregistrée
-      enqueue(`item:${id}`, async () => {
-        const { error } = await sb.from('quote_items').update({ ...parsed.data, breakdown: d.breakdown }).eq('id', id);
-        if (error) throw new Error(error.message);
-      });
+      enqueue(`item:${id}`, () =>
+        writeOrThrow({ table: 'quote_items', action: 'update', values: { ...parsed.data, breakdown: d.breakdown }, match: { column: 'id', value: id }, scope: scopeKey, label: `Ligne « ${parsed.data.label} » : modification` }),
+      );
     },
-    [enqueue, sb],
+    [enqueue, scopeKey],
   );
 
   function editItem(id: string, patch: Partial<Draft>) {
@@ -161,22 +172,27 @@ export function QuoteEditor({
   }
 
   const insertItem = (d: Draft) =>
-    enqueue(`item:${d.id}`, async () => {
-      const { error } = await sb.from('quote_items').insert({
-        id: d.id,
-        tenant_id: tenantId,
-        quote_id: quoteId,
-        position: d.position,
-        label: d.label.trim() || 'Nouvelle ligne',
-        unit: d.unit.trim() || 'u',
-        qty: num(d.qty),
-        unit_price: num(d.unit_price),
-        breakdown: d.breakdown,
-        kind: d.kind,
-        pct: d.pct === null ? null : Math.min(1000, num(d.pct)),
-      });
-      if (error) throw new Error(error.message);
-    });
+    enqueue(`item:${d.id}`, () =>
+      writeOrThrow({
+        table: 'quote_items',
+        action: 'insert',
+        values: {
+          id: d.id,
+          tenant_id: tenantId,
+          quote_id: quoteId,
+          position: d.position,
+          label: d.label.trim() || 'Nouvelle ligne',
+          unit: d.unit.trim() || 'u',
+          qty: num(d.qty),
+          unit_price: num(d.unit_price),
+          breakdown: d.breakdown,
+          kind: d.kind,
+          pct: d.pct === null ? null : Math.min(1000, num(d.pct)),
+        },
+        scope: scopeKey,
+        label: `Ligne « ${d.label.trim() || 'Nouvelle ligne'} » : ajout`,
+      }),
+    );
 
   const focusLabel = (id: string) => requestAnimationFrame(() => document.getElementById(`label-${id}`)?.focus());
 
@@ -209,10 +225,7 @@ export function QuoteEditor({
   function removeItem(id: string) {
     cancel(`item:${id}`);
     setList(itemsRef.current.filter((d) => d.id !== id));
-    enqueue(`item:${id}`, async () => {
-      const { error } = await sb.from('quote_items').delete().eq('id', id);
-      if (error) throw new Error(error.message);
-    });
+    enqueue(`item:${id}`, () => writeOrThrow({ table: 'quote_items', action: 'delete', match: { column: 'id', value: id }, scope: scopeKey, label: 'Ligne : suppression' }));
   }
 
   /** Ordre des lignes : on renumérote 1..n et on n'écrit que les positions qui changent (+ l'insertion d'une copie). */
@@ -224,10 +237,7 @@ export function QuoteEditor({
       if (inserted && d.id === inserted.id) {
         insertItem(d);
       } else if (before.get(d.id) !== d.position) {
-        enqueue(`item:${d.id}`, async () => {
-          const { error } = await sb.from('quote_items').update({ position: d.position }).eq('id', d.id);
-          if (error) throw new Error(error.message);
-        });
+        enqueue(`item:${d.id}`, () => writeOrThrow({ table: 'quote_items', action: 'update', values: { position: d.position }, match: { column: 'id', value: d.id }, scope: scopeKey, label: 'Ligne : changement d’ordre' }));
       }
     }
   }
@@ -326,7 +336,7 @@ export function QuoteEditor({
         <Link href="/devis" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
           <ArrowLeft className="size-4" aria-hidden /> Devis
         </Link>
-        <SaveIndicator state={saveState} />
+        <SaveIndicator state={saveState} queued={queued} />
       </div>
 
       <ActionsBar

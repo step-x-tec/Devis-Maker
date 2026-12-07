@@ -7,6 +7,7 @@ import { Ellipsis, LogOut } from 'lucide-react';
 import { Badge, Dialog, cn } from '@devispro/ui';
 import { setActiveTenant } from '@/lib/actions';
 import { NAV, PLAN_LABEL, isActive } from './nav-items';
+import { confirmSignOut } from '@/lib/outbox';
 
 /**
  * Navigation téléphone : barre du bas à 5 cibles (4 écrans fréquents + « Plus »). « Plus » ouvre une feuille avec les autres
@@ -105,7 +106,7 @@ export function MobileNav({ tenantId, tenants, plan, email }: { tenantId: string
                 Plan {PLAN_LABEL[plan] ?? plan}
               </Badge>
             </div>
-            <form action="/auth/signout" method="post">
+            <form action="/auth/signout" method="post" onSubmit={confirmSignOut}>
               <button className="inline-flex h-11 items-center gap-2 rounded-xl border border-line px-4 text-sm font-medium text-red-600 active:bg-red-500/10 dark:text-red-400">
                 <LogOut className="size-4" aria-hidden /> Se déconnecter
               </button>

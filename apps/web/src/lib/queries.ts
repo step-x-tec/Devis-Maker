@@ -5,6 +5,7 @@ import type { Row } from '@devispro/db';
 import { translationContentSchema, type ClientInput, type TranslationContent } from '@devispro/core';
 import { fetchAll } from './paginate';
 import { supabaseBrowser } from './supabase/client';
+import { writeOrThrow } from './outbox';
 
 export type ClientRow = Row<'clients'>;
 export type QuoteRow = Row<'quotes'>;
@@ -28,6 +29,11 @@ export const keys = {
   translation: (quoteId: string) => ['translation', quoteId] as const,
   aiCredits: (tenantId: string) => ['ai-credits', tenantId] as const,
 };
+
+/** Le numéro officiel d'un devis est attribué par le serveur : sans réseau, on le dit clairement plutôt que d'afficher une erreur technique. */
+export function requireOnline(what: string) {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) throw new Error(`${what} demande une connexion : le numéro officiel est attribué par le serveur. Vos devis déjà ouverts restent modifiables.`);
+}
 
 export function throwIf(error: { message: string } | null): asserts error is null {
   if (error) throw new Error(error.message);
@@ -55,15 +61,8 @@ export function useClients(tenantId: string, initialData?: ClientRow[]) {
 export function useCreateClient(tenantId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: ClientInput & { id: string }) => {
-      const { data, error } = await supabaseBrowser()
-        .from('clients')
-        .insert({ ...input, tenant_id: tenantId })
-        .select()
-        .single();
-      throwIf(error);
-      return data;
-    },
+    mutationFn: async (input: ClientInput & { id: string }) =>
+      writeOrThrow({ table: 'clients', action: 'insert', values: { ...input, tenant_id: tenantId }, label: `Client « ${input.name} » : création` }),
     onMutate: async (input) => {
       await qc.cancelQueries({ queryKey: keys.clients(tenantId) });
       const prev = qc.getQueryData<ClientRow[]>(keys.clients(tenantId));
@@ -94,10 +93,8 @@ export function useCreateClient(tenantId: string) {
 export function useUpdateClient(tenantId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...patch }: ClientInput & { id: string }) => {
-      const { error } = await supabaseBrowser().from('clients').update(patch).eq('id', id);
-      throwIf(error);
-    },
+    mutationFn: async ({ id, ...patch }: ClientInput & { id: string }) =>
+      writeOrThrow({ table: 'clients', action: 'update', values: patch, match: { column: 'id', value: id }, label: `Client « ${patch.name} » : modification` }),
     onMutate: async ({ id, ...patch }) => {
       await qc.cancelQueries({ queryKey: keys.clients(tenantId) });
       const prev = qc.getQueryData<ClientRow[]>(keys.clients(tenantId));
@@ -115,13 +112,8 @@ export function useUpdateClient(tenantId: string) {
 export function useArchiveClient(tenantId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabaseBrowser()
-        .from('clients')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', id);
-      throwIf(error);
-    },
+    mutationFn: async (id: string) =>
+      writeOrThrow({ table: 'clients', action: 'update', values: { deleted_at: new Date().toISOString() }, match: { column: 'id', value: id }, label: 'Client : suppression' }),
     onMutate: async (id) => {
       await qc.cancelQueries({ queryKey: keys.clients(tenantId) });
       const prev = qc.getQueryData<ClientRow[]>(keys.clients(tenantId));
@@ -150,6 +142,7 @@ export function useCreateQuote(tenantId: string, userId: string, currency: strin
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { id: string; title: string; client_id: string | null }) => {
+      requireOnline('Créer un devis');
       const { error } = await supabaseBrowser().from('quotes').insert({
         id: input.id,
         tenant_id: tenantId,
@@ -171,6 +164,7 @@ export function useDuplicateQuote(tenantId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ sourceId, title }: { sourceId: string; title: string }) => {
+      requireOnline('Dupliquer un devis');
       const newId = crypto.randomUUID();
       const { error } = await supabaseBrowser().rpc('duplicate_quote', { p_source: sourceId, p_new_id: newId, p_title: title });
       throwIf(error);

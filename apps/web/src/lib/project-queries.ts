@@ -6,6 +6,7 @@ import { friendlyError, type ExpenseInput, type ProjectInput } from '@devispro/c
 import { useToast } from '@devispro/ui';
 import { throwIf, useOptimisticList } from './queries';
 import { fetchAll } from './paginate';
+import { writeOrThrow } from './outbox';
 import { supabaseBrowser } from './supabase/client';
 
 export type ProjectRow = Row<'projects'>;
@@ -121,11 +122,8 @@ export function useSetProgress(projectId: string) {
     mutationKey: [PROGRESS_MUTATION, projectId],
     // Écritures envoyées DANS L'ORDRE des appuis : deux appuis rapprochés (25 % puis 50 %) ne peuvent pas arriver inversés
     scope: { id: `${PROGRESS_MUTATION}-${projectId}` },
-    mutationFn: async (v: { itemId: string; pct: number }) => {
-      const { data, error } = await supabaseBrowser().from('item_progress').update({ pct: v.pct }).eq('item_id', v.itemId).select('item_id');
-      throwIf(error);
-      assertAffected(data);
-    },
+    mutationFn: async (v: { itemId: string; pct: number }) =>
+      writeOrThrow({ table: 'item_progress', action: 'update', values: { pct: v.pct }, match: { column: 'item_id', value: v.itemId }, scope: `project:${projectId}`, label: `Avancement : ${v.pct} %` }),
     onMutate: async (v) => {
       await qc.cancelQueries({ queryKey: key });
       const prev = qc.getQueryData<ProgressRow[]>(key);
@@ -167,10 +165,8 @@ export function useCreateExpense(tenantId: string, projectId: string, userId: st
   const toast = useToast();
   return useOptimisticList<ExpenseRow, ExpenseInput & { id: string }>(
     projectKeys.expenses(projectId),
-    async (v) => {
-      const { error } = await supabaseBrowser().from('project_expenses').insert({ ...v, tenant_id: tenantId, project_id: projectId, created_by: userId });
-      throwIf(error);
-    },
+    (v) =>
+      writeOrThrow({ table: 'project_expenses', action: 'insert', values: { ...v, tenant_id: tenantId, project_id: projectId, created_by: userId }, scope: `project:${projectId}`, label: 'Dépense : ajout' }),
     (old, v) => {
       const now = new Date().toISOString();
       const row: ExpenseRow = { ...v, tenant_id: tenantId, project_id: projectId, created_by: userId, created_at: now, updated_at: now };
@@ -184,11 +180,8 @@ export function useUpdateExpense(projectId: string) {
   const toast = useToast();
   return useOptimisticList<ExpenseRow, ExpenseInput & { id: string }>(
     projectKeys.expenses(projectId),
-    async ({ id, ...patch }) => {
-      const { data, error } = await supabaseBrowser().from('project_expenses').update(patch).eq('id', id).select('id');
-      throwIf(error);
-      assertAffected(data);
-    },
+    ({ id, ...patch }) =>
+      writeOrThrow({ table: 'project_expenses', action: 'update', values: patch, match: { column: 'id', value: id }, scope: `project:${projectId}`, label: 'Dépense : modification' }),
     (old, { id, ...patch }) => old.map((e) => (e.id === id ? { ...e, ...patch } : e)).sort(byDateDesc),
     (e) => toast.error(friendlyError(e)),
   );
@@ -198,11 +191,8 @@ export function useDeleteExpense(projectId: string) {
   const toast = useToast();
   return useOptimisticList<ExpenseRow, string>(
     projectKeys.expenses(projectId),
-    async (id) => {
-      const { data, error } = await supabaseBrowser().from('project_expenses').delete().eq('id', id).select('id');
-      throwIf(error);
-      assertAffected(data);
-    },
+    (id) =>
+      writeOrThrow({ table: 'project_expenses', action: 'delete', match: { column: 'id', value: id }, scope: `project:${projectId}`, label: 'Dépense : suppression' }),
     (old, id) => old.filter((e) => e.id !== id),
     (e) => toast.error(friendlyError(e)),
   );

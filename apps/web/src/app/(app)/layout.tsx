@@ -1,6 +1,5 @@
 import { AppShell } from '@/components/app-shell';
-import { OfflineBanner } from '@/components/offline/offline-banner';
-import { OfflineSupport } from '@/components/offline/offline-support';
+import { OfflineBannerLazy, OfflineSupportLazy } from '@/components/offline/offline-loader';
 import { TenantProvider } from '@/components/tenant-context';
 import { getTenantContext } from '@/lib/session';
 
@@ -19,7 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         canWrite: ctx.canWrite,
       }}
     >
-      <OfflineSupport userId={ctx.userId} tenantId={ctx.tenant.id} />
+      <OfflineSupportLazy userId={ctx.userId} tenantId={ctx.tenant.id} />
       <AppShell
         tenantName={ctx.tenant.name}
         tenantId={ctx.tenant.id}
@@ -27,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         plan={ctx.plan}
         email={ctx.email}
       >
-        <OfflineBanner />
+        <OfflineBannerLazy />
         {ctx.tenant.suspended_at ? (
           <p role="alert" className="no-print mb-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
             Ce compte est suspendu : la consultation reste possible, mais les modifications sont désactivées.
