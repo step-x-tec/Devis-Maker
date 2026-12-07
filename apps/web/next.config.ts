@@ -21,6 +21,14 @@ const config: NextConfig = {
   async headers() {
     return [
       {
+        // Le service worker doit toujours être revérifié (sinon une version défectueuse resterait des jours chez l'utilisateur)
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, max-age=0, must-revalidate' },
+          { key: 'Service-Worker-Allowed', value: '/' },
+        ],
+      },
+      {
         source: '/:path*',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },

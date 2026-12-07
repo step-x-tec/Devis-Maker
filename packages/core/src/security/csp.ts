@@ -18,6 +18,9 @@ export function buildCsp({ nonce, supabaseHost, development = false }: CspOption
     `img-src 'self' data: blob: https://${supabaseHost}`,
     "font-src 'self' data:",
     `connect-src 'self' https://${supabaseHost} wss://${supabaseHost}`,
+    // Le service worker (hors connexion) est un fichier de notre origine ; 'strict-dynamic' ignore 'self' pour les scripts, d'où cette ligne
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

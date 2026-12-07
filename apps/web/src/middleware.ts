@@ -4,7 +4,7 @@ import type { Database } from '@devispro/db';
 import { buildCsp, generateNonce, matchesPath } from '@devispro/core/security';
 import { getSupabaseEnv } from '@/lib/env';
 
-const PUBLIC_PATHS = ['/login', '/signup', '/forgot-password', '/auth', '/favicon.ico', '/manifest.webmanifest', '/manifest.json'];
+const PUBLIC_PATHS = ['/login', '/signup', '/forgot-password', '/auth', '/favicon.ico', '/manifest.webmanifest', '/manifest.json', '/sw.js', '/offline.html'];
 
 const isProd = process.env.NODE_ENV === 'production';
 

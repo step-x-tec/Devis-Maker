@@ -1,15 +1,27 @@
 import type { MetadataRoute } from 'next';
 
-// Les icônes PNG (192/512) sont à ajouter dans /public avant la mise en production (voir docs/04_ROADMAP.md, phase 5).
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: '/',
     name: 'DevisPro',
     short_name: 'DevisPro',
-    description: 'Devis BTP professionnels',
+    description: 'Devis, chantiers et factures du BTP',
     start_url: '/dashboard',
+    scope: '/',
     display: 'standalone',
     background_color: '#efece5',
     theme_color: '#cf4a0a',
     lang: 'fr',
+    categories: ['business', 'productivity'],
+    icons: [
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+    shortcuts: [
+      { name: 'Nouveau devis', url: '/devis?nouveau=1' },
+      { name: 'Chantiers', url: '/chantiers' },
+      { name: 'Factures', url: '/factures' },
+    ],
   };
 }
