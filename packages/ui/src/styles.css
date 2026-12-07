@@ -10,8 +10,21 @@
   color-scheme: light dark;
 }
 
+/* Thème forcé (cookie lu par le serveur → attribut data-theme sur <html>) */
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] {
+  --bg: #0b1020;
+  --surface: #121a2e;
+  --ink: #e8ecf4;
+  --muted: #94a3b8;
+  --line: #223049;
+  --ring: #fb923c;
+  color-scheme: dark;
+}
+
+/* Thème « auto » (aucun attribut) : suit l'appareil */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --bg: #0b1020;
     --surface: #121a2e;
     --ink: #e8ecf4;

@@ -8,6 +8,7 @@ import { Button, Card, Field, Input, Select, useToast } from '@devispro/ui';
 import { COUNTRIES, countryByCode, friendlyError, onboardingSchema } from '@devispro/core';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { useTenant } from '../tenant-context';
+import { ThemePicker } from './theme-picker';
 
 export function SettingsView({
   tenant,
@@ -88,6 +89,12 @@ export function SettingsView({
 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
+      <Card className="lg:col-span-2">
+        <h2 className="mb-1 font-semibold">Apparence</h2>
+        <p className="mb-3 text-sm text-muted">S'applique tout de suite sur cet appareil.</p>
+        <ThemePicker />
+      </Card>
+
       <Card>
         <h2 className="mb-4 font-semibold">Entreprise</h2>
         <form onSubmit={saveTenant} className="space-y-3" noValidate>

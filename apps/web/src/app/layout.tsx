@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from 'next';
+import { cookies } from 'next/headers';
+import { THEME_COOKIE, parseTheme, themeColorFor } from '@devispro/core';
 import { Providers } from '@/components/providers';
 import './globals.css';
 
@@ -12,19 +14,25 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false }, // application privée
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ea580c' },
-    { media: '(prefers-color-scheme: dark)', color: '#0b1020' },
-  ],
-  width: 'device-width',
-  initialScale: 1,
-  viewportFit: 'cover', // encoches : les zones sûres sont gérées par l'interface (env(safe-area-inset-*))
-};
+export async function generateViewport(): Promise<Viewport> {
+  const forced = themeColorFor(parseTheme((await cookies()).get(THEME_COOKIE)?.value));
+  return {
+    themeColor: forced
+      ? forced
+      : [
+          { media: '(prefers-color-scheme: light)', color: '#ea580c' },
+          { media: '(prefers-color-scheme: dark)', color: '#0b1020' },
+        ],
+    width: 'device-width',
+    initialScale: 1,
+    viewportFit: 'cover', // encoches : les zones sûres sont gérées par l'interface (env(safe-area-inset-*))
+  };
+}
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
-    <html lang="fr" suppressHydrationWarning>
+    <html lang="fr" data-theme={theme === 'auto' ? undefined : theme} suppressHydrationWarning>
       <body className="min-h-dvh antialiased">
         <Providers>{children}</Providers>
       </body>

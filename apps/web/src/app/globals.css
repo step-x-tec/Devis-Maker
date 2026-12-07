@@ -1,3 +1,15 @@
 @import 'tailwindcss';
 @import '@devispro/ui/styles.css';
 @source '../../../../packages/ui/src';
+
+/* `dark:` suit le thème choisi : forcé (data-theme="dark") ou, sans choix, le réglage de l'appareil. Aucun script. */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
