@@ -20,7 +20,7 @@ function applyTheme(value: ThemePref) {
   document.cookie = `${THEME_COOKIE}=${value}; path=/; max-age=31536000; samesite=lax${secure}`;
   // La barre d'état suit le thème forcé (sans choix : les deux balises media du serveur décident)
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]:not([media])');
-  if (meta) meta.content = value === 'dark' ? '#0b1020' : '#ea580c';
+  if (meta) meta.content = value === 'dark' ? '#151410' : '#cf4a0a';
 }
 
 export function ThemePicker() {

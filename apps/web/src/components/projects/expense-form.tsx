@@ -112,8 +112,8 @@ export function ExpenseForm({
             aria-pressed={d.kind === k}
             onClick={() => patch({ kind: k, rateId: k === 'labor' ? d.rateId : '' })}
             className={cn(
-              'h-10 rounded-full border px-4 text-sm font-medium transition-colors',
-              d.kind === k ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-surface text-muted hover:text-ink',
+              'h-10 rounded-lg border px-4 text-sm font-medium transition-colors',
+              d.kind === k ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
             )}
           >
             {COMPONENT_KIND_LABELS[k]}

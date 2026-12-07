@@ -24,23 +24,26 @@ export function MobileNav({ tenantId, tenants, plan, email }: { tenantId: string
   // Un changement d'écran referme la feuille
   React.useEffect(() => setOpen(false), [pathname]);
 
-  const tab = 'flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium';
+  const tab = 'relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold';
+  const bar = (on: boolean) => (on ? <span aria-hidden className="absolute inset-x-5 top-0 h-[3px] rounded-b-sm bg-brand-600" /> : null);
   return (
     <>
       <nav
         aria-label="Navigation principale"
-        className="no-print fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {primary.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
-            <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={cn(tab, active ? 'text-brand-600 dark:text-brand-300' : 'text-muted')}>
+            <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={cn(tab, active ? 'text-ink' : 'text-muted')}>
+              {bar(active)}
               <Icon className="size-[22px]" aria-hidden />
               {label}
             </Link>
           );
         })}
-        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} className={cn(tab, moreActive ? 'text-brand-600 dark:text-brand-300' : 'text-muted')}>
+        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} className={cn(tab, moreActive ? 'text-ink' : 'text-muted')}>
+          {bar(moreActive)}
           <Ellipsis className="size-[22px]" aria-hidden />
           Plus
         </button>

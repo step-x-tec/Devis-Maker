@@ -97,8 +97,8 @@ export function TemplatesView({
             aria-selected={filter === value}
             onClick={() => setFilter(value)}
             className={cn(
-              'inline-flex h-9 items-center rounded-full border px-4 text-sm font-medium transition-colors',
-              filter === value ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-surface text-muted hover:text-ink',
+              'inline-flex h-9 items-center rounded-lg border px-4 text-sm font-medium transition-colors',
+              filter === value ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
             )}
           >
             {label}

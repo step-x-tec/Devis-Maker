@@ -140,8 +140,8 @@ export function QuotesView({
                 aria-selected={filter === f.value}
                 onClick={() => setFilter(f.value)}
                 className={cn(
-                  'h-10 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors',
-                  filter === f.value ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-surface text-muted hover:text-ink',
+                  'h-10 shrink-0 rounded-lg border px-4 text-sm font-medium transition-colors',
+                  filter === f.value ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
                 )}
               >
                 {f.label}
@@ -167,13 +167,13 @@ export function QuotesView({
               <Link href={`/devis/${q.id}`} prefetch className="block min-w-0">
                 <Card className="space-y-1.5 p-4 transition-shadow hover:shadow-md">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="line-clamp-2 min-w-0 break-words font-medium">{q.title}</p>
+                    <p className="line-clamp-2 min-w-0 break-words font-semibold">{q.title}</p>
                     <Badge tone={STATUS_TONE[q.status]} className="shrink-0">
                       {QUOTE_STATUS_LABEL[q.status]}
                     </Badge>
                   </div>
                   <p className="truncate text-xs text-muted">
-                    {q.number} · {q.client_id ? (clientName.get(q.client_id) ?? 'Client') : 'Sans client'} · {formatDate(q.issued_on)}
+                    <span className="font-mono">{q.number}</span> · {q.client_id ? (clientName.get(q.client_id) ?? 'Client') : 'Sans client'} · {formatDate(q.issued_on)}
                   </p>
                   <p className="text-lg font-semibold tabular-nums">{formatMoney(Number(q.total), q.currency)}</p>
                 </Card>

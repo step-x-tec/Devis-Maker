@@ -3,8 +3,8 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, LogOut } from 'lucide-react';
-import { Badge, cn } from '@devispro/ui';
+import { LogOut } from 'lucide-react';
+import { Badge, LogoMark, cn } from '@devispro/ui';
 import { setActiveTenant } from '@/lib/actions';
 import { MobileNav } from './mobile-nav';
 import { NAV, PLAN_LABEL, isActive } from './nav-items';
@@ -36,10 +36,8 @@ export function AppShell({
       {/* Barre latérale (ordinateur) */}
       <aside className="no-print sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface p-4 lg:flex">
         <div className="mb-6 flex items-center gap-2.5 px-2">
-          <span className="grid size-9 place-items-center rounded-xl bg-brand-600 text-white">
-            <Building2 className="size-5" aria-hidden />
-          </span>
-          <span className="font-semibold tracking-tight">DevisPro</span>
+          <LogoMark className="size-8" />
+          <span className="text-[17px] font-bold tracking-tight">DevisPro</span>
         </div>
 
         {tenants.length > 1 ? (
@@ -72,8 +70,8 @@ export function AppShell({
               href={href}
               aria-current={active(href) ? 'page' : undefined}
               className={cn(
-                'flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors',
-                active(href) ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300' : 'text-muted hover:bg-black/5 hover:text-ink dark:hover:bg-white/5',
+                'flex h-11 items-center gap-3 rounded-lg border-l-[3px] px-3 text-sm font-medium transition-colors',
+                active(href) ? 'border-brand-600 bg-ink/[0.05] font-semibold text-ink' : 'border-transparent text-muted hover:bg-ink/[0.04] hover:text-ink',
               )}
             >
               <Icon className="size-[18px]" aria-hidden />
@@ -100,7 +98,7 @@ export function AppShell({
       {/* Contenu */}
       <div className="min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-8">
         <header className="no-print sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
-          <span className="truncate font-semibold">{tenantName}</span>
+          <span className="flex min-w-0 items-center gap-2.5"><LogoMark className="size-7" /><span className="truncate font-bold tracking-tight">{tenantName}</span></span>
           <Badge tone="brand">{PLAN_LABEL[plan] ?? plan}</Badge>
         </header>
         <main id="contenu" className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 lg:py-8">

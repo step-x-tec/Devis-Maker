@@ -130,8 +130,8 @@ export function CatalogueView({
             aria-selected={tab === value}
             onClick={() => setTab(value)}
             className={cn(
-              'inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors',
-              tab === value ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-surface text-muted hover:text-ink',
+              'inline-flex h-9 items-center gap-1.5 rounded-lg border px-4 text-sm font-medium transition-colors',
+              tab === value ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
             )}
           >
             <Icon className="size-4" aria-hidden /> {label}

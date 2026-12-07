@@ -10,5 +10,5 @@ export function parseTheme(value: string | null | undefined): ThemePref {
 
 /** Couleur de la barre d'état du navigateur pour un thème forcé ; `null` = laisser le système décider (media queries). */
 export function themeColorFor(pref: ThemePref): string | null {
-  return pref === 'dark' ? '#0b1020' : pref === 'light' ? '#ea580c' : null;
+  return pref === 'dark' ? '#151410' : pref === 'light' ? '#cf4a0a' : null;
 }

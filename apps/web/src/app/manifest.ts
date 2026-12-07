@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Devis BTP professionnels',
     start_url: '/dashboard',
     display: 'standalone',
-    background_color: '#f6f7f9',
-    theme_color: '#ea580c',
+    background_color: '#efece5',
+    theme_color: '#cf4a0a',
     lang: 'fr',
   };
 }

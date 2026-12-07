@@ -9,7 +9,7 @@ describe('thème', () => {
   });
   it('couleur de barre d’état : forcée seulement si le thème est forcé', () => {
     expect(themeColorFor('auto')).toBeNull();
-    expect(themeColorFor('dark')).toBe('#0b1020');
-    expect(themeColorFor('light')).toBe('#ea580c');
+    expect(themeColorFor('dark')).toBe('#151410');
+    expect(themeColorFor('light')).toBe('#cf4a0a');
   });
 });

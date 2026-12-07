@@ -180,8 +180,8 @@ export function ProjectDetail({
             tabIndex={tab === value ? 0 : -1}
             onClick={() => setTab(value)}
             className={cn(
-              'inline-flex h-10 items-center rounded-full border px-4 text-sm font-medium transition-colors',
-              tab === value ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-surface text-muted hover:text-ink',
+              'inline-flex h-10 items-center rounded-lg border px-4 text-sm font-medium transition-colors',
+              tab === value ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
             )}
           >
             {label}
