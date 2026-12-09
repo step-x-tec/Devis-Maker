@@ -72,7 +72,7 @@ select test.ok(
   (select array_agg(c.relname::text order by c.relname::text) from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname <> 'zz_future_tbl')
   = array['ai_usage_events','audit_log','catalog_items','clients','company_profiles','invoices','item_progress','labor_rates','license_keys','memberships','payments','plans','platform_admins',
-          'profiles','project_expenses','projects','quote_items','quote_template_items','quote_templates','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
+          'profiles','progress_steps','project_expenses','project_phases','projects','quote_items','quote_template_items','quote_templates','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
   'liste exacte des tables de public');
 
 select test.ok(
@@ -81,7 +81,7 @@ select test.ok(
        from information_schema.table_privileges
       where grantee = 'authenticated' and table_schema = 'public' and table_name <> 'zz_future_tbl' group by table_name) t)
   = 'audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | company_profiles:SELECT | invoices:DELETE,SELECT | item_progress:SELECT | labor_rates:DELETE,SELECT | memberships:SELECT | payments:DELETE,SELECT | plans:SELECT | profiles:SELECT'
-    || ' | project_expenses:DELETE,SELECT | projects:DELETE,SELECT'
+    || ' | progress_steps:DELETE,SELECT | project_expenses:DELETE,SELECT | project_phases:DELETE,SELECT | projects:DELETE,SELECT'
     || ' | quote_items:DELETE,SELECT | quote_template_items:DELETE,SELECT | quote_templates:DELETE,SELECT | quote_translations:DELETE,SELECT | quotes:DELETE,SELECT | support_messages:SELECT'
     || ' | support_threads:SELECT | tenant_glossary:DELETE,SELECT | tenants:SELECT',
   'droits de table exacts pour authenticated (aucun droit sur license_keys en table, platform_admins, ai_usage_events)');
@@ -101,16 +101,20 @@ select test.ok(
     || ' | company_profiles.UPDATE=accent,address,email,footer_text,legal_name,logo,payment_info,phone,registration_no,show_amount_words,show_breakdown,show_signature,tagline,tax_id,template,website'
     || ' | invoices.INSERT=created_by,due_on,id,label,mode,notes,pct,position,quote_id,requested,tenant_id'
     || ' | invoices.UPDATE=due_on,label,mode,notes,pct,position,requested,status'
-    || ' | item_progress.UPDATE=pct'
+    || ' | item_progress.UPDATE=done_on,note,pct,phase_id,qty_purchased,qty_used'
     || ' | labor_rates.INSERT=id,rate,tenant_id,trade,unit'
     || ' | labor_rates.UPDATE=rate,trade,unit'
     || ' | payments.INSERT=amount,created_by,id,invoice_id,method,paid_on,provider,reference,tenant_id'
     || ' | payments.UPDATE=amount,method,paid_on,provider,reference'
     || ' | profiles.UPDATE=display_name,locale,phone'
+    || ' | progress_steps.INSERT=done,id,item_id,label,position,project_id,tenant_id'
+    || ' | progress_steps.UPDATE=done,label,position'
     || ' | project_expenses.INSERT=amount,created_by,id,incurred_on,kind,label,project_id,qty,supplier,tenant_id,unit'
     || ' | project_expenses.UPDATE=amount,incurred_on,kind,label,qty,supplier,unit'
+    || ' | project_phases.INSERT=id,name,position,project_id,tenant_id'
+    || ' | project_phases.UPDATE=name,position'
     || ' | projects.INSERT=created_by,due_on,id,name,notes,quote_id,started_on,status,tenant_id'
-    || ' | projects.UPDATE=due_on,name,notes,started_on,status'
+    || ' | projects.UPDATE=due_on,name,notes,quick_pcts,started_on,status'
     || ' | quote_items.INSERT=breakdown,id,kind,label,pct,position,qty,quote_id,tenant_id,unit,unit_price'
     || ' | quote_items.UPDATE=breakdown,kind,label,pct,position,qty,unit,unit_price'
     || ' | quote_template_items.INSERT=breakdown,id,kind,label,pct,position,qty,template_id,tenant_id,unit,unit_price'

@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../confirm-dialog';
 import { BalancePanel } from './balance-panel';
 import { ExpensesPanel } from './expenses-panel';
 import { ProgressPanel } from './progress-panel';
+import type { PhaseRow, StepRow } from '@/lib/progress-queries';
 import { SaveNotice } from './save-notice';
 import {
   useDeleteProject,
@@ -38,6 +39,8 @@ export function ProjectDetail({
   quote,
   items,
   initialProgress,
+  initialPhases,
+  initialSteps,
   initialExpenses,
   initialRates,
 }: {
@@ -45,6 +48,8 @@ export function ProjectDetail({
   quote: { id: string; number: string; title: string; discount_pct: number; currency: string };
   items: QuoteItemRow[];
   initialProgress: ProgressRow[];
+  initialPhases: PhaseRow[];
+  initialSteps: StepRow[];
   initialExpenses: ExpenseRow[];
   initialRates: LaborRateRow[];
 }) {
@@ -205,7 +210,7 @@ export function ProjectDetail({
 
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'progress' ? (
-          <ProgressPanel projectId={projectId} items={items} initialProgress={initialProgress} />
+          <ProgressPanel project={project} items={items} initialProgress={initialProgress} initialPhases={initialPhases} initialSteps={initialSteps} />
         ) : tab === 'expenses' ? (
           <ExpensesPanel projectId={projectId} initialExpenses={initialExpenses} initialRates={initialRates} />
         ) : (

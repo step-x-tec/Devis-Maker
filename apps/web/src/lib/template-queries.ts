@@ -2,10 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Json } from '@devispro/db';
+import { fetchAll } from './paginate';
 import { keys, throwIf, useOptimisticList, type TemplateItemRow, type TemplateRow } from './queries';
 import { supabaseBrowser } from './supabase/client';
 
-/** Modèles de devis de l'entreprise (les modèles par métier livrés avec l'application sont dans `@devispro/core`). */
+/** Modèles de devis de l'entreprise : uniquement ceux que l'utilisateur crée (aucun modèle n'est livré avec l'application). */
 export function useTemplates(tenantId: string, initialData?: TemplateRow[]) {
   return useQuery({
     queryKey: keys.templates(tenantId),
@@ -105,5 +106,86 @@ export function useCreateQuoteFromLines(tenantId: string, userId: string, curren
       return id;
     },
     onSettled: () => qc.invalidateQueries({ queryKey: keys.quotes(tenantId) }),
+  });
+}
+
+/** Nombre de lignes par modèle (une seule lecture pour toute la liste). */
+export function useTemplateCounts(tenantId: string, templateIds: string) {
+  return useQuery({
+    queryKey: ['template-counts', tenantId, templateIds],
+    queryFn: async () => {
+      const rows = await fetchAll<{ template_id: string }>((from, to) =>
+        supabaseBrowser().from('quote_template_items').select('template_id').eq('tenant_id', tenantId).order('id').range(from, to),
+      );
+      const m = new Map<string, number>();
+      for (const r of rows) m.set(r.template_id, (m.get(r.template_id) ?? 0) + 1);
+      return m;
+    },
+  });
+}
+
+export interface TemplateEditLine {
+  id: string;
+  label: string;
+  unit: string;
+  qty: number;
+  unit_price: number;
+  /** Conservés tels quels (sous-détail de prix, main d'œuvre en %) : l'éditeur ne les modifie pas. */
+  kind: 'article' | 'labor';
+  pct: number | null;
+  /** true = la ligne existe déjà en base (mise à jour) ; false = nouvelle ligne (insertion). */
+  persisted: boolean;
+}
+
+/** Crée un modèle vide (le nom doit être unique dans l'entreprise). */
+export function useCreateEmptyTemplate(tenantId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { name: string; trade: string | null }) => {
+      const id = crypto.randomUUID();
+      const { error } = await supabaseBrowser().from('quote_templates').insert({ id, tenant_id: tenantId, name: v.name, trade: v.trade });
+      throwIf(error);
+      return id;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.templates(tenantId) }),
+  });
+}
+
+/**
+ * Enregistre les modifications d'un modèle : en-tête, lignes retirées, lignes modifiées, lignes ajoutées.
+ * Plusieurs écritures successives (pas une transaction) : en cas d'échec, le message l'indique et l'écran reste ouvert.
+ */
+export function useSaveTemplateEdit(tenantId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: {
+      templateId: string;
+      head: { name: string; trade: string | null; notes: string | null };
+      lines: TemplateEditLine[];
+      removedIds: string[];
+    }) => {
+      const db = supabaseBrowser();
+      const head = await db.from('quote_templates').update(v.head).eq('id', v.templateId).select('id');
+      throwIf(head.error);
+      if (!head.data?.length) throw new Error('Modèle introuvable ou droits insuffisants.');
+      if (v.removedIds.length > 0) {
+        const del = await db.from('quote_template_items').delete().in('id', v.removedIds).select('id');
+        throwIf(del.error);
+      }
+      for (const [i, l] of v.lines.entries()) {
+        const fields = { position: i + 1, label: l.label, unit: l.unit, qty: l.qty, ...(l.pct == null ? { unit_price: l.unit_price } : {}) };
+        if (l.persisted) {
+          const up = await db.from('quote_template_items').update(fields).eq('id', l.id).select('id');
+          throwIf(up.error);
+        } else {
+          const ins = await db.from('quote_template_items').insert({ id: l.id, tenant_id: tenantId, template_id: v.templateId, ...fields, unit_price: l.unit_price, kind: l.kind, pct: l.pct });
+          throwIf(ins.error);
+        }
+      }
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: keys.templates(tenantId) });
+      qc.invalidateQueries({ queryKey: ['template-counts', tenantId] });
+    },
   });
 }

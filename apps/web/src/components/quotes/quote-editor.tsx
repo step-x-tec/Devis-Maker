@@ -34,6 +34,7 @@ import { HeaderCard } from './editor/header-card';
 import { LinesCard } from './editor/lines-card';
 import { LaborCard } from './editor/labor-card';
 import { SaveTemplateDialog } from './editor/save-template-dialog';
+import { RemoveLineDialog, isBlankLine } from './editor/remove-line-dialog';
 import { SaveIndicator } from './editor/save-indicator';
 import { MobileTotalBar, TotalsCard } from './editor/totals-card';
 import { num, toDraft, toLineInput, type Draft, type Head } from './editor/types';
@@ -222,6 +223,13 @@ export function QuoteEditor({
     flushAll();
   }
 
+  const [removing, setRemoving] = React.useState<Draft | null>(null);
+  function askRemove(id: string) {
+    const d = itemsRef.current.find((x) => x.id === id);
+    if (d && !isBlankLine(d)) setRemoving(d);
+    else removeItem(id);
+  }
+
   function removeItem(id: string) {
     cancel(`item:${id}`);
     setList(itemsRef.current.filter((d) => d.id !== id));
@@ -379,7 +387,7 @@ export function QuoteEditor({
         onEdit={editItem}
         onBlur={flushAll}
         onAdd={addItem}
-        onRemove={removeItem}
+        onRemove={askRemove}
         onMove={moveItem}
         onDuplicate={duplicateItem}
         onSaveToLibrary={saveToLibrary}
@@ -399,7 +407,7 @@ export function QuoteEditor({
         onBlur={flushAll}
         onAdd={addLabor}
         onMode={setLaborMode}
-        onRemove={removeItem}
+        onRemove={askRemove}
         onMove={moveItem}
         onDuplicate={duplicateItem}
       />
@@ -429,6 +437,8 @@ export function QuoteEditor({
           onClose={() => setDetailId(null)}
         />
       ) : null}
+
+      <RemoveLineDialog line={removing} currency={currency} hasProject={projectId !== null} onClose={() => setRemoving(null)} onConfirm={removeItem} />
 
       <SaveTemplateDialog open={savingTemplate} defaultName={head.title.trim()} pending={saveTemplate.isPending} onClose={() => setSavingTemplate(false)} onSubmit={saveAsTemplate} />
 

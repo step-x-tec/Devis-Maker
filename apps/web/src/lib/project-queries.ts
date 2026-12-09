@@ -18,6 +18,8 @@ export const projectKeys = {
   one: (id: string) => ['project', id] as const,
   progress: (projectId: string) => ['progress', projectId] as const,
   expenses: (projectId: string) => ['expenses', projectId] as const,
+  phases: (projectId: string) => ['phases', projectId] as const,
+  steps: (projectId: string) => ['steps', projectId] as const,
 };
 
 /** Un UPDATE/DELETE bloqué par la sécurité (droits, autre entreprise) ne renvoie AUCUNE erreur : on vérifie qu'une ligne a bien changé. */
@@ -62,7 +64,7 @@ export function useUpdateProject(tenantId: string, projectId: string) {
   const qc = useQueryClient();
   const toast = useToast();
   return useMutation({
-    mutationFn: async (patch: Partial<ProjectInput> & { status?: ProjectRow['status'] }) => {
+    mutationFn: async (patch: Partial<ProjectInput> & { status?: ProjectRow['status']; quick_pcts?: number[] | null }) => {
       const { data, error } = await supabaseBrowser().from('projects').update(patch).eq('id', projectId).select('id');
       throwIf(error);
       assertAffected(data);

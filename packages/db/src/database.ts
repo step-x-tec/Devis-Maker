@@ -481,6 +481,8 @@ export interface Database {
           started_on: string;
           due_on: string | null;
           notes: string | null;
+          /** Boutons de raccourci d'avancement choisis (null = 0/25/50/75/100). */
+          quick_pcts: number[] | null;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -496,14 +498,40 @@ export interface Database {
           notes?: string | null;
           created_by: string;
         };
-        Update: { name?: string; status?: 'active' | 'paused' | 'done'; started_on?: string; due_on?: string | null; notes?: string | null };
+        Update: { name?: string; status?: 'active' | 'paused' | 'done'; started_on?: string; due_on?: string | null; notes?: string | null; quick_pcts?: number[] | null };
         Relationships: [];
       };
       /** Créée par le serveur (trigger à la création du chantier) ; le client ne peut que modifier `pct`. */
       item_progress: {
-        Row: { item_id: string; tenant_id: string; quote_id: string; project_id: string; pct: number; updated_at: string };
+        Row: {
+          item_id: string;
+          tenant_id: string;
+          quote_id: string;
+          project_id: string;
+          pct: number;
+          note: string | null;
+          done_on: string | null;
+          qty_purchased: number;
+          qty_used: number;
+          phase_id: string | null;
+          updated_at: string;
+        };
         Insert: never;
-        Update: { pct?: number };
+        Update: { pct?: number; note?: string | null; done_on?: string | null; qty_purchased?: number; qty_used?: number; phase_id?: string | null };
+        Relationships: [];
+      };
+      /** Phases nommées d'un chantier (Fondations, Élévation…). */
+      project_phases: {
+        Row: { id: string; tenant_id: string; project_id: string; name: string; position: number; created_at: string };
+        Insert: { id?: string; tenant_id: string; project_id: string; name: string; position?: number };
+        Update: { name?: string; position?: number };
+        Relationships: [];
+      };
+      /** Étapes d'une ligne : dès qu'il y en a, le % de la ligne est déduit des étapes cochées (par la base). */
+      progress_steps: {
+        Row: { id: string; tenant_id: string; project_id: string; item_id: string; label: string; position: number; done: boolean; created_at: string };
+        Insert: { id?: string; tenant_id: string; project_id: string; item_id: string; label: string; position?: number; done?: boolean };
+        Update: { label?: string; position?: number; done?: boolean };
         Relationships: [];
       };
       project_expenses: {

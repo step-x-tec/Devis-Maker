@@ -112,6 +112,26 @@ export const templateSaveSchema = z.object({
 });
 export type TemplateSaveInput = z.infer<typeof templateSaveSchema>;
 
+/** Édition d'un modèle : mêmes bornes que les contraintes SQL de `quote_templates` / `quote_template_items`. */
+export const templateEditSchema = templateSaveSchema.extend({
+  notes: z
+    .string()
+    .trim()
+    .max(4000, 'Conditions : 4000 caractères au plus')
+    .transform((v) => v || null)
+    .nullable()
+    .default(null),
+});
+export type TemplateEditInput = z.infer<typeof templateEditSchema>;
+
+export const templateLineSchema = z.object({
+  label: z.string().trim().min(1, 'Désignation requise').max(300, 'Désignation : 300 caractères au plus'),
+  unit: z.string().trim().max(20, 'Unité : 20 caractères au plus'),
+  qty: z.coerce.number({ error: 'Quantité invalide' }).finite().min(0, 'Quantité ≥ 0').max(999_999_999.999, 'Quantité trop grande'),
+  unit_price: z.coerce.number({ error: 'Prix invalide' }).finite().min(0, 'Prix ≥ 0').max(999_999_999_999.99, 'Prix trop élevé'),
+});
+export type TemplateLineInput = z.infer<typeof templateLineSchema>;
+
 /** Les clés sont normalisées côté serveur (tirets/casse ignorés) ; on vérifie seulement la forme. */
 export const licenseKeySchema = z
   .string()
