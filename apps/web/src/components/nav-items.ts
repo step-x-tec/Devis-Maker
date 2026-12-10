@@ -6,20 +6,24 @@ export interface NavItem {
   icon: LucideIcon;
   /** Téléphone : onglet de la barre du bas (les autres sont dans « Plus »). */
   primary: boolean;
+  /** Regroupement dans la barre latérale (ordinateur). */
+  group: 'work' | 'library' | 'account';
 }
+
+export const NAV_GROUP_LABEL = { work: 'Travail', library: 'Bibliothèque', account: 'Compte' } as const;
 
 /** Ordre de la barre latérale (ordinateur). Sur téléphone : 4 onglets fréquents + « Plus » (pouce, 5 cibles de 44 px et plus). */
 export const NAV: readonly NavItem[] = [
-  { href: '/dashboard', label: 'Accueil', icon: LayoutDashboard, primary: true },
-  { href: '/devis', label: 'Devis', icon: FileText, primary: true },
-  { href: '/chantiers', label: 'Chantiers', icon: HardHat, primary: true },
-  { href: '/factures', label: 'Factures', icon: Receipt, primary: true },
-  { href: '/modeles', label: 'Modèles', icon: LayoutTemplate, primary: false },
-  { href: '/clients', label: 'Clients', icon: Users, primary: false },
-  { href: '/catalogue', label: 'Articles', icon: BookOpen, primary: false },
-  { href: '/support', label: 'Support', icon: LifeBuoy, primary: false },
-  { href: '/licence', label: 'Plan', icon: KeyRound, primary: false },
-  { href: '/reglages', label: 'Réglages', icon: Settings, primary: false },
+  { href: '/dashboard', label: 'Accueil', icon: LayoutDashboard, primary: true, group: 'work' },
+  { href: '/devis', label: 'Devis', icon: FileText, primary: true, group: 'work' },
+  { href: '/chantiers', label: 'Chantiers', icon: HardHat, primary: true, group: 'work' },
+  { href: '/factures', label: 'Factures', icon: Receipt, primary: true, group: 'work' },
+  { href: '/modeles', label: 'Modèles', icon: LayoutTemplate, primary: false, group: 'library' },
+  { href: '/clients', label: 'Clients', icon: Users, primary: false, group: 'library' },
+  { href: '/catalogue', label: 'Articles', icon: BookOpen, primary: false, group: 'library' },
+  { href: '/support', label: 'Support', icon: LifeBuoy, primary: false, group: 'account' },
+  { href: '/licence', label: 'Plan', icon: KeyRound, primary: false, group: 'account' },
+  { href: '/reglages', label: 'Réglages', icon: Settings, primary: false, group: 'account' },
 ];
 
 export const PLAN_LABEL: Record<string, string> = { free: 'Gratuit', starter: 'Starter', pro: 'Pro', enterprise: 'Entreprise' };
