@@ -4,10 +4,13 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Receipt } from 'lucide-react';
 import { Badge, Card, EmptyState, PageHeader, cn } from '@devispro/ui';
-import { INVOICE_STATE_LABEL, formatDate, formatMoney, invoiceState, toIsoDate, type InvoiceState } from '@devispro/core';
+import { INVOICE_STATE_LABEL, formatDate, formatMoney, invoiceState, makeMatcher, toIsoDate, type InvoiceState } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { useAllInvoices, type InvoiceRow } from '@/lib/billing-queries';
 import { STATE_TONE } from './state-tone';
+import { ListMore } from '../list-more';
+import { SearchField } from '../search-field';
+import { useProgressiveList } from '@/lib/use-progressive-list';
 
 export interface QuoteInfo {
   number: string;
@@ -32,6 +35,8 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
   const { data: invoices = [] } = useAllInvoices(tenantId, initialInvoices);
   const [today] = React.useState(() => toIsoDate());
   const [filter, setFilter] = React.useState<Filter>('collect');
+  const [search, setSearch] = React.useState('');
+  const deferred = React.useDeferredValue(search);
 
   const rows = React.useMemo(
     () => invoices.filter((i) => i.status !== 'void').map((i) => ({ inv: i, state: invoiceState(i, today) })),
@@ -59,7 +64,11 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
     return [...m.entries()];
   }, [rows, quoteInfo, tenantCurrency]);
 
-  const shown = rows.filter((r) => matches(filter, r.state));
+  const shown = React.useMemo(() => {
+    const match = makeMatcher(deferred);
+    return rows.filter((r) => matches(filter, r.state) && match(r.inv.number, r.inv.label, quoteInfo[r.inv.quote_id]?.number, quoteInfo[r.inv.quote_id]?.title, quoteInfo[r.inv.quote_id]?.client));
+  }, [rows, filter, deferred, quoteInfo]);
+  const list = useProgressiveList(shown, `${filter}|${deferred}`);
 
   return (
     <>
@@ -81,6 +90,12 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
           </Card>
         </div>
       ))}
+
+      {rows.length > 0 ? (
+        <div className="mb-3">
+          <SearchField value={search} onChange={setSearch} placeholder="Rechercher (numéro, client, devis)…" label="Rechercher une facture" />
+        </div>
+      ) : null}
 
       <div role="group" aria-label="Filtrer les factures" className="mb-4 flex gap-1 overflow-x-auto">
         {FILTERS.map(([f, label]) => (
@@ -111,10 +126,11 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
           }
         />
       ) : shown.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted">Rien dans cette catégorie.</p>
+        <p className="py-10 text-center text-sm text-muted">{deferred.trim() ? `Aucune facture ne correspond à « ${deferred.trim()} ».` : 'Rien dans cette catégorie.'}</p>
       ) : (
+        <>
         <ul className="space-y-2">
-          {shown.map(({ inv, state }) => {
+          {list.shown.map(({ inv, state }) => {
             const q = quoteInfo[inv.quote_id];
             const cur = q?.currency ?? tenantCurrency;
             return (
@@ -144,6 +160,8 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
             );
           })}
         </ul>
+        <ListMore hasMore={list.hasMore} remaining={list.remaining} sentinelRef={list.sentinelRef} onMore={list.more} />
+        </>
       )}
     </>
   );

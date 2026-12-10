@@ -49,7 +49,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
 });
 
 /* ───────────── Champs ───────────── */
-const FIELD_BASE =
+export const FIELD_BASE =
   'w-full rounded-lg border border-slate-300 bg-surface px-3 text-base text-ink placeholder:text-muted/70 transition-shadow focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/25 disabled:opacity-60 dark:border-line sm:text-sm';
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
@@ -61,16 +61,6 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
 export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
   function Textarea({ className, ...rest }, ref) {
     return <textarea ref={ref} className={cn(FIELD_BASE, 'py-2.5', className)} {...rest} />;
-  },
-);
-
-export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(
-  function Select({ className, children, ...rest }, ref) {
-    return (
-      <select ref={ref} className={cn(FIELD_BASE, 'h-11 pr-8', className)} {...rest}>
-        {children}
-      </select>
-    );
   },
 );
 

@@ -113,6 +113,8 @@ body {
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 dialog::backdrop { background: rgb(21 20 16 / 0.6); backdrop-filter: blur(2px); }
+/* Liste d'un sélecteur : sur grand écran, pas de voile (c'est un menu, pas une fenêtre) */
+@media (min-width: 640px) { dialog[data-popover]::backdrop { background: transparent; backdrop-filter: none; } }
 
 /* Navigation entre pages : transition douce natif (si le navigateur la supporte) */
 @view-transition { navigation: auto; }

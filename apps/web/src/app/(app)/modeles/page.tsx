@@ -11,7 +11,7 @@ export default async function TemplatesPage() {
   const [templates, clients, quotes] = await Promise.all([
     supabase.from('quote_templates').select('*').eq('tenant_id', ctx.tenant.id).order('name'),
     supabase.from('clients').select('*').eq('tenant_id', ctx.tenant.id).is('deleted_at', null).order('name'),
-    supabase.from('quotes').select('*').eq('tenant_id', ctx.tenant.id).order('created_at', { ascending: false }).limit(500),
+    supabase.from('quotes').select('*').eq('tenant_id', ctx.tenant.id).order('created_at', { ascending: false }).limit(1000),
   ]);
   return <TemplatesView initialTemplates={templates.data ?? []} initialClients={clients.data ?? []} initialQuotes={quotes.data ?? []} />;
 }

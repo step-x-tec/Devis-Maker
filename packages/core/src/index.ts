@@ -14,4 +14,6 @@ export * from './print';
 export * from './theme';
 export * from './outbox';
 export * from './confirm';
+export * from './search';
+export * from './projects-progress';
 export * from './progress';

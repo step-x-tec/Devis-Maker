@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Ellipsis, LogOut } from 'lucide-react';
-import { Badge, Dialog, cn } from '@devispro/ui';
+import { Badge, Dialog, Select, cn } from '@devispro/ui';
 import { setActiveTenant } from '@/lib/actions';
 import { NAV, PLAN_LABEL, isActive } from './nav-items';
 import { SignOutForm } from './sign-out-form';
@@ -74,9 +74,12 @@ export function MobileNav({ tenantId, tenants, plan, email }: { tenantId: string
           </ul>
 
           {tenants.length > 1 ? (
-            <label className="block space-y-1.5 text-sm font-medium">
-              Entreprise active
-              <select
+            <div className="space-y-1.5">
+              <label htmlFor="m-tenant" className="block text-sm font-medium">
+                Entreprise active
+              </label>
+              <Select
+                id="m-tenant"
                 value={tenantId}
                 disabled={pending}
                 onChange={(e) =>
@@ -86,15 +89,14 @@ export function MobileNav({ tenantId, tenants, plan, email }: { tenantId: string
                     setOpen(false);
                   })
                 }
-                className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-base font-normal sm:text-sm"
               >
                 {tenants.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>
                 ))}
-              </select>
-            </label>
+              </Select>
+            </div>
           ) : null}
 
           <div className="flex items-center justify-between gap-3 border-t border-line pt-4">

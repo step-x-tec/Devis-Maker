@@ -47,7 +47,6 @@ import { useLibrary } from './editor/use-library';
 const PriceDetail = dynamic(() => import('./editor/price-detail').then((m) => m.PriceDetail), { ssr: false });
 const TranslatePanel = dynamic(() => import('./translate-panel').then((m) => m.TranslatePanel), { ssr: false });
 
-const CATALOG_LIST_ID = 'catalog-options';
 
 /**
  * Éditeur de devis. Ce composant orchestre l'état et les écritures ; l'affichage est dans `./editor/*`,
@@ -267,6 +266,7 @@ export function QuoteEditor({
   const articles = items.filter((d) => d.kind === 'article');
   const laborItems = items.filter((d) => d.kind === 'labor');
   const { catalog, inLibrary, onLabelChange, saveToLibrary, saveAllToLibrary, notInLibraryCount } = useLibrary({ tenantId, articles, translation, editItem });
+  const catalogSuggestions = React.useMemo(() => (editable ? catalog.map((c) => ({ value: c.label, hint: `${formatMoney(Number(c.unit_price), currency)} / ${c.unit}` })) : null), [editable, catalog, currency]);
 
   /* ── Duplication du devis ── */
   async function duplicateThisQuote() {
@@ -380,7 +380,7 @@ export function QuoteEditor({
         currency={currency}
         canWrite={canWrite}
         editable={editable}
-        catalogListId={CATALOG_LIST_ID}
+        catalogSuggestions={catalogSuggestions}
         inLibrary={inLibrary}
         notInLibraryCount={notInLibraryCount}
         onLabelChange={onLabelChange}
@@ -415,16 +415,6 @@ export function QuoteEditor({
       <TotalsCard totals={totals} sections={laborItems.length > 0 ? sections : null} currency={currency} discountPct={num(head.discount_pct)} tvaRate={num(head.tva_rate)} />
 
       <MobileTotalBar total={totals.total} currency={currency} />
-
-      {editable ? (
-        <datalist id={CATALOG_LIST_ID}>
-          {catalog.slice(0, 1500).map((c) => (
-            <option key={c.id} value={c.label}>
-              {formatMoney(Number(c.unit_price), currency)} / {c.unit}
-            </option>
-          ))}
-        </datalist>
-      ) : null}
 
       {detailId && items.some((d) => d.id === detailId) ? (
         <PriceDetail

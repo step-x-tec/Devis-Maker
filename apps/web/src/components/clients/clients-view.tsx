@@ -1,11 +1,14 @@
 'use client';
 
 import * as React from 'react';
-import { Mail, Pencil, Phone, Plus, Search, Trash2, Users } from 'lucide-react';
+import { Mail, Pencil, Phone, Plus, Trash2, Users } from 'lucide-react';
 import { Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Textarea, useToast } from '@devispro/ui';
-import { clientSchema, friendlyError } from '@devispro/core';
+import { clientSchema, friendlyError, makeMatcher } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { ConfirmDialog } from '../confirm-dialog';
+import { ListMore } from '../list-more';
+import { SearchField } from '../search-field';
+import { useProgressiveList } from '@/lib/use-progressive-list';
 import {
   useArchiveClient,
   useClients,
@@ -28,10 +31,10 @@ export function ClientsView({ initialData }: { initialData: ClientRow[] }) {
   const [deleting, setDeleting] = React.useState<ClientRow | null>(null);
 
   const filtered = React.useMemo(() => {
-    const q = deferred.trim().toLowerCase();
-    if (!q) return clients;
-    return clients.filter((c) => [c.name, c.email, c.phone].some((v) => v?.toLowerCase().includes(q)));
+    const match = makeMatcher(deferred);
+    return clients.filter((c) => match(c.name, c.email, c.phone));
   }, [clients, deferred]);
+  const list = useProgressiveList(filtered, deferred, 36);
 
   return (
     <>
@@ -48,16 +51,8 @@ export function ClientsView({ initialData }: { initialData: ClientRow[] }) {
       />
 
       {clients.length > 0 ? (
-        <div className="relative mb-4">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <Input
-            type="search"
-            placeholder="Rechercher un client…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-            aria-label="Rechercher un client"
-          />
+        <div className="mb-4">
+          <SearchField value={search} onChange={setSearch} placeholder="Rechercher un client (nom, e-mail, téléphone)…" label="Rechercher un client" />
         </div>
       ) : null}
 
@@ -71,8 +66,10 @@ export function ClientsView({ initialData }: { initialData: ClientRow[] }) {
       ) : filtered.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted">Aucun résultat pour « {deferred} ».</p>
       ) : (
+        <>
+        {deferred.trim() ? <p className="mb-2 text-xs text-muted">{filtered.length.toLocaleString('fr-FR')} résultat{filtered.length > 1 ? 's' : ''}</p> : null}
         <ul className="grid gap-3 sm:grid-cols-2">
-          {filtered.map((c) => (
+          {list.shown.map((c) => (
             <li key={c.id}>
               <Card className="flex h-full items-start justify-between gap-3 p-4">
                 <div className="min-w-0 space-y-1">
@@ -102,6 +99,8 @@ export function ClientsView({ initialData }: { initialData: ClientRow[] }) {
             </li>
           ))}
         </ul>
+        <ListMore hasMore={list.hasMore} remaining={list.remaining} sentinelRef={list.sentinelRef} onMore={list.more} />
+        </>
       )}
 
       <ClientDialog

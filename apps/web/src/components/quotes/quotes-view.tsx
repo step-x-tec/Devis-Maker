@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Copy, FileText, Plus, Search } from 'lucide-react';
+import { Copy, FileText, Plus } from 'lucide-react';
 import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, cn, useToast } from '@devispro/ui';
 import {
   QUOTE_STATUS_LABEL,
@@ -11,10 +11,14 @@ import {
   formatDate,
   formatMoney,
   friendlyError,
+  makeMatcher,
   quoteCreateSchema,
   type QuoteStatus,
 } from '@devispro/core';
 import { useTenant } from '../tenant-context';
+import { ListMore } from '../list-more';
+import { SearchField } from '../search-field';
+import { useProgressiveList } from '@/lib/use-progressive-list';
 import { useClients, useCreateQuote, useDuplicateQuote, useQuotes, type ClientRow, type QuoteRow } from '@/lib/queries';
 
 export const STATUS_TONE: Record<QuoteStatus, 'neutral' | 'info' | 'success' | 'danger' | 'warning'> = {
@@ -60,13 +64,10 @@ export function QuotesView({
   const clientName = React.useMemo(() => new Map(clients.map((c) => [c.id, c.name])), [clients]);
 
   const visible = React.useMemo(() => {
-    const q = deferred.trim().toLowerCase();
-    return quotes.filter(
-      (x) =>
-        (filter === 'all' || x.status === filter) &&
-        (!q || x.title.toLowerCase().includes(q) || x.number.toLowerCase().includes(q) || (clientName.get(x.client_id ?? '') ?? '').toLowerCase().includes(q)),
-    );
+    const match = makeMatcher(deferred);
+    return quotes.filter((x) => (filter === 'all' || x.status === filter) && match(x.title, x.number, clientName.get(x.client_id ?? '')));
   }, [quotes, filter, deferred, clientName]);
+  const list = useProgressiveList(visible, `${filter}|${deferred}`);
 
   function duplicateQuote(q: QuoteRow) {
     setDuplicatingId(q.id);
@@ -121,17 +122,7 @@ export function QuotesView({
 
       {quotes.length > 0 ? (
         <div className="mb-4 space-y-3">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <Input
-              type="search"
-              placeholder="Rechercher par titre, numéro ou client…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-              aria-label="Rechercher un devis"
-            />
-          </div>
+          <SearchField value={search} onChange={setSearch} placeholder="Rechercher par titre, numéro ou client…" label="Rechercher un devis" />
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="tablist" aria-label="Filtrer par statut">
             {FILTERS.map((f) => (
               <button
@@ -161,8 +152,10 @@ export function QuotesView({
       ) : visible.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted">Aucun devis ne correspond.</p>
       ) : (
+        <>
+        {deferred.trim() || filter !== 'all' ? <p className="mb-2 text-xs text-muted">{visible.length.toLocaleString('fr-FR')} résultat{visible.length > 1 ? 's' : ''}</p> : null}
         <ul className="space-y-2.5">
-          {visible.map((q) => (
+          {list.shown.map((q) => (
             <li key={q.id} className="relative">
               <Link href={`/devis/${q.id}`} prefetch className="block min-w-0">
                 <Card className="space-y-1.5 p-4 transition-shadow hover:shadow-md">
@@ -193,6 +186,8 @@ export function QuotesView({
             </li>
           ))}
         </ul>
+        <ListMore hasMore={list.hasMore} remaining={list.remaining} sentinelRef={list.sentinelRef} onMore={list.more} />
+        </>
       )}
 
       <Dialog open={creating} onClose={() => setCreating(false)} title="Nouveau devis">

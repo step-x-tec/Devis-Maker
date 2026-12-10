@@ -3,10 +3,10 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { Plus } from 'lucide-react';
 import { Button, PageHeader, Skeleton } from '@devispro/ui';
-import { invoiceState, summarizeBilling, summarizeProject, toIsoDate } from '@devispro/core';
+import { invoiceState, summarizeBilling, toIsoDate } from '@devispro/core';
 import { getTenantContext } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
-import { fetchAll } from '@/lib/paginate';
+import { loadProjectsProgress } from '@/lib/projects-progress';
 import { DashboardView, type DashboardData } from '@/components/dashboard/dashboard-view';
 
 export const metadata: Metadata = { title: 'Accueil' };
@@ -70,22 +70,9 @@ async function DashboardData() {
 
   // Avancement des chantiers affichés (4 au plus) : lecture seule, même calcul que la page Chantiers
   const shown = activeProjects.data ?? [];
-  const pctById = new Map<string, number>();
-  if (shown.length > 0) {
-    const quoteIds = shown.map((p) => p.quote_id);
-    const projectIds = shown.map((p) => p.id);
-    const [items, progress, quotes] = await Promise.all([
-      fetchAll((from, to) => supabase.from('quote_items').select('id, quote_id, qty, unit_price, kind, pct').in('quote_id', quoteIds).order('id').range(from, to)),
-      fetchAll((from, to) => supabase.from('item_progress').select('item_id, project_id, pct').in('project_id', projectIds).order('item_id').range(from, to)),
-      supabase.from('quotes').select('id, discount_pct').in('id', quoteIds),
-    ]);
-    const discount = new Map((quotes.data ?? []).map((q) => [q.id, Number(q.discount_pct)]));
-    for (const p of shown) {
-      const lines = items.filter((i) => i.quote_id === p.quote_id).map((i) => ({ id: i.id, qty: Number(i.qty), unit_price: Number(i.unit_price), kind: i.kind, pct: i.pct == null ? null : Number(i.pct) }));
-      const rows = progress.filter((r) => r.project_id === p.id).map((r) => ({ item_id: r.item_id, pct: Number(r.pct) }));
-      pctById.set(p.id, summarizeProject(lines, rows, [], discount.get(p.quote_id) ?? 0).progressPct);
-    }
-  }
+  const quoteIds = shown.map((p) => p.quote_id);
+  const discounts = quoteIds.length > 0 ? ((await supabase.from('quotes').select('id, discount_pct').in('id', quoteIds)).data ?? []) : [];
+  const pctById = await loadProjectsProgress(supabase, shown, discounts);
 
   const all = statuses.data ?? [];
   const issued = (invoices.data ?? []).map((i) => ({ status: i.status, total: Number(i.total), paid: Number(i.paid), due_on: i.due_on }));
@@ -103,7 +90,7 @@ async function DashboardData() {
     draftCount: all.filter((q) => q.status === 'draft').length,
     acceptedTotal: all.filter((q) => q.status === 'accepted').reduce((s, q) => s + Number(q.total), 0),
     projectsActive: activeProjects.count ?? shown.length,
-    projects: shown.map((p) => ({ id: p.id, name: p.name, pct: pctById.get(p.id) ?? 0, due_on: p.due_on, late: p.due_on !== null && p.due_on < today })),
+    projects: shown.map((p) => ({ id: p.id, name: p.name, pct: pctById[p.id] ?? 0, due_on: p.due_on, late: p.due_on !== null && p.due_on < today })),
     recent: (recent.data ?? []).map((q) => ({ ...q, total: Number(q.total) })),
     plan: {
       name: plan.data?.name ?? ctx.plan,

@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Row } from '@devispro/db';
 import { translationContentSchema, type ClientInput, type TranslationContent } from '@devispro/core';
-import { fetchAll } from './paginate';
+import { fetchAll, seed } from './paginate';
 import { supabaseBrowser } from './supabase/client';
 import { writeOrThrow } from './outbox';
 
@@ -43,17 +43,12 @@ export function throwIf(error: { message: string } | null): asserts error is nul
 export function useClients(tenantId: string, initialData?: ClientRow[]) {
   return useQuery({
     queryKey: keys.clients(tenantId),
-    queryFn: async () => {
-      const { data, error } = await supabaseBrowser()
-        .from('clients')
-        .select('*')
-        .eq('tenant_id', tenantId)
-        .is('deleted_at', null)
-        .order('name');
-      throwIf(error);
-      return data;
-    },
-    initialData,
+    // Par tranches : PostgREST tronque en silence à 1000 lignes (voir lib/paginate.ts)
+    queryFn: () =>
+      fetchAll<ClientRow>((from, to) =>
+        supabaseBrowser().from('clients').select('*').eq('tenant_id', tenantId).is('deleted_at', null).order('name').order('id').range(from, to),
+      ),
+    ...seed(initialData),
   });
 }
 
@@ -134,7 +129,7 @@ export function useQuotes(tenantId: string, initialData?: QuoteRow[]) {
       fetchAll<QuoteRow>((from, to) =>
         supabaseBrowser().from('quotes').select('*').eq('tenant_id', tenantId).order('created_at', { ascending: false }).order('id').range(from, to),
       ),
-    initialData,
+    ...seed(initialData),
   });
 }
 
@@ -205,12 +200,9 @@ const byLabel = (a: { label: string }, b: { label: string }) => a.label.localeCo
 export function useCatalog(tenantId: string, initialData?: CatalogRow[]) {
   return useQuery({
     queryKey: keys.catalog(tenantId),
-    queryFn: async () => {
-      const { data, error } = await supabaseBrowser().from('catalog_items').select('*').eq('tenant_id', tenantId).order('label');
-      throwIf(error);
-      return data;
-    },
-    initialData,
+    queryFn: () =>
+      fetchAll<CatalogRow>((from, to) => supabaseBrowser().from('catalog_items').select('*').eq('tenant_id', tenantId).order('label').order('id').range(from, to)),
+    ...seed(initialData),
   });
 }
 

@@ -1,11 +1,14 @@
 'use client';
 
 import * as React from 'react';
-import { BookOpen, HardHat, Languages, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { BookOpen, HardHat, Languages, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, cn, useToast } from '@devispro/ui';
-import { catalogItemSchema, formatMoney, friendlyError, glossaryTermSchema } from '@devispro/core';
+import { catalogItemSchema, formatMoney, friendlyError, glossaryTermSchema, makeMatcher } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { ConfirmDialog } from '../confirm-dialog';
+import { ListMore } from '../list-more';
+import { SearchField } from '../search-field';
+import { useProgressiveList } from '@/lib/use-progressive-list';
 import { LaborRatesPanel } from './labor-rates-panel';
 import {
   useCatalog,
@@ -50,10 +53,10 @@ export function CatalogueView({
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
   const filtered = React.useMemo(() => {
-    const q = deferred.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((i) => [i.label, i.category, i.label_en].some((v) => v?.toLowerCase().includes(q)));
+    const match = makeMatcher(deferred);
+    return items.filter((i) => match(i.label, i.category, i.label_en));
   }, [items, deferred]);
+  const list = useProgressiveList(filtered, deferred, 50);
 
   function submitItem(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -144,9 +147,8 @@ export function CatalogueView({
       {tab === 'items' ? (
         <>
           {items.length > 0 ? (
-            <div className="relative mb-4">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-              <Input type="search" placeholder="Rechercher un article…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" aria-label="Rechercher un article" />
+            <div className="mb-4">
+              <SearchField value={search} onChange={setSearch} placeholder="Rechercher un article (nom, catégorie)…" label="Rechercher un article" />
             </div>
           ) : null}
 
@@ -160,8 +162,10 @@ export function CatalogueView({
           ) : filtered.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted">Aucun article ne correspond.</p>
           ) : (
+            <>
+            {deferred.trim() ? <p className="mb-2 text-xs text-muted">{filtered.length.toLocaleString('fr-FR')} résultat{filtered.length > 1 ? 's' : ''}</p> : null}
             <ul className="space-y-2.5">
-              {filtered.map((i) => (
+              {list.shown.map((i) => (
                 <li key={i.id}>
                   <Card className="flex items-center justify-between gap-3 p-4">
                     <div className="min-w-0">
@@ -186,6 +190,8 @@ export function CatalogueView({
                 </li>
               ))}
             </ul>
+            <ListMore hasMore={list.hasMore} remaining={list.remaining} sentinelRef={list.sentinelRef} onMore={list.more} />
+            </>
           )}
         </>
       ) : tab === 'labor' ? (

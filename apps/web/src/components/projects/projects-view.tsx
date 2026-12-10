@@ -5,16 +5,19 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { HardHat, Plus } from 'lucide-react';
 import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Progress, Select } from '@devispro/ui';
-import { PROJECT_STATUS_LABEL, formatDate, friendlyError, toIsoDate } from '@devispro/core';
+import { PROJECT_STATUS_LABEL, formatDate, friendlyError, makeMatcher, toIsoDate } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { STATUS_TONE } from './project-detail';
-import { useProjects, useStartProject, type ProjectRow } from '@/lib/project-queries';
+import { useProjects, useProjectsProgress, useStartProject, type ProjectRow } from '@/lib/project-queries';
+import { useProgressiveList } from '@/lib/use-progressive-list';
+import { ListMore } from '../list-more';
+import { SearchField } from '../search-field';
 import { useQuotes, type QuoteRow } from '@/lib/queries';
 
 export function ProjectsView({
   initialProjects,
   initialQuotes,
-  progressByProject,
+  progressByProject: knownProgress,
   clientNames,
 }: {
   initialProjects: ProjectRow[];
@@ -62,8 +65,20 @@ export function ProjectsView({
   }
 
   const selected = quoteById.get(quoteId);
-  const active = projects.filter((p) => p.status !== 'done');
-  const done = projects.filter((p) => p.status === 'done');
+  const [search, setSearch] = React.useState('');
+  const deferred = React.useDeferredValue(search);
+  const matched = React.useMemo(() => {
+    const match = makeMatcher(deferred);
+    return projects.filter((p) => {
+      const q = quoteById.get(p.quote_id);
+      return match(p.name, q?.number, q?.client_id ? clientNames[q.client_id] : null);
+    });
+  }, [projects, deferred, quoteById, clientNames]);
+  const active = React.useMemo(() => matched.filter((p) => p.status !== 'done'), [matched]);
+  const done = React.useMemo(() => matched.filter((p) => p.status === 'done'), [matched]);
+  const activeList = useProgressiveList(active, deferred, 20);
+  const doneList = useProgressiveList(done, deferred, 20);
+  const progressByProject = useProjectsProgress(tenantId, [...activeList.shown, ...doneList.shown], quotes, knownProgress);
 
   const card = (p: ProjectRow) => {
     const q = quoteById.get(p.quote_id);
@@ -100,7 +115,7 @@ export function ProjectsView({
     <>
       <PageHeader
         title="Chantiers"
-        description={projects.length ? `${active.length} en cours · ${done.length} terminé${done.length > 1 ? 's' : ''}` : 'Suivez l’avancement et vos dépenses jusqu’à la fin'}
+        description={projects.length ? `${projects.filter((p) => p.status !== 'done').length} en cours · ${projects.filter((p) => p.status === 'done').length} terminé${projects.filter((p) => p.status === 'done').length > 1 ? 's' : ''}` : 'Suivez l’avancement et vos dépenses jusqu’à la fin'}
         actions={
           canWrite ? (
             <Button onClick={openDialog}>
@@ -118,15 +133,29 @@ export function ProjectsView({
           action={canWrite ? <Button onClick={openDialog}>Démarrer un chantier</Button> : undefined}
         />
       ) : (
-        <div className="space-y-6">
-          {active.length > 0 ? <ul className="space-y-3">{active.map(card)}</ul> : null}
-          {done.length > 0 ? (
-            <section aria-label="Chantiers terminés">
-              <h2 className="mb-2 text-sm font-semibold text-muted">Terminés</h2>
-              <ul className="space-y-3">{done.map(card)}</ul>
-            </section>
+        <>
+          {projects.length >= 8 ? (
+            <div className="mb-4">
+              <SearchField value={search} onChange={setSearch} placeholder="Rechercher un chantier (nom, devis, client)…" label="Rechercher un chantier" />
+            </div>
           ) : null}
-        </div>
+          {matched.length === 0 ? <p className="py-10 text-center text-sm text-muted">Aucun chantier ne correspond.</p> : null}
+          <div className="space-y-6">
+            {active.length > 0 ? (
+              <div>
+                <ul className="space-y-3">{activeList.shown.map(card)}</ul>
+                <ListMore hasMore={activeList.hasMore} remaining={activeList.remaining} sentinelRef={activeList.sentinelRef} onMore={activeList.more} />
+              </div>
+            ) : null}
+            {done.length > 0 ? (
+              <section aria-label="Chantiers terminés">
+                <h2 className="mb-2 text-sm font-semibold text-muted">Terminés</h2>
+                <ul className="space-y-3">{doneList.shown.map(card)}</ul>
+                <ListMore hasMore={doneList.hasMore} remaining={doneList.remaining} sentinelRef={doneList.sentinelRef} onMore={doneList.more} />
+              </section>
+            ) : null}
+          </div>
+        </>
       )}
 
       <Dialog open={starting} onClose={() => setStarting(false)} title="Démarrer un chantier">

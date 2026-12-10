@@ -1,5 +1,5 @@
 import { BookmarkCheck, BookmarkPlus, Calculator, ChevronDown, ChevronUp, Copy, Plus, Trash2 } from 'lucide-react';
-import { Button, Card, Input, cn } from '@devispro/ui';
+import { Button, Card, Input, SuggestInput, cn, type Suggestion } from '@devispro/ui';
 import { computeTotals, formatMoney } from '@devispro/core';
 import type { Draft } from './types';
 import { num } from './types';
@@ -14,7 +14,8 @@ export interface LinesCardProps {
   canWrite: boolean;
   editable: boolean;
   /** Articles de la bibliothèque (pour la saisie assistée) : `null` = pas de liste (lecture seule). */
-  catalogListId: string | null;
+  /** Suggestions de la bibliothèque pour la désignation (null = aucune). */
+  catalogSuggestions: readonly Suggestion[] | null;
   inLibrary: (d: Draft) => boolean;
   notInLibraryCount: number;
   onLabelChange: (d: Draft, value: string) => void;
@@ -51,14 +52,14 @@ export function LinesCard(p: LinesCardProps) {
             return (
               <li key={d.id} className={cn('grid grid-cols-3 gap-2 p-4 sm:items-center sm:py-2.5', ROW_GRID)}>
                 {p.editable ? (
-                  <Input
+                  <SuggestInput
                     id={`label-${d.id}`}
                     aria-label="Désignation"
-                    className={cn('col-span-3 sm:col-span-1', invalid && 'border-red-500')}
+                    wrapperClassName="col-span-3 sm:col-span-1"
+                    className={cn(invalid && 'border-red-500')}
                     value={d.label}
-                    list={p.catalogListId ?? undefined}
-                    autoComplete="off"
-                    onChange={(e) => p.onLabelChange(d, e.target.value)}
+                    suggestions={p.catalogSuggestions ?? []}
+                    onValueChange={(v) => p.onLabelChange(d, v)}
                     onBlur={p.onBlur}
                   />
                 ) : (

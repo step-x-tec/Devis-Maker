@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { LogOut, Plus } from 'lucide-react';
-import { Badge, LogoMark, cn } from '@devispro/ui';
+import { Badge, LogoMark, Select, cn } from '@devispro/ui';
 import { setActiveTenant } from '@/lib/actions';
 import { MobileNav } from './mobile-nav';
 import { NAV, NAV_GROUP_LABEL, PLAN_LABEL, isActive } from './nav-items';
@@ -44,7 +44,7 @@ export function AppShell({
         </div>
 
         {tenants.length > 1 ? (
-          <select
+          <Select
             aria-label="Entreprise active"
             value={tenantId}
             disabled={pending}
@@ -54,14 +54,14 @@ export function AppShell({
                 router.refresh();
               })
             }
-            className="mb-4 h-10 w-full rounded-lg border border-line bg-surface px-2 text-sm"
+            className="mb-3 h-10 text-sm"
           >
             {tenants.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
               </option>
             ))}
-          </select>
+          </Select>
         ) : (
           <p className="mb-3 truncate px-2 text-sm font-medium">{tenantName}</p>
         )}

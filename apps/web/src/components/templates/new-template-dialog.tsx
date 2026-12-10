@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Button, Dialog, Field, Input, Select, cn, useToast } from '@devispro/ui';
-import { QUOTE_STATUS_LABEL, friendlyError, templateSaveSchema, normalizeTyped } from '@devispro/core';
+import { QUOTE_STATUS_LABEL, friendlyError, templateSaveSchema } from '@devispro/core';
 import { useQuotes, type QuoteRow } from '@/lib/queries';
 import { useCreateEmptyTemplate, useSaveQuoteAsTemplate } from '@/lib/template-queries';
 import { useTenant } from '../tenant-context';
@@ -28,7 +28,6 @@ export function NewTemplateDialog({
   const fromQuote = useSaveQuoteAsTemplate(tenantId);
   const empty = useCreateEmptyTemplate(tenantId);
   const [mode, setMode] = React.useState<Mode>('quote');
-  const [filter, setFilter] = React.useState('');
   const [quoteId, setQuoteId] = React.useState('');
   const [name, setName] = React.useState('');
   const [nameTouched, setNameTouched] = React.useState(false);
@@ -39,7 +38,6 @@ export function NewTemplateDialog({
   React.useEffect(() => {
     if (!open) return;
     setMode(quotes.length > 0 ? 'quote' : 'empty');
-    setFilter('');
     setQuoteId('');
     setName('');
     setNameTouched(false);
@@ -48,11 +46,6 @@ export function NewTemplateDialog({
     // à l'ouverture seulement
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-
-  const shown = React.useMemo(() => {
-    const q = normalizeTyped(filter);
-    return quotes.filter((x) => !q || normalizeTyped(`${x.number} ${x.title}`).includes(q)).slice(0, 200);
-  }, [quotes, filter]);
 
   function pick(id: string) {
     setQuoteId(id);
@@ -119,15 +112,14 @@ export function NewTemplateDialog({
               <p className="border border-dashed border-line px-3 py-4 text-center text-sm text-muted">Aucun devis pour l’instant : créez un modèle vide.</p>
             ) : (
               <>
-                <Input aria-label="Rechercher un devis" placeholder="Rechercher un devis (numéro ou titre)" value={filter} onChange={(e) => setFilter(e.target.value)} />
-                <Select aria-label="Devis à enregistrer" size={5} value={quoteId} onChange={(e) => pick(e.target.value)} className="h-40">
-                  {shown.map((q) => (
+                <Select aria-label="Devis à enregistrer" searchable value={quoteId} onChange={(e) => pick(e.target.value)}>
+                  <option value="">Choisir un devis (numéro ou titre)…</option>
+                  {quotes.map((q) => (
                     <option key={q.id} value={q.id}>
                       {q.number} · {q.title} ({QUOTE_STATUS_LABEL[q.status]})
                     </option>
                   ))}
                 </Select>
-                {shown.length === 0 ? <p className="text-xs text-muted">Aucun devis ne correspond.</p> : null}
               </>
             )}
           </div>

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { HardHat, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Button, Card, Dialog, EmptyState, Field, Input, Select, useToast } from '@devispro/ui';
+import { Button, Card, Dialog, EmptyState, Field, Input, Select, SuggestInput, useToast } from '@devispro/ui';
 import { formatMoney, friendlyError, laborRateSchema } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { ConfirmDialog } from '../confirm-dialog';
@@ -15,6 +15,7 @@ import {
 } from '@/lib/queries';
 
 const COMMON_TRADES = ['Chef de chantier', 'Maçon', 'Manœuvre', 'Ferrailleur', 'Électricien', 'Plombier', 'Carreleur', 'Peintre', 'Menuisier', 'Soudeur'];
+const TRADE_SUGGESTIONS = COMMON_TRADES.map((value) => ({ value }));
 const UNIT_LABEL = { j: 'jour', h: 'heure' } as const;
 
 /** Taux de main d'œuvre de l'entreprise : copiés dans les sous-détails de prix (un taux modifié ne change pas les devis déjà établis). */
@@ -123,12 +124,7 @@ export function LaborRatesPanel({ initialRates }: { initialRates: LaborRateRow[]
       <Dialog open={editing !== null} onClose={close} title={editingRate ? 'Modifier le taux' : 'Nouveau taux de main d\'œuvre'}>
         <form key={editingRate?.id ?? `new-${preset}`} onSubmit={submit} noValidate className="space-y-3">
           <Field label="Métier" htmlFor="l-trade" error={errors.trade}>
-            <Input id="l-trade" name="trade" list="l-trades" defaultValue={editingRate?.trade ?? preset} maxLength={80} autoFocus required placeholder="Maçon, Électricien…" />
-            <datalist id="l-trades">
-              {COMMON_TRADES.map((t) => (
-                <option key={t} value={t} />
-              ))}
-            </datalist>
+            <SuggestInput id="l-trade" name="trade" defaultValue={editingRate?.trade ?? preset} maxLength={80} autoFocus required minChars={0} suggestions={TRADE_SUGGESTIONS} placeholder="Maçon, Électricien…" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Par" htmlFor="l-unit" error={errors.unit}>

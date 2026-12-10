@@ -19,3 +19,12 @@ export async function fetchAll<T>(
   }
   throw new Error('Trop de lignes à charger.');
 }
+
+/**
+ * Données de départ envoyées par le serveur pour une liste : une seule requête (donc au plus 1000 lignes).
+ * Si elle est pleine, la liste est peut-être incomplète : on la marque « périmée » pour que l'écran la relise en entier
+ * aussitôt (le contenu de départ s'affiche en attendant). Une liste plus courte est complète : aucune relecture.
+ */
+export function seed<T>(rows: T[] | undefined): { initialData: T[] | undefined; initialDataUpdatedAt: number | undefined } {
+  return { initialData: rows, initialDataUpdatedAt: rows && rows.length >= PAGE ? 0 : undefined };
+}

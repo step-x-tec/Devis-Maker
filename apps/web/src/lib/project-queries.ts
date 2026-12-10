@@ -6,6 +6,7 @@ import { friendlyError, type ExpenseInput, type ProjectInput } from '@devispro/c
 import { useToast } from '@devispro/ui';
 import { throwIf, useOptimisticList } from './queries';
 import { fetchAll } from './paginate';
+import { loadProjectsProgress } from './projects-progress';
 import { writeOrThrow } from './outbox';
 import { supabaseBrowser } from './supabase/client';
 
@@ -37,6 +38,22 @@ export function useProjects(tenantId: string, initialData?: ProjectRow[]) {
       ),
     initialData,
   });
+}
+
+/**
+ * Avancement des chantiers affichés à l'écran : valeurs déjà connues (calculées par le serveur) + calcul à la demande
+ * pour ceux qui apparaissent en défilant. Les chantiers absents de `known` sont relus par lots.
+ */
+export function useProjectsProgress(tenantId: string, shown: ProjectRow[], quotes: { id: string; discount_pct: number | string }[], known: Record<string, number>) {
+  const missing = shown.filter((p) => !(p.id in known));
+  const key = missing.map((p) => p.id).join(',');
+  const q = useQuery({
+    queryKey: ['projects-progress', tenantId, key],
+    enabled: missing.length > 0,
+    staleTime: 30_000,
+    queryFn: () => loadProjectsProgress(supabaseBrowser(), missing, quotes),
+  });
+  return { ...known, ...(q.data ?? {}) };
 }
 
 /** Démarre un chantier à partir d'un devis accepté. Le serveur crée aussi les lignes d'avancement (0 %). */

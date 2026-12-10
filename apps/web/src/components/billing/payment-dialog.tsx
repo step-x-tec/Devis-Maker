@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Button, Dialog, Field, Input, Select, useToast } from '@devispro/ui';
+import { Button, Dialog, Field, Input, Select, SuggestInput, useToast } from '@devispro/ui';
 import {
   MOBILE_MONEY_PROVIDERS,
   PAYMENT_METHODS,
@@ -20,6 +20,8 @@ const num = (s: string) => Number(s.replace(/\s/g, '').replace(',', '.'));
 const cents = (n: number) => Math.round(n * 100);
 
 /** Enregistre un encaissement (manuel) : date, moyen, montant — le reste à payer est proposé d'office. */
+const MM_SUGGESTIONS = MOBILE_MONEY_PROVIDERS.map((value) => ({ value }));
+
 export function PaymentDialog({
   invoice,
   currency,
@@ -116,14 +118,7 @@ export function PaymentDialog({
           {method === 'mobile_money' || method === 'bank_transfer' ? (
             <Field label={method === 'mobile_money' ? 'Opérateur' : 'Banque (facultatif)'} htmlFor="pay-provider" error={errors.provider}>
               {method === 'mobile_money' ? (
-                <>
-                  <Input id="pay-provider" list="mm-providers" value={provider} maxLength={40} onChange={(e) => setProvider(e.target.value)} placeholder="Orange Money, Wave…" />
-                  <datalist id="mm-providers">
-                    {MOBILE_MONEY_PROVIDERS.map((p) => (
-                      <option key={p} value={p} />
-                    ))}
-                  </datalist>
-                </>
+                <SuggestInput id="pay-provider" value={provider} maxLength={40} minChars={0} suggestions={MM_SUGGESTIONS} onValueChange={setProvider} placeholder="Orange Money, Wave…" />
               ) : (
                 <Input id="pay-provider" value={provider} maxLength={40} onChange={(e) => setProvider(e.target.value)} />
               )}
