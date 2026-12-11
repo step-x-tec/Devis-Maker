@@ -58,3 +58,18 @@ export function moveWithinKind<T extends { id: string; kind?: string; position: 
   if (!other) return null;
   return lines.map((l) => (l.id === me.id ? { ...l, position: other.position } : l.id === other.id ? { ...l, position: me.position } : l));
 }
+
+/**
+ * Déplace une ligne parmi celles du MÊME type ET du MÊME lot (ce que l'écran affiche comme voisines) en échangeant leurs positions ;
+ * `null` si le déplacement est impossible. Sans lot (`section_id` absent ou null), se comporte comme `moveWithinKind` sur les lignes sans lot.
+ */
+export function moveWithinGroup<T extends { id: string; kind?: string; position: number; section_id?: string | null }>(lines: readonly T[], id: string, dir: -1 | 1): T[] | null {
+  const me = lines.find((l) => l.id === id);
+  if (!me) return null;
+  const group = lines
+    .filter((l) => (l.kind === 'labor') === (me.kind === 'labor') && (l.section_id ?? null) === (me.section_id ?? null))
+    .sort((a, b) => a.position - b.position);
+  const other = group[group.findIndex((l) => l.id === id) + dir];
+  if (!other) return null;
+  return lines.map((l) => (l.id === me.id ? { ...l, position: other.position } : l.id === other.id ? { ...l, position: me.position } : l));
+}

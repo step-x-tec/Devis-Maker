@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { MAX_SECTIONS_PER_QUOTE, MAX_SECTION_TITLE } from '@devispro/core';
 import type { Json } from '@devispro/db';
 import { fetchAll } from './paginate';
 import { keys, throwIf, useOptimisticList, type TemplateItemRow, type TemplateRow } from './queries';
@@ -62,6 +63,8 @@ export interface NewQuoteLine {
   /** Absent = article. Une main d'œuvre en % garde son pourcentage (migration 0009). */
   kind?: 'article' | 'labor';
   pct?: number | null;
+  /** Titre du lot d'origine (modèles enregistrés depuis un devis à lots, migration 0013). */
+  section?: string | null;
 }
 
 /** Crée un devis brouillon et ses lignes ; si les lignes échouent, le brouillon vide est supprimé. */
@@ -71,6 +74,9 @@ export function useCreateQuoteFromLines(tenantId: string, userId: string, curren
     mutationFn: async (input: { title: string; client_id: string | null; notes: string | null; lines: NewQuoteLine[] }) => {
       const db = supabaseBrowser();
       const id = crypto.randomUUID();
+      // Lots : un par titre distinct, dans l'ordre d'apparition
+      const titles = [...new Set(input.lines.map((l) => l.section?.trim()).filter((t): t is string => !!t))].slice(0, MAX_SECTIONS_PER_QUOTE);
+      const sectionIds = new Map(titles.map((t) => [t, crypto.randomUUID()]));
       const quote = await db.from('quotes').insert({
         id,
         tenant_id: tenantId,
@@ -79,9 +85,17 @@ export function useCreateQuoteFromLines(tenantId: string, userId: string, curren
         notes: input.notes,
         currency,
         tva_rate: defaultTva,
+        numbering: titles.length > 0 ? 'lot' : 'flat',
         created_by: userId,
       });
       throwIf(quote.error);
+      if (titles.length > 0) {
+        const secs = await db.from('quote_sections').insert(titles.map((t, i) => ({ id: sectionIds.get(t)!, tenant_id: tenantId, quote_id: id, title: t.slice(0, MAX_SECTION_TITLE), position: i + 1 })));
+        if (secs.error) {
+          await db.from('quotes').delete().eq('id', id);
+          throwIf(secs.error);
+        }
+      }
       if (input.lines.length > 0) {
         const items = await db.from('quote_items').insert(
           input.lines.map((l, i) => ({
@@ -96,6 +110,7 @@ export function useCreateQuoteFromLines(tenantId: string, userId: string, curren
             breakdown: l.breakdown,
             kind: l.kind ?? 'article',
             pct: l.pct ?? null,
+            section_id: l.section?.trim() ? sectionIds.get(l.section.trim()) ?? null : null,
           })),
         );
         if (items.error) {

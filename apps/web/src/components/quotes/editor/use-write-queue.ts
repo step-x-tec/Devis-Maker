@@ -86,6 +86,9 @@ export function useWriteQueue(onIdle: () => void) {
     };
   }, [flushAll]);
 
+  /** Attend les écritures déjà rangées sous une clé (ex. créer un lot avant d'y ranger une ligne). Ne rejette jamais. */
+  const after = React.useCallback((key: string) => chains.current.get(key) ?? Promise.resolve(), []);
+
   const waitSaved = React.useCallback(async () => {
     flushAll();
     await Promise.all([...chains.current.values()]);
@@ -93,5 +96,5 @@ export function useWriteQueue(onIdle: () => void) {
 
   const saveState: 'saving' | 'saved' | 'error' = failed ? 'error' : pendingOps > 0 || timers.current.size > 0 ? 'saving' : 'saved';
 
-  return { enqueue, schedule, cancel, flushAll, waitSaved, saveState };
+  return { enqueue, schedule, cancel, flushAll, waitSaved, after, saveState };
 }

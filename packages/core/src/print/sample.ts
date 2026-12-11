@@ -6,7 +6,7 @@ import { computeLineAmounts } from '../totals';
  * Devis d'EXEMPLE pour l'aperçu des modèles (réglages d'impression) : coordonnées et logo viennent du profil réel
  * de l'entreprise, le reste est fictif, jamais enregistré et marqué « exemple ». Les totaux sont cohérents avec les lignes.
  */
-export function samplePrintDoc(profile: PrintProfileInput | null, tenantName: string, lang: DocLang = 'fr', currency = 'XOF'): PrintDoc {
+export function samplePrintDoc(profile: PrintProfileInput | null, tenantName: string, lang: DocLang = 'fr', currency = 'XOF', lots = false): PrintDoc {
   const fr = lang === 'fr';
   const items = [
     { id: 's1', label: fr ? 'Terrassement et fouilles en rigole' : 'Earthworks and trench excavation', unit: 'm3', qty: 18, unit_price: 6500, breakdown: null },
@@ -35,6 +35,10 @@ export function samplePrintDoc(profile: PrintProfileInput | null, tenantName: st
     { id: 's6', label: fr ? 'Main d’œuvre de pose et finitions' : 'Installation and finishing labour', unit: '%', qty: 1, unit_price: 0, kind: 'labor' as const, pct: 20, breakdown: null },
     { id: 's7', label: fr ? 'Chef de chantier' : 'Site supervisor', unit: fr ? 'jour' : 'day', qty: 4, unit_price: 25000, kind: 'labor' as const, pct: null, breakdown: null },
   ];
+  // Aperçu « avec lots » : gros œuvre (s1-s3) et finitions (s4-s7), numérotés 1, 1.1, 1.2…
+  const sections = lots ? [{ id: 'l1', title: fr ? 'Gros œuvre' : 'Structural works', position: 1 }, { id: 'l2', title: fr ? 'Finitions et main d’œuvre' : 'Finishing and labour', position: 2 }] : [];
+  const lotOf = (id: string) => (id <= 's3' ? 'l1' : 'l2');
+  const lotItems = items.map((i) => ({ ...i, section_id: lots ? lotOf(i.id) : null }));
   const subtotal = Math.round(computeLineAmounts(items.map((i) => ({ qty: i.qty, unit_price: i.unit_price, kind: 'kind' in i ? i.kind : undefined, pct: 'pct' in i ? i.pct : null }))).amounts.reduce((a, b) => a + b, 0));
   const discount = Math.round(subtotal * 0.05);
   const tax = Math.round((subtotal - discount) * 0.18);
@@ -47,6 +51,7 @@ export function samplePrintDoc(profile: PrintProfileInput | null, tenantName: st
       number: fr ? 'DEV-EXEMPLE' : 'QUO-EXAMPLE',
       title: fr ? 'Mur de clôture et portail (exemple)' : 'Boundary wall and gate (example)',
       status: 'draft',
+      numbering: lots ? 'lot' : 'flat',
       issued_on: '2026-01-15',
       valid_until: '2026-02-15',
       currency,
@@ -60,7 +65,8 @@ export function samplePrintDoc(profile: PrintProfileInput | null, tenantName: st
       tax_amount: tax,
       total: subtotal - discount + tax,
     },
-    items,
+    items: lotItems,
+    sections,
     translation: null,
   });
 }

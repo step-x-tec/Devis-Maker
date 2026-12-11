@@ -1,13 +1,15 @@
 import { ChevronDown, ChevronUp, Copy, HardHat, Percent, Plus, Trash2 } from 'lucide-react';
 import { Button, Card, Input, Select, cn } from '@devispro/ui';
-import { formatMoney } from '@devispro/core';
+import { formatMoney, moveWithinGroup, partitionBySection } from '@devispro/core';
 import type { LaborRateRow } from '@/lib/queries';
-import type { Draft } from './types';
+import type { Draft, SectionDraft } from './types';
+import { LotHeading, LotSelect } from './lot-select';
 import { IconButton } from './icon-button';
 
 export interface LaborCardProps {
   /** Lignes de main d'œuvre, dans l'ordre. */
   items: Draft[];
+  sections: readonly SectionDraft[];
   /** Total des articles (avant remise) : base du pourcentage. */
   articlesTotal: number;
   /** Montant de chaque ligne, calculé comme par la base (un % porte sur les articles). */
@@ -19,6 +21,7 @@ export interface LaborCardProps {
   onEdit: (id: string, patch: Partial<Draft>) => void;
   onBlur: () => void;
   onAdd: (mode: 'fixed' | 'percent', rate?: { trade: string; unit: string; rate: number }) => void;
+  onSection: (id: string, sectionId: string | null) => void;
   onMode: (id: string, mode: 'fixed' | 'percent') => void;
   onRemove: (id: string) => void;
   onMove: (id: string, dir: -1 | 1) => void;
@@ -33,6 +36,8 @@ const unitOf = (u: string) => (u === 'j' ? 'jour' : u);
  */
 export function LaborCard(p: LaborCardProps) {
   if (p.items.length === 0 && !p.editable) return null; // devis verrouillé sans main d'œuvre : rien à montrer
+  const parts = partitionBySection(p.sections, p.items).filter((x) => x.items.length > 0);
+  const grouped = p.sections.length > 0;
   return (
     <Card className="mb-4 p-0 sm:p-0">
       <div className="flex items-start gap-2 border-b border-line px-4 py-3">
@@ -46,8 +51,12 @@ export function LaborCard(p: LaborCardProps) {
       {p.items.length === 0 ? (
         <p className="px-4 py-6 text-center text-sm text-muted">Aucune ligne de main d'œuvre.</p>
       ) : (
+        <div>
+          {parts.map((part) => (
+            <div key={part.section?.id ?? 'none'}>
+              {grouped ? <LotHeading title={part.section ? part.section.title : null} count={part.items.length} /> : null}
         <ul className="divide-y divide-line">
-          {p.items.map((d, idx) => {
+          {part.items.map((d) => {
             const percent = d.pct !== null;
             const invalid = d.label.trim() === '';
             return (
@@ -111,10 +120,10 @@ export function LaborCard(p: LaborCardProps) {
 
                   {p.editable ? (
                     <div className="ml-auto flex gap-0.5">
-                      <IconButton label="Monter la ligne" onClick={() => p.onMove(d.id, -1)} disabled={idx === 0}>
+                      <IconButton label="Monter la ligne" onClick={() => p.onMove(d.id, -1)} disabled={!moveWithinGroup(p.items, d.id, -1)}>
                         <ChevronUp className="size-4" />
                       </IconButton>
-                      <IconButton label="Descendre la ligne" onClick={() => p.onMove(d.id, 1)} disabled={idx === p.items.length - 1}>
+                      <IconButton label="Descendre la ligne" onClick={() => p.onMove(d.id, 1)} disabled={!moveWithinGroup(p.items, d.id, 1)}>
                         <ChevronDown className="size-4" />
                       </IconButton>
                       <IconButton label="Dupliquer la ligne" onClick={() => p.onDuplicate(d.id)}>
@@ -126,11 +135,15 @@ export function LaborCard(p: LaborCardProps) {
                     </div>
                   ) : null}
                 </div>
+                <LotSelect sections={p.sections} value={d.section_id} disabled={!p.editable} onChange={(v) => p.onSection(d.id, v)} className="flex items-center gap-2" />
                 {percent && p.articlesTotal === 0 ? <p className="text-xs text-amber-700 dark:text-amber-400">Aucun article pour l'instant : ce pourcentage vaut 0 tant que le total des articles est nul.</p> : null}
               </li>
             );
           })}
         </ul>
+            </div>
+          ))}
+        </div>
       )}
 
       {p.canWrite && p.editable ? (

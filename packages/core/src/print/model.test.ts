@@ -68,7 +68,9 @@ describe('modèles', () => {
     expect(resolvePrintTemplate('moderne')).toBe('moderne');
     expect(resolvePrintTemplate('disparu')).toBe('classique');
     expect(resolvePrintTemplate(undefined)).toBe('classique');
-    expect(PRINT_TEMPLATES.map((t) => t.id)).toEqual(['classique', 'moderne', 'minimal', 'elegant', 'compact']);
+    expect(PRINT_TEMPLATES.map((t) => t.id)).toEqual(['classique', 'moderne', 'minimal', 'elegant', 'compact', 'bordereau', 'cadres', 'bandes']);
+    // chaque identifiant respecte la contrainte SQL de company_profiles.template (0008)
+    expect(PRINT_TEMPLATES.every((t) => /^[a-z]{3,20}$/.test(t.id))).toBe(true);
   });
 });
 
@@ -177,5 +179,53 @@ describe('main d\'œuvre isolée à l\'impression', () => {
       items: [{ id: 'a', label: 'A', unit: 'u', qty: 1, unit_price: 100, breakdown: null }],
     });
     expect(doc.sections).toEqual({ hasLabor: false, articles: 100, labor: 0 });
+  });
+});
+
+describe('lots', () => {
+  const items = [
+    { id: 'a', label: 'Fouilles', unit: 'm3', qty: '10', unit_price: '1000', breakdown: null, position: 1, section_id: 'l1' },
+    { id: 'b', label: 'Béton', unit: 'm3', qty: '2', unit_price: '50000', breakdown: null, position: 2, section_id: 'l2' },
+    { id: 'c', label: 'Divers', unit: 'u', qty: '1', unit_price: '500', breakdown: null, position: 3, section_id: null },
+    { id: 'm', label: 'Main d’œuvre', unit: '%', qty: '1', unit_price: '0', breakdown: null, position: 4, kind: 'labor' as const, pct: '10', section_id: 'l1' },
+  ];
+  const sections = [{ id: 'l2', title: ' Fondations ', position: 2 }, { id: 'l1', title: 'Terrassements', position: 1 }];
+  const withLots = (numbering: string) => buildPrintDoc({ ...src, quote: { ...src.quote, numbering }, items, sections });
+
+  it('sans lot : pas de groupes, numérotation continue, comportement inchangé', () => {
+    const d = buildPrintDoc({ ...src, items: items.map(({ section_id: _s, ...i }) => i) });
+    expect(d.groups).toBeNull();
+    expect(d.lines.map((l) => l.no)).toEqual(['1', '2', '3', '4']);
+    expect(d.lines.map((l) => l.label)).toEqual(['Fouilles', 'Béton', 'Divers', 'Main d’œuvre']);
+  });
+
+  it('avec lots : groupes dans l’ordre, titres nettoyés, lignes sans lot à la fin, sous-totaux', () => {
+    const d = withLots('lot');
+    expect(d.groups!.map((g) => g.title)).toEqual(['Terrassements', 'Fondations', null]);
+    expect(d.groups!.map((g) => g.code)).toEqual(['1', '2', '']);
+    expect(d.groups![0]!.lines.map((l) => [l.label, l.no])).toEqual([['Fouilles', '1.1'], ['Main d’œuvre', '1.2']]);
+    // la main d'œuvre de 10 % porte sur TOUS les articles (10 000 + 100 000 + 500 = 110 500)
+    expect(d.groups!.map((g) => g.subtotal)).toEqual([10000 + 11050, 100000, 500]);
+    expect(d.lines.map((l) => l.n)).toEqual([1, 2, 3, 4]);
+    expect(d.lines.map((l) => l.label)).toEqual(['Fouilles', 'Main d’œuvre', 'Béton', 'Divers']);
+  });
+
+  it('la somme des sous-totaux de lot égale celle des deux sections', () => {
+    const d = withLots('roman');
+    const sum = d.groups!.reduce((s, g) => s + g.subtotal, 0);
+    expect(Math.round(sum * 100)).toBe(Math.round((d.sections.articles + d.sections.labor) * 100));
+    expect(d.groups!.map((g) => g.code)).toEqual(['I', 'II', '']);
+  });
+
+  it('style inconnu ou absent : numérotation continue', () => {
+    expect(withLots('???').numbering).toBe('flat');
+    expect(buildPrintDoc({ ...src, items, sections }).numbering).toBe('flat');
+  });
+
+  it('l’aperçu d’exemple avec lots est cohérent', () => {
+    const d = samplePrintDoc(null, 'Alice', 'fr', 'XOF', true);
+    expect(d.groups).toHaveLength(2);
+    expect(d.numbering).toBe('lot');
+    expect(Math.round(d.groups!.reduce((s, g) => s + g.subtotal, 0) * 100)).toBe(Math.round(d.totals.subtotal * 100));
   });
 });

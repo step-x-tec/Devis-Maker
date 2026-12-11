@@ -36,6 +36,9 @@ export interface DocLabels {
   laborTitle: string;
   articlesSubtotal: string;
   laborSubtotal: string;
+  /** Total d'un lot (« Total lot ») et libellé des lignes sans lot quand le devis a des lots. */
+  lotTotal: string;
+  otherLines: string;
   ofArticles: string;
   page: string;
   kinds: Record<'material' | 'labor' | 'equipment' | 'other', string>;
@@ -78,6 +81,8 @@ export const DOC_LABELS: Record<DocLang, DocLabels> = {
     laborTitle: "Main d'œuvre",
     articlesSubtotal: 'Sous-total articles',
     laborSubtotal: "Sous-total main d'œuvre",
+    lotTotal: 'Total',
+    otherLines: 'Autres prestations',
     ofArticles: 'des articles',
     page: 'Page',
     kinds: { material: 'Matériaux', labor: "Main d'œuvre", equipment: 'Matériel', other: 'Divers' },
@@ -117,6 +122,8 @@ export const DOC_LABELS: Record<DocLang, DocLabels> = {
     laborTitle: 'Labour',
     articlesSubtotal: 'Materials subtotal',
     laborSubtotal: 'Labour subtotal',
+    lotTotal: 'Total',
+    otherLines: 'Other items',
     ofArticles: 'of materials',
     page: 'Page',
     kinds: { material: 'Materials', labor: 'Labour', equipment: 'Equipment', other: 'Other' },

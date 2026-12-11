@@ -1,7 +1,8 @@
 import { BookmarkCheck, BookmarkPlus, Calculator, ChevronDown, ChevronUp, Copy, Plus, Trash2 } from 'lucide-react';
 import { Button, Card, Input, SuggestInput, cn, type Suggestion } from '@devispro/ui';
-import { computeTotals, formatMoney } from '@devispro/core';
-import type { Draft } from './types';
+import { computeTotals, formatMoney, moveWithinGroup, partitionBySection } from '@devispro/core';
+import type { Draft, SectionDraft } from './types';
+import { LotHeading, LotSelect } from './lot-select';
 import { num } from './types';
 import { IconButton } from './icon-button';
 
@@ -10,6 +11,7 @@ const ROW_GRID = 'sm:grid-cols-[1fr_4.5rem_4.5rem_7rem_7.5rem_10.5rem]';
 
 export interface LinesCardProps {
   items: Draft[];
+  sections: readonly SectionDraft[];
   currency: string;
   canWrite: boolean;
   editable: boolean;
@@ -21,7 +23,9 @@ export interface LinesCardProps {
   onLabelChange: (d: Draft, value: string) => void;
   onEdit: (id: string, patch: Partial<Draft>) => void;
   onBlur: () => void;
-  onAdd: () => void;
+  /** Ajoute une ligne ; `sectionId` : lot visé (null = sans lot), absent = même lot que la dernière ligne. */
+  onAdd: (sectionId?: string | null) => void;
+  onSection: (id: string, sectionId: string | null) => void;
   onRemove: (id: string) => void;
   onMove: (id: string, dir: -1 | 1) => void;
   onDuplicate: (id: string) => void;
@@ -32,6 +36,8 @@ export interface LinesCardProps {
 
 /** Tableau des lignes du devis : présentationnel, toute la logique est dans l'éditeur. */
 export function LinesCard(p: LinesCardProps) {
+  const parts = partitionBySection(p.sections, p.items);
+  const grouped = p.sections.length > 0;
   return (
     <Card className="mb-4 p-0 sm:p-0">
       <div className="hidden grid-cols-[1fr_4.5rem_4.5rem_7rem_7.5rem_10.5rem] gap-2 border-b border-line px-4 py-2.5 text-xs font-medium text-muted sm:grid">
@@ -42,11 +48,16 @@ export function LinesCard(p: LinesCardProps) {
         <span className="text-right">Total</span>
         <span />
       </div>
-      {p.items.length === 0 ? (
+      {p.items.length === 0 && p.sections.length === 0 ? (
         <p className="px-4 py-10 text-center text-sm text-muted">Aucune ligne. Ajoutez votre première prestation ou fourniture.</p>
       ) : (
+        <div>
+          {parts.map((part) => (
+            <div key={part.section?.id ?? 'none'}>
+              {grouped ? <LotHeading title={part.section ? part.section.title : null} count={part.items.length} onAdd={p.editable ? () => p.onAdd(part.section?.id ?? null) : undefined} /> : null}
+              {part.items.length === 0 ? <p className="px-4 py-3 text-xs text-muted">Aucune ligne dans ce lot.</p> : null}
         <ul className="divide-y divide-line">
-          {p.items.map((d, idx) => {
+          {part.items.map((d) => {
             const invalid = d.label.trim() === '';
             const lineTotal = computeTotals([{ qty: num(d.qty), unit_price: num(d.unit_price) }], 0, 0).subtotal;
             return (
@@ -98,10 +109,10 @@ export function LinesCard(p: LinesCardProps) {
                   ) : null}
                   {p.editable ? (
                     <>
-                      <IconButton label="Monter la ligne" onClick={() => p.onMove(d.id, -1)} disabled={idx === 0}>
+                      <IconButton label="Monter la ligne" onClick={() => p.onMove(d.id, -1)} disabled={!moveWithinGroup(p.items, d.id, -1)}>
                         <ChevronUp className="size-4" />
                       </IconButton>
-                      <IconButton label="Descendre la ligne" onClick={() => p.onMove(d.id, 1)} disabled={idx === p.items.length - 1}>
+                      <IconButton label="Descendre la ligne" onClick={() => p.onMove(d.id, 1)} disabled={!moveWithinGroup(p.items, d.id, 1)}>
                         <ChevronDown className="size-4" />
                       </IconButton>
                       <IconButton label="Dupliquer la ligne" onClick={() => p.onDuplicate(d.id)}>
@@ -113,15 +124,19 @@ export function LinesCard(p: LinesCardProps) {
                     </>
                   ) : null}
                 </div>
+                <LotSelect sections={p.sections} value={d.section_id} disabled={!p.editable} onChange={(v) => p.onSection(d.id, v)} />
               </li>
             );
           })}
         </ul>
+            </div>
+          ))}
+        </div>
       )}
       {p.canWrite ? (
         <div className="flex flex-wrap gap-2 border-t border-line p-3">
           {p.editable ? (
-            <Button variant="secondary" size="sm" onClick={p.onAdd}>
+            <Button variant="secondary" size="sm" onClick={() => p.onAdd()}>
               <Plus className="size-4" aria-hidden /> Ajouter une ligne
             </Button>
           ) : null}

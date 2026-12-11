@@ -10,6 +10,7 @@ import { formatDate, formatMoney } from '../money';
 import { computeBreakdown, parseBreakdown, type ComponentKind } from '../pricing';
 import { lineAmount } from '../project';
 import { orderLines } from '../quote-lines';
+import { buildLotGroups, resolveNumbering, type NumberingStyle } from '../sections';
 import { computeLineAmounts } from '../totals';
 import { DOC_LABELS, type DocLabels, type DocLang } from '../translation/labels';
 import { translateUnit } from '../translation/units';
@@ -23,6 +24,9 @@ export const PRINT_TEMPLATES = [
   { id: 'minimal', name: 'Minimal', description: 'Épuré : fins traits, beaucoup d’air, sans aplat de couleur.' },
   { id: 'elegant', name: 'Élégant', description: 'Cadre fin, capitales espacées, empattements : style cabinet.' },
   { id: 'compact', name: 'Compact', description: 'Dense, pour les devis de 30 lignes et plus (moins de pages).' },
+  { id: 'bordereau', name: 'Bordereau BTP', description: 'Quadrillage complet, lots numérotés avec total par lot : devis quantitatif de chantier.' },
+  { id: 'cadres', name: 'Cadres', description: 'Blocs encadrés (numéro, client, objet) et cadre « bon pour acceptation ».' },
+  { id: 'bandes', name: 'Bandes', description: 'Grand bandeau de couleur, lots en bandes pleines, barre de total.' },
 ] as const;
 export type PrintTemplateId = (typeof PRINT_TEMPLATES)[number]['id'];
 export const DEFAULT_PRINT_TEMPLATE: PrintTemplateId = 'classique';
@@ -93,6 +97,8 @@ export interface PrintBreakdown {
 }
 export interface PrintLine {
   n: number;
+  /** Numéro imprimé selon le style choisi (« 3 », « 1.2 », « II.1 », « 201 ») ; vide si « sans numéro ». */
+  no: string;
   label: string;
   /** Article ou main d'œuvre (affichée dans sa propre section, après les articles). */
   kind: 'article' | 'labor';
@@ -103,6 +109,14 @@ export interface PrintLine {
   unitPrice: number;
   total: number;
   breakdown: PrintBreakdown | null;
+}
+/** Un lot imprimé : titre, numéro, lignes et sous-total (somme des lignes affichées). */
+export interface PrintGroup {
+  /** null = lignes sans lot (placées après les lots). */
+  title: string | null;
+  code: string;
+  lines: PrintLine[];
+  subtotal: number;
 }
 export interface PrintOptions {
   template: PrintTemplateId;
@@ -127,6 +141,9 @@ export interface PrintDoc {
     notes: string | null;
   };
   lines: PrintLine[];
+  /** Lots dans l'ordre d'impression ; `null` quand le devis n'a aucun lot (alors, articles puis main d'œuvre). */
+  groups: PrintGroup[] | null;
+  numbering: NumberingStyle;
   /** Sous-totaux des deux sections ; `hasLabor` : la main d'œuvre est présentée à part. */
   sections: { hasLabor: boolean; articles: number; labor: number };
   totals: { subtotal: number; discountPct: number; discount: number; tvaRate: number; tax: number; total: number };
@@ -173,6 +190,7 @@ export interface PrintSource {
     number: string;
     title: string;
     status: QuoteStatus;
+    numbering?: string | null;
     issued_on: string | null;
     valid_until: string | null;
     currency: string;
@@ -184,7 +202,9 @@ export interface PrintSource {
     tax_amount: number | string;
     total: number | string;
   };
-  items: Array<{ id: string; label: string; unit: string; qty: number | string; unit_price: number | string; breakdown: unknown; kind?: 'article' | 'labor'; pct?: number | string | null; position?: number }>;
+  items: Array<{ id: string; label: string; unit: string; qty: number | string; unit_price: number | string; breakdown: unknown; kind?: 'article' | 'labor'; pct?: number | string | null; position?: number; section_id?: string | null }>;
+  /** Lots du devis (titres non traduits : ce sont les mots de l'artisan). */
+  sections?: Array<{ id: string; title: string; position: number }>;
   /** Traduction relue ou non : appliquée si fournie (titre, conditions, désignations). Les montants ne changent jamais. */
   translation: TranslationContent | null;
   /** Remplacements ponctuels (barre d'outils de l'aperçu) : priment sur le profil de l'entreprise. */
@@ -203,10 +223,21 @@ export function buildPrintDoc(src: PrintSource): PrintDoc {
   const trItems = new Map((tr?.items ?? []).map((i) => [i.id, i]));
 
   const accent = normalizeAccent(profile?.accent);
-  // Articles d'abord, puis main d'œuvre (chacun dans l'ordre du devis) ; le montant d'une main d'œuvre en % vient du même calcul que la base
+  // Articles d'abord, puis main d'œuvre (chacun dans l'ordre du devis) ; le montant d'une main d'œuvre en % vient du même calcul que la base.
+  // Avec des lots : lot par lot (ordre des lots, puis des lignes), sous-total par lot.
   const ordered = orderLines(src.items.map((it, i) => ({ ...it, position: it.position ?? i })));
-  const amounts = computeLineAmounts(ordered.map((it) => ({ qty: Number(it.qty), unit_price: Number(it.unit_price), kind: it.kind, pct: it.pct == null ? null : Number(it.pct) })));
-  const lines: PrintLine[] = ordered.map((it, idx) => {
+  const toInput = (it: (typeof ordered)[number]) => ({ qty: Number(it.qty), unit_price: Number(it.unit_price), kind: it.kind, pct: it.pct == null ? null : Number(it.pct) });
+  const amounts = computeLineAmounts(ordered.map(toInput));
+  const numbering = resolveNumbering(quote.numbering);
+  const lotGroups = buildLotGroups(
+    src.sections ?? [],
+    ordered.map((it) => ({ id: it.id, position: it.position, section_id: it.section_id ?? null, ...toInput(it) })),
+    numbering,
+  );
+  const byId = new Map(ordered.map((it) => [it.id, it]));
+  let counter = 0;
+  const toPrintLine = (id: string, no: string, total: number): PrintLine => {
+    const it = byId.get(id)!;
     const qty = Number(it.qty);
     const unitPrice = Number(it.unit_price);
     const t = trItems.get(it.id);
@@ -224,18 +255,28 @@ export function buildPrintDoc(src: PrintSource): PrintDoc {
         unitPrice: r.unitPrice,
       };
     }
+    counter += 1;
     return {
-      n: idx + 1,
+      n: counter,
+      no,
       label: lang === 'en' && t?.label?.trim() ? t.label : it.label,
       kind: it.kind === 'labor' ? 'labor' : 'article',
       pct: it.kind === 'labor' && it.pct != null ? Number(it.pct) : null,
       qty,
       unit: lang === 'en' ? translateUnit(it.unit) : it.unit,
       unitPrice,
-      total: amounts.amounts[idx]!,
+      total,
       breakdown,
     };
-  });
+  };
+  const printGroups: PrintGroup[] = lotGroups.map((g) => ({
+    title: g.section ? g.section.title.trim() : null,
+    code: g.code,
+    lines: g.lines.map((x) => toPrintLine(x.line.id, x.no, x.amount)),
+    subtotal: g.subtotal,
+  }));
+  const hasLots = (src.sections ?? []).length > 0;
+  const lines: PrintLine[] = printGroups.flatMap((g) => g.lines);
 
   const total = Number(quote.total);
   return {
@@ -265,6 +306,8 @@ export function buildPrintDoc(src: PrintSource): PrintDoc {
       notes: tr ? tr.notes?.trim() || quote.notes : quote.notes,
     },
     lines,
+    groups: hasLots ? printGroups : null,
+    numbering,
     sections: { hasLabor: lines.some((l) => l.kind === 'labor'), articles: amounts.articles, labor: amounts.labor },
     totals: {
       subtotal: Number(quote.subtotal),

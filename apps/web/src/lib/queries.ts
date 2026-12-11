@@ -10,6 +10,7 @@ import { writeOrThrow } from './outbox';
 export type ClientRow = Row<'clients'>;
 export type QuoteRow = Row<'quotes'>;
 export type QuoteItemRow = Row<'quote_items'>;
+export type QuoteSectionRow = Row<'quote_sections'>;
 export type CatalogRow = Row<'catalog_items'>;
 export type GlossaryRow = Row<'tenant_glossary'>;
 export type TranslationRow = Row<'quote_translations'>;

@@ -1,4 +1,7 @@
 import type { PrintDoc } from '@devispro/core';
+import { Bandes } from './bandes';
+import { Bordereau } from './bordereau';
+import { Cadres } from './cadres';
 import { Classique } from './classique';
 import { Compact } from './compact';
 import { Elegant } from './elegant';
@@ -14,6 +17,12 @@ export function PrintDocument({ doc }: { doc: PrintDoc }) {
       return <Minimal doc={doc} />;
     case 'elegant':
       return <Elegant doc={doc} />;
+    case 'bordereau':
+      return <Bordereau doc={doc} />;
+    case 'cadres':
+      return <Cadres doc={doc} />;
+    case 'bandes':
+      return <Bandes doc={doc} />;
     case 'compact':
       return <Compact doc={doc} />;
     default:

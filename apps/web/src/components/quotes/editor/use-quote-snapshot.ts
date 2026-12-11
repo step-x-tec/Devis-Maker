@@ -3,11 +3,13 @@
 import * as React from 'react';
 import { idbDel, idbGet, idbSet } from '@/lib/idb';
 import { loadOutbox, pendingForScope, subscribeOutbox } from '@/lib/outbox';
-import type { Draft, Head } from './types';
+import type { Draft, Head, SectionDraft } from './types';
 
 interface Snapshot {
   head: Head;
   items: Draft[];
+  /** Absent des copies enregistrées avant l'arrivée des lots. */
+  sections?: SectionDraft[];
 }
 
 /**
@@ -16,11 +18,11 @@ interface Snapshot {
  * elle repart de CETTE version et non de la page enregistrée, plus ancienne.
  * La copie disparaît dès que tout est envoyé.
  */
-export function useQuoteSnapshot(quoteId: string, head: Head, items: Draft[], apply: (s: Snapshot) => void) {
+export function useQuoteSnapshot(quoteId: string, head: Head, items: Draft[], sections: SectionDraft[], apply: (s: Snapshot) => void) {
   const scope = `quote:${quoteId}`;
   const key = `snap:${quoteId}`;
-  const latest = React.useRef<Snapshot>({ head, items });
-  latest.current = { head, items };
+  const latest = React.useRef<Snapshot>({ head, items, sections });
+  latest.current = { head, items, sections };
   const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const applyRef = React.useRef(apply);
   applyRef.current = apply;
@@ -52,5 +54,5 @@ export function useQuoteSnapshot(quoteId: string, head: Head, items: Draft[], ap
   // À chaque modification de l'écran
   React.useEffect(() => {
     if (pendingForScope(scope)) persist();
-  }, [head, items, scope, persist]);
+  }, [head, items, sections, scope, persist]);
 }

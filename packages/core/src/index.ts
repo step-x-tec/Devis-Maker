@@ -17,3 +17,4 @@ export * from './confirm';
 export * from './search';
 export * from './projects-progress';
 export * from './progress';
+export * from './sections';

@@ -119,6 +119,7 @@ export interface Database {
           issued_on: string;
           valid_until: string | null;
           notes: string | null;
+          numbering: 'none' | 'flat' | 'lot' | 'roman' | 'hundreds';
           subtotal: number;
           discount_amount: number;
           tax_amount: number;
@@ -139,6 +140,7 @@ export interface Database {
           issued_on?: string;
           valid_until?: string | null;
           notes?: string | null;
+          numbering?: 'none' | 'flat' | 'lot' | 'roman' | 'hundreds';
           created_by: string;
         };
         Update: {
@@ -151,6 +153,7 @@ export interface Database {
           issued_on?: string;
           valid_until?: string | null;
           notes?: string | null;
+          numbering?: 'none' | 'flat' | 'lot' | 'roman' | 'hundreds';
         };
         Relationships: [
           {
@@ -175,6 +178,7 @@ export interface Database {
           breakdown: Json | null;
           kind: 'article' | 'labor';
           pct: number | null;
+          section_id: string | null;
           created_at: string;
         };
         Insert: {
@@ -189,8 +193,15 @@ export interface Database {
           breakdown?: Json | null;
           kind?: 'article' | 'labor';
           pct?: number | null;
+          section_id?: string | null;
         };
-        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null; kind?: 'article' | 'labor'; pct?: number | null };
+        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null; kind?: 'article' | 'labor'; pct?: number | null; section_id?: string | null };
+        Relationships: [];
+      };
+      quote_sections: {
+        Row: { id: string; tenant_id: string; quote_id: string; title: string; position: number; created_at: string };
+        Insert: { id?: string; tenant_id: string; quote_id: string; title: string; position?: number };
+        Update: { title?: string; position?: number };
         Relationships: [];
       };
       license_keys: {
@@ -307,6 +318,7 @@ export interface Database {
           breakdown: Json | null;
           kind: 'article' | 'labor';
           pct: number | null;
+          section: string | null;
           created_at: string;
         };
         Insert: {
@@ -321,8 +333,9 @@ export interface Database {
           breakdown?: Json | null;
           kind?: 'article' | 'labor';
           pct?: number | null;
+          section?: string | null;
         };
-        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null; kind?: 'article' | 'labor'; pct?: number | null };
+        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null; kind?: 'article' | 'labor'; pct?: number | null; section?: string | null };
         Relationships: [];
       };
       company_profiles: {

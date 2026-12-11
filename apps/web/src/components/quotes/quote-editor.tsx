@@ -8,20 +8,13 @@ import { ArrowLeft, Lock } from 'lucide-react';
 import { Badge, useToast } from '@devispro/ui';
 import {
   QUOTE_STATUS_LABEL,
-  computeLineAmounts,
-  computeTotals,
-  duplicateLine,
   formatMoney,
   friendlyError,
-  moveWithinKind,
-  nextPosition,
-  quoteItemSchema,
-  renumber,
   type Breakdown,
   type TranslationSource,
 } from '@devispro/core';
 import { useTenant } from '../tenant-context';
-import { keys, useClients, useDuplicateQuote, useLaborRates, useQuoteTranslation, type ClientRow, type QuoteItemRow, type QuoteRow } from '@/lib/queries';
+import { keys, useClients, useDuplicateQuote, useLaborRates, useQuoteTranslation, type ClientRow, type QuoteItemRow, type QuoteRow, type QuoteSectionRow } from '@/lib/queries';
 import { useSaveQuoteAsTemplate } from '@/lib/template-queries';
 import { useOutbox, writeOrThrow } from '@/lib/outbox';
 import dynamic from 'next/dynamic';
@@ -33,14 +26,19 @@ import { BillingLink } from './editor/billing-link';
 import { HeaderCard } from './editor/header-card';
 import { LinesCard } from './editor/lines-card';
 import { LaborCard } from './editor/labor-card';
+import { SectionsCard } from './editor/sections-card';
+import { RemoveSectionDialog } from './editor/remove-section-dialog';
+import { useSections } from './editor/use-sections';
 import { SaveTemplateDialog } from './editor/save-template-dialog';
-import { RemoveLineDialog, isBlankLine } from './editor/remove-line-dialog';
+import { RemoveLineDialog } from './editor/remove-line-dialog';
 import { SaveIndicator } from './editor/save-indicator';
 import { MobileTotalBar, TotalsCard } from './editor/totals-card';
-import { num, toDraft, toLineInput, type Draft, type Head } from './editor/types';
+import { num, numberingOf, toDraft, toSectionDraft, type Draft, type Head, type SectionDraft } from './editor/types';
 import { useWriteQueue } from './editor/use-write-queue';
 import { useQuoteSnapshot } from './editor/use-quote-snapshot';
 import { useLibrary } from './editor/use-library';
+import { useQuoteAmounts } from './editor/use-quote-amounts';
+import { useQuoteLines } from './editor/use-quote-lines';
 
 // Panneau de traduction : chargé à la première ouverture seulement (poids de la page d'édition)
 // Chargés à la demande : le détail de prix n'est ouvert que sur une ligne, et le panneau de traduction presque jamais
@@ -56,11 +54,13 @@ const TranslatePanel = dynamic(() => import('./translate-panel').then((m) => m.T
 export function QuoteEditor({
   initialQuote,
   initialItems,
+  initialSections,
   initialClients,
   initialProjectId,
 }: {
   initialQuote: QuoteRow;
   initialItems: QuoteItemRow[];
+  initialSections: QuoteSectionRow[];
   initialClients: ClientRow[];
   /** Chantier déjà démarré à partir de ce devis (s'il existe). */
   initialProjectId: string | null;
@@ -92,6 +92,7 @@ export function QuoteEditor({
     discount_pct: String(initialQuote.discount_pct),
     valid_until: initialQuote.valid_until ?? '',
     notes: initialQuote.notes ?? '',
+    numbering: numberingOf(initialQuote.numbering),
   });
   const [items, setItems] = React.useState<Draft[]>(() => initialItems.map(toDraft));
   // Copies « à jour à l'instant T » lues par les enregistrements différés (évite les valeurs périmées)
@@ -101,20 +102,36 @@ export function QuoteEditor({
   headRef.current = head;
   const outbox = useOutbox();
   const queued = outbox.ops.some((o) => o.status === 'pending' && o.scope === scopeKey);
-  useQuoteSnapshot(quoteId, head, items, (snap) => {
-    setHead(snap.head);
-    headRef.current = snap.head;
-    setItems(snap.items);
-    itemsRef.current = snap.items;
-  });
-
   const locked = head.status === 'accepted';
   const editable = canWrite && !locked;
 
   // Quand tout est enregistré : on rafraîchit la liste des devis (totaux confirmés par le serveur)
-  const { enqueue, schedule, cancel, flushAll, waitSaved, saveState } = useWriteQueue(
+  const { enqueue, schedule, cancel, flushAll, waitSaved, after, saveState } = useWriteQueue(
     React.useCallback(() => void qc.invalidateQueries({ queryKey: keys.quotes(tenantId) }), [qc, tenantId]),
   );
+
+  /* ── Lots ── */
+  const setList = (list: Draft[]) => {
+    setItems(list);
+    itemsRef.current = list;
+  };
+  const sec = useSections({
+    tenantId,
+    quoteId,
+    scopeKey,
+    initial: React.useMemo(() => initialSections.map(toSectionDraft), [initialSections]),
+    queue: { enqueue, schedule, cancel },
+    getItems: () => itemsRef.current,
+    setItems: setList,
+  });
+  useQuoteSnapshot(quoteId, head, items, sec.sections, (snap) => {
+    setHead({ ...snap.head, numbering: numberingOf(snap.head.numbering) });
+    headRef.current = snap.head;
+    setItems(snap.items.map((d) => ({ ...d, section_id: d.section_id ?? null })));
+    itemsRef.current = snap.items;
+    if (snap.sections) sec.setSections(snap.sections);
+  });
+  const [removingSection, setRemovingSection] = React.useState<SectionDraft | null>(null);
 
   /* ── En-tête du devis ── */
   const saveHead = React.useCallback(() => {
@@ -133,6 +150,7 @@ export function QuoteEditor({
           discount_pct: Math.min(100, num(h.discount_pct)),
           valid_until: h.valid_until || null,
           notes: h.notes.trim() || null,
+          numbering: h.numbering,
         },
         match: { column: 'id', value: quoteId },
         scope: scopeKey,
@@ -147,120 +165,9 @@ export function QuoteEditor({
     schedule('head', saveHead, immediate ? 0 : undefined);
   }
 
-  /* ── Lignes ── */
-  const setList = (list: Draft[]) => {
-    setItems(list);
-    itemsRef.current = list;
-  };
-
-  const saveItem = React.useCallback(
-    (id: string) => {
-      const d = itemsRef.current.find((x) => x.id === id);
-      if (!d) return;
-      const parsed = quoteItemSchema.safeParse({ label: d.label, unit: d.unit || 'u', qty: num(d.qty), unit_price: num(d.unit_price), kind: d.kind, pct: d.pct === null ? null : Math.min(1000, num(d.pct)) });
-      if (!parsed.success) return; // ligne invalide : surlignée en rouge, pas enregistrée
-      enqueue(`item:${id}`, () =>
-        writeOrThrow({ table: 'quote_items', action: 'update', values: { ...parsed.data, breakdown: d.breakdown }, match: { column: 'id', value: id }, scope: scopeKey, label: `Ligne « ${parsed.data.label} » : modification` }),
-      );
-    },
-    [enqueue, scopeKey],
-  );
-
-  function editItem(id: string, patch: Partial<Draft>) {
-    setList(itemsRef.current.map((d) => (d.id === id ? { ...d, ...patch } : d)));
-    schedule(`item:${id}`, () => saveItem(id));
-  }
-
-  const insertItem = (d: Draft) =>
-    enqueue(`item:${d.id}`, () =>
-      writeOrThrow({
-        table: 'quote_items',
-        action: 'insert',
-        values: {
-          id: d.id,
-          tenant_id: tenantId,
-          quote_id: quoteId,
-          position: d.position,
-          label: d.label.trim() || 'Nouvelle ligne',
-          unit: d.unit.trim() || 'u',
-          qty: num(d.qty),
-          unit_price: num(d.unit_price),
-          breakdown: d.breakdown,
-          kind: d.kind,
-          pct: d.pct === null ? null : Math.min(1000, num(d.pct)),
-        },
-        scope: scopeKey,
-        label: `Ligne « ${d.label.trim() || 'Nouvelle ligne'} » : ajout`,
-      }),
-    );
-
-  const focusLabel = (id: string) => requestAnimationFrame(() => document.getElementById(`label-${id}`)?.focus());
-
-  function addItem() {
-    addDraft({ label: 'Nouvelle ligne', unit: 'u', qty: '1', unit_price: '0', kind: 'article', pct: null });
-  }
-
-  function addDraft(init: Pick<Draft, 'label' | 'unit' | 'qty' | 'unit_price' | 'kind' | 'pct'>) {
-    const draft: Draft = { id: crypto.randomUUID(), position: nextPosition(itemsRef.current), breakdown: null, ...init };
-    setList([...itemsRef.current, draft]);
-    insertItem(draft);
-    focusLabel(draft.id);
-  }
-
-  /** Main d'œuvre : ligne à montant fixe (jours × tarif), en % des articles, ou depuis un tarif enregistré. */
-  const addLabor = (mode: 'fixed' | 'percent', rate?: { trade: string; unit: string; rate: number }) =>
-    mode === 'percent'
-      ? addDraft({ label: "Main d'œuvre", unit: '%', qty: '1', unit_price: '0', kind: 'labor', pct: '30' })
-      : addDraft({ label: rate?.trade ?? "Main d'œuvre", unit: rate?.unit ?? 'jour', qty: '1', unit_price: String(rate?.rate ?? 0), kind: 'labor', pct: null });
-
-  /** Bascule montant fixe ↔ pourcentage : on garde la désignation, les autres champs reprennent des valeurs sûres. */
-  function setLaborMode(id: string, mode: 'fixed' | 'percent') {
-    const d = itemsRef.current.find((x) => x.id === id);
-    if (!d || d.kind !== 'labor') return;
-    if (mode === 'percent' && d.pct === null) editItem(id, { pct: '30', unit: '%', qty: '1', unit_price: '0', breakdown: null });
-    if (mode === 'fixed' && d.pct !== null) editItem(id, { pct: null, unit: 'jour', qty: '1', unit_price: '0' });
-    flushAll();
-  }
-
-  const [removing, setRemoving] = React.useState<Draft | null>(null);
-  function askRemove(id: string) {
-    const d = itemsRef.current.find((x) => x.id === id);
-    if (d && !isBlankLine(d)) setRemoving(d);
-    else removeItem(id);
-  }
-
-  function removeItem(id: string) {
-    cancel(`item:${id}`);
-    setList(itemsRef.current.filter((d) => d.id !== id));
-    enqueue(`item:${id}`, () => writeOrThrow({ table: 'quote_items', action: 'delete', match: { column: 'id', value: id }, scope: scopeKey, label: 'Ligne : suppression' }));
-  }
-
-  /** Ordre des lignes : on renumérote 1..n et on n'écrit que les positions qui changent (+ l'insertion d'une copie). */
-  function commitOrder(list: Draft[], inserted?: Draft) {
-    const before = new Map(itemsRef.current.map((d) => [d.id, d.position]));
-    const renumbered = renumber(list);
-    setList(renumbered);
-    for (const d of renumbered) {
-      if (inserted && d.id === inserted.id) {
-        insertItem(d);
-      } else if (before.get(d.id) !== d.position) {
-        enqueue(`item:${d.id}`, () => writeOrThrow({ table: 'quote_items', action: 'update', values: { position: d.position }, match: { column: 'id', value: d.id }, scope: scopeKey, label: 'Ligne : changement d’ordre' }));
-      }
-    }
-  }
-
-  /** Monter/descendre parmi les lignes du même type (articles entre eux, main d'œuvre entre elle). */
-  function moveItem(id: string, dir: -1 | 1) {
-    const moved = moveWithinKind(itemsRef.current, id, dir);
-    if (moved) commitOrder([...moved].sort((a, b) => a.position - b.position));
-  }
-
-  function duplicateItem(id: string) {
-    const r = duplicateLine(itemsRef.current, id, crypto.randomUUID());
-    if (!r) return;
-    commitOrder(r.list, r.copy);
-    focusLabel(r.copy.id);
-  }
+  /* ── Lignes (hook dédié) ── */
+  const ln = useQuoteLines({ tenantId, quoteId, scopeKey, itemsRef, setList, sections: sec.sections, queue: { enqueue, schedule, cancel, flushAll, after } });
+  const { editItem, addItem, addLabor, setLaborMode, askRemove, removeItem, moveItem, setItemSection, duplicateItem, removing, setRemoving } = ln;
 
   /* ── Bibliothèque d'articles (articles seulement : la main d'œuvre n'y entre pas) ── */
   const articles = items.filter((d) => d.kind === 'article');
@@ -315,22 +222,8 @@ export function QuoteEditor({
   const sourceHash = useSourceHash(translationSource);
   const trStatus = translationStatus(translation, sourceHash, translationLoading);
 
-  /* ── Totaux instantanés (même formule que le trigger SQL) ── */
-  const totals = React.useMemo(
-    () =>
-      computeTotals(
-        items.map(toLineInput),
-        Math.min(100, num(head.tva_rate)),
-        Math.min(100, num(head.discount_pct)),
-      ),
-    [items, head.tva_rate, head.discount_pct],
-  );
-
-  /** Montant de chaque ligne et sous-totaux (le pourcentage de main d'œuvre porte sur le total des articles) */
-  const { sections, amountById } = React.useMemo(() => {
-    const r = computeLineAmounts(items.map(toLineInput));
-    return { sections: { articles: r.articles, labor: r.labor }, amountById: new Map(items.map((d, i) => [d.id, r.amounts[i]!])) };
-  }, [items]);
+  /* ── Totaux instantanés (même formule que le trigger SQL), montants de ligne, lots numérotés et sous-totaux ── */
+  const { totals, sections, amountById, groups } = useQuoteAmounts(items, sec.sections, head);
 
   /** Partage WhatsApp : texte seulement, aucun lien privé n'est créé. */
   function shareWhatsApp() {
@@ -375,8 +268,24 @@ export function QuoteEditor({
 
       <HeaderCard head={head} clients={clients} canWrite={canWrite} editable={editable} locked={locked} hasProject={projectId !== null} onField={setField} onBlur={flushAll} />
 
+      <SectionsCard
+        sections={sec.sections}
+        groups={groups}
+        numbering={head.numbering}
+        currency={currency}
+        editable={editable}
+        canWrite={canWrite}
+        onAdd={() => sec.add()}
+        onRename={sec.rename}
+        onBlur={flushAll}
+        onMove={sec.move}
+        onRemove={(id) => setRemovingSection(sec.sections.find((x) => x.id === id) ?? null)}
+        onNumbering={(v) => setField('numbering', v, true)}
+      />
+
       <LinesCard
         items={articles}
+        sections={sec.sections}
         currency={currency}
         canWrite={canWrite}
         editable={editable}
@@ -387,6 +296,7 @@ export function QuoteEditor({
         onEdit={editItem}
         onBlur={flushAll}
         onAdd={addItem}
+        onSection={setItemSection}
         onRemove={askRemove}
         onMove={moveItem}
         onDuplicate={duplicateItem}
@@ -397,6 +307,8 @@ export function QuoteEditor({
 
       <LaborCard
         items={laborItems}
+        sections={sec.sections}
+        onSection={setItemSection}
         articlesTotal={sections.articles}
         amounts={amountById}
         currency={currency}
@@ -427,6 +339,8 @@ export function QuoteEditor({
           onClose={() => setDetailId(null)}
         />
       ) : null}
+
+      <RemoveSectionDialog section={removingSection} lineCount={removingSection ? items.filter((d) => d.section_id === removingSection.id).length : 0} onClose={() => setRemovingSection(null)} onConfirm={sec.remove} />
 
       <RemoveLineDialog line={removing} currency={currency} hasProject={projectId !== null} onClose={() => setRemoving(null)} onConfirm={removeItem} />
 

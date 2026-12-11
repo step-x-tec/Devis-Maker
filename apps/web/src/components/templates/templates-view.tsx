@@ -51,7 +51,7 @@ export function TemplatesView({
     setBusy(true);
     try {
       const items = await fetchTemplateItems(choice.id);
-      const lines: NewQuoteLine[] = items.map((i) => ({ label: i.label, unit: i.unit, qty: Number(i.qty), unit_price: Number(i.unit_price), breakdown: parseBreakdown(i.breakdown), kind: i.kind, pct: i.pct == null ? null : Number(i.pct) }));
+      const lines: NewQuoteLine[] = items.map((i) => ({ label: i.label, unit: i.unit, qty: Number(i.qty), unit_price: Number(i.unit_price), breakdown: parseBreakdown(i.breakdown), kind: i.kind, pct: i.pct == null ? null : Number(i.pct), section: i.section }));
       const notes = choice.notes;
       const id = await create.mutateAsync({ title, client_id: String(f.get('client_id') ?? '') || null, notes, lines });
       router.push(`/devis/${id}`);

@@ -98,7 +98,7 @@ export function PrintSettings({ initial, tenantName, currency, canEdit }: { init
   const deferred = React.useDeferredValue(f);
   const sampleProfile = React.useMemo(() => toProfile(deferred), [deferred]);
   const docFor = React.useCallback((t: PrintTemplateId) => {
-    const d = samplePrintDoc({ ...sampleProfile, template: t }, tenantName, 'fr', currency);
+    const d = samplePrintDoc({ ...sampleProfile, template: t }, tenantName, 'fr', currency, true);
     return d;
   }, [sampleProfile, tenantName, currency]);
 

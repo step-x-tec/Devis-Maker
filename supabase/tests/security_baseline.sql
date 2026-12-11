@@ -72,7 +72,7 @@ select test.ok(
   (select array_agg(c.relname::text order by c.relname::text) from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname <> 'zz_future_tbl')
   = array['ai_usage_events','audit_log','catalog_items','clients','company_profiles','invoices','item_progress','labor_rates','license_keys','memberships','payments','plans','platform_admins',
-          'profiles','progress_steps','project_expenses','project_phases','projects','quote_items','quote_template_items','quote_templates','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
+          'profiles','progress_steps','project_expenses','project_phases','projects','quote_items','quote_sections','quote_template_items','quote_templates','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
   'liste exacte des tables de public');
 
 select test.ok(
@@ -82,7 +82,7 @@ select test.ok(
       where grantee = 'authenticated' and table_schema = 'public' and table_name <> 'zz_future_tbl' group by table_name) t)
   = 'audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | company_profiles:SELECT | invoices:DELETE,SELECT | item_progress:SELECT | labor_rates:DELETE,SELECT | memberships:SELECT | payments:DELETE,SELECT | plans:SELECT | profiles:SELECT'
     || ' | progress_steps:DELETE,SELECT | project_expenses:DELETE,SELECT | project_phases:DELETE,SELECT | projects:DELETE,SELECT'
-    || ' | quote_items:DELETE,SELECT | quote_template_items:DELETE,SELECT | quote_templates:DELETE,SELECT | quote_translations:DELETE,SELECT | quotes:DELETE,SELECT | support_messages:SELECT'
+    || ' | quote_items:DELETE,SELECT | quote_sections:DELETE,SELECT | quote_template_items:DELETE,SELECT | quote_templates:DELETE,SELECT | quote_translations:DELETE,SELECT | quotes:DELETE,SELECT | support_messages:SELECT'
     || ' | support_threads:SELECT | tenant_glossary:DELETE,SELECT | tenants:SELECT',
   'droits de table exacts pour authenticated (aucun droit sur license_keys en table, platform_admins, ai_usage_events)');
 
@@ -115,16 +115,18 @@ select test.ok(
     || ' | project_phases.UPDATE=name,position'
     || ' | projects.INSERT=created_by,due_on,id,name,notes,quote_id,started_on,status,tenant_id'
     || ' | projects.UPDATE=due_on,name,notes,quick_pcts,started_on,status'
-    || ' | quote_items.INSERT=breakdown,id,kind,label,pct,position,qty,quote_id,tenant_id,unit,unit_price'
-    || ' | quote_items.UPDATE=breakdown,kind,label,pct,position,qty,unit,unit_price'
-    || ' | quote_template_items.INSERT=breakdown,id,kind,label,pct,position,qty,template_id,tenant_id,unit,unit_price'
-    || ' | quote_template_items.UPDATE=breakdown,kind,label,pct,position,qty,unit,unit_price'
+    || ' | quote_items.INSERT=breakdown,id,kind,label,pct,position,qty,quote_id,section_id,tenant_id,unit,unit_price'
+    || ' | quote_items.UPDATE=breakdown,kind,label,pct,position,qty,section_id,unit,unit_price'
+    || ' | quote_sections.INSERT=id,position,quote_id,tenant_id,title'
+    || ' | quote_sections.UPDATE=position,title'
+    || ' | quote_template_items.INSERT=breakdown,id,kind,label,pct,position,qty,section,template_id,tenant_id,unit,unit_price'
+    || ' | quote_template_items.UPDATE=breakdown,kind,label,pct,position,qty,section,unit,unit_price'
     || ' | quote_templates.INSERT=id,name,notes,tenant_id,trade'
     || ' | quote_templates.UPDATE=name,notes,trade'
     || ' | quote_translations.INSERT=content,lang,model,quote_id,reviewed,source_hash,tenant_id'
     || ' | quote_translations.UPDATE=content,model,reviewed,source_hash'
-    || ' | quotes.INSERT=client_id,created_by,currency,discount_pct,id,issued_on,notes,status,tenant_id,title,tva_rate,valid_until'
-    || ' | quotes.UPDATE=client_id,currency,discount_pct,issued_on,notes,status,title,tva_rate,valid_until'
+    || ' | quotes.INSERT=client_id,created_by,currency,discount_pct,id,issued_on,notes,numbering,status,tenant_id,title,tva_rate,valid_until'
+    || ' | quotes.UPDATE=client_id,currency,discount_pct,issued_on,notes,numbering,status,title,tva_rate,valid_until'
     || ' | support_messages.INSERT=author_id,author_kind,body,id,tenant_id,thread_id'
     || ' | support_threads.INSERT=created_by,id,subject,tenant_id'
     || ' | support_threads.UPDATE=status'

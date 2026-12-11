@@ -184,7 +184,7 @@ export function BreakdownAnnex({ doc, headStyle }: { doc: PrintDoc; headStyle?: 
         return (
           <div key={l.n} className="mb-5 break-inside-avoid">
             <p className="mb-1 font-semibold">
-              {l.n}. {l.label} <span className="font-normal text-slate-500">({f.qty(l.qty)} {l.unit})</span>
+              {l.no || l.n}. {l.label} <span className="font-normal text-slate-500">({f.qty(l.qty)} {l.unit})</span>
             </p>
             <table className="w-full border-collapse">
               <tbody>

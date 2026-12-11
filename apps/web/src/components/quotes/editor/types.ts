@@ -1,4 +1,4 @@
-import { parseBreakdown, parseDecimal, type Breakdown, type QuoteStatus } from '@devispro/core';
+import { parseBreakdown, parseDecimal, resolveNumbering, type Breakdown, type NumberingStyle, type QuoteStatus } from '@devispro/core';
 import type { QuoteItemRow } from '@/lib/queries';
 
 /** Ligne en cours d'édition : les nombres restent du TEXTE tant qu'on tape (« 1, » ne doit pas devenir « 1 »). */
@@ -15,6 +15,15 @@ export interface Draft {
   kind: 'article' | 'labor';
   /** Main d'œuvre en % du total des articles : texte du pourcentage ; null = montant fixe (quantité × prix) ou article. */
   pct: string | null;
+  /** Lot de la ligne (null = sans lot). */
+  section_id: string | null;
+}
+
+/** Lot en cours d'édition. */
+export interface SectionDraft {
+  id: string;
+  title: string;
+  position: number;
 }
 
 /** En-tête du devis en cours d'édition (mêmes remarques : champs numériques en texte). */
@@ -26,6 +35,7 @@ export interface Head {
   discount_pct: string;
   valid_until: string;
   notes: string;
+  numbering: NumberingStyle;
 }
 
 export const toDraft = (r: QuoteItemRow): Draft => ({
@@ -38,7 +48,11 @@ export const toDraft = (r: QuoteItemRow): Draft => ({
   breakdown: parseBreakdown(r.breakdown),
   kind: r.kind,
   pct: r.pct == null ? null : String(r.pct),
+  section_id: r.section_id ?? null,
 });
+
+export const toSectionDraft = (r: { id: string; title: string; position: number }): SectionDraft => ({ id: r.id, title: r.title, position: r.position });
+export const numberingOf = resolveNumbering;
 
 export const num = parseDecimal;
 
@@ -49,3 +63,6 @@ export const toLineInput = (d: Draft) => ({
   kind: d.kind,
   pct: d.pct === null ? null : Math.min(1000, num(d.pct)),
 });
+
+/** Ligne prête pour le regroupement par lot (numérotation et sous-totaux). */
+export const toGroupable = (d: Draft) => ({ id: d.id, position: d.position, section_id: d.section_id, ...toLineInput(d) });

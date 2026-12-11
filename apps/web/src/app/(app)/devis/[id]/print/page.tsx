@@ -36,16 +36,17 @@ export default async function PrintPage({
   if (quoteRes.error) throw new Error(quoteRes.error.message); // erreur réseau/serveur : écran d'erreur, pas « introuvable »
   const quote = quoteRes.data;
   if (!quote) notFound();
-  const [items, clientRes, translationRes, profileRes] = await Promise.all([
+  const [items, sectionsRes, clientRes, translationRes, profileRes] = await Promise.all([
     // par tranches : PostgREST plafonne à 1000 lignes sans erreur, et les lignes imprimées doivent s'additionner au total
     fetchAll((from, to) => supabase.from('quote_items').select('*').eq('quote_id', id).order('position').order('created_at').order('id').range(from, to)),
+    supabase.from('quote_sections').select('id, title, position').eq('quote_id', id).order('position').order('created_at').limit(200),
     quote.client_id ? supabase.from('clients').select('*').eq('id', quote.client_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     lang === 'en'
       ? supabase.from('quote_translations').select('*').eq('quote_id', id).eq('lang', 'en').maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     supabase.from('company_profiles').select('*').eq('tenant_id', ctx.tenant.id).maybeSingle(),
   ]);
-  const failed = clientRes.error ?? translationRes.error ?? profileRes.error;
+  const failed = sectionsRes.error ?? clientRes.error ?? translationRes.error ?? profileRes.error;
   if (failed) throw new Error(failed.message);
   const profile = profileRes.data;
 
@@ -77,6 +78,7 @@ export default async function PrintPage({
     client: clientRes.data,
     quote,
     items,
+    sections: sectionsRes.data ?? [],
     translation: tr,
     override: {
       template: sp.modele ? resolvePrintTemplate(sp.modele) : undefined,
