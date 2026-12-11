@@ -144,6 +144,9 @@ export interface PrintDoc {
   /** Lots dans l'ordre d'impression ; `null` quand le devis n'a aucun lot (alors, articles puis main d'œuvre). */
   groups: PrintGroup[] | null;
   numbering: NumberingStyle;
+  /** `proforma` : le titre devient « Facture pro forma » et `notice` porte la mention « sans valeur de facture ». */
+  kind: 'quote' | 'proforma';
+  notice: string | null;
   /** Sous-totaux des deux sections ; `hasLabor` : la main d'œuvre est présentée à part. */
   sections: { hasLabor: boolean; articles: number; labor: number };
   totals: { subtotal: number; discountPct: number; discount: number; tvaRate: number; tax: number; total: number };
@@ -183,6 +186,9 @@ export interface PrintProfileInput {
 }
 export interface PrintSource {
   lang: DocLang;
+  /** Absent = devis. Pro forma : `quote.number` est le numéro PF-… et `reference` celui du devis d'origine. */
+  kind?: 'quote' | 'proforma';
+  reference?: string | null;
   tenantName: string;
   profile: PrintProfileInput | null;
   client: { name: string; address: string | null; phone: string | null; email: string | null; tax_id: string | null } | null;
@@ -218,7 +224,8 @@ const clean = (v: string | null | undefined): string | null => {
 
 export function buildPrintDoc(src: PrintSource): PrintDoc {
   const { lang, profile, quote } = src;
-  const L = DOC_LABELS[lang];
+  const isProforma = src.kind === 'proforma';
+  const L = isProforma ? { ...DOC_LABELS[lang], quote: DOC_LABELS[lang].proforma, amountWordsLead: DOC_LABELS[lang].proformaWordsLead } : DOC_LABELS[lang];
   const tr = src.translation;
   const trItems = new Map((tr?.items ?? []).map((i) => [i.id, i]));
 
@@ -308,6 +315,8 @@ export function buildPrintDoc(src: PrintSource): PrintDoc {
     lines,
     groups: hasLots ? printGroups : null,
     numbering,
+    kind: isProforma ? 'proforma' : 'quote',
+    notice: isProforma ? `${DOC_LABELS[lang].proformaNotice}${src.reference ? ` ${DOC_LABELS[lang].quoteRef} ${src.reference}.` : ''}` : null,
     sections: { hasLabor: lines.some((l) => l.kind === 'labor'), articles: amounts.articles, labor: amounts.labor },
     totals: {
       subtotal: Number(quote.subtotal),

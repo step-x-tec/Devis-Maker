@@ -33,6 +33,7 @@ select test.ok(
     'public.ai_credits(uuid)',
     'public.ai_refund(uuid)',
     'public.am_i_platform_admin()',
+    'public.convert_proforma(uuid,uuid)',
     'public.create_tenant(text,text,text)',
     'public.duplicate_quote(uuid,uuid,text)',
     'public.redeem_license(uuid,text)',
@@ -72,7 +73,7 @@ select test.ok(
   (select array_agg(c.relname::text order by c.relname::text) from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname <> 'zz_future_tbl')
   = array['ai_usage_events','audit_log','catalog_items','clients','company_profiles','invoices','item_progress','labor_rates','license_keys','memberships','payments','plans','platform_admins',
-          'profiles','progress_steps','project_expenses','project_phases','projects','quote_items','quote_sections','quote_template_items','quote_templates','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
+          'profiles','proformas','progress_steps','project_expenses','project_phases','projects','quote_items','quote_sections','quote_template_items','quote_templates','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
   'liste exacte des tables de public');
 
 select test.ok(
@@ -81,7 +82,7 @@ select test.ok(
        from information_schema.table_privileges
       where grantee = 'authenticated' and table_schema = 'public' and table_name <> 'zz_future_tbl' group by table_name) t)
   = 'audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | company_profiles:SELECT | invoices:DELETE,SELECT | item_progress:SELECT | labor_rates:DELETE,SELECT | memberships:SELECT | payments:DELETE,SELECT | plans:SELECT | profiles:SELECT'
-    || ' | progress_steps:DELETE,SELECT | project_expenses:DELETE,SELECT | project_phases:DELETE,SELECT | projects:DELETE,SELECT'
+    || ' | proformas:DELETE,SELECT | progress_steps:DELETE,SELECT | project_expenses:DELETE,SELECT | project_phases:DELETE,SELECT | projects:DELETE,SELECT'
     || ' | quote_items:DELETE,SELECT | quote_sections:DELETE,SELECT | quote_template_items:DELETE,SELECT | quote_templates:DELETE,SELECT | quote_translations:DELETE,SELECT | quotes:DELETE,SELECT | support_messages:SELECT'
     || ' | support_threads:SELECT | tenant_glossary:DELETE,SELECT | tenants:SELECT',
   'droits de table exacts pour authenticated (aucun droit sur license_keys en table, platform_admins, ai_usage_events)');
@@ -107,6 +108,8 @@ select test.ok(
     || ' | payments.INSERT=amount,created_by,id,invoice_id,method,paid_on,provider,reference,tenant_id'
     || ' | payments.UPDATE=amount,method,paid_on,provider,reference'
     || ' | profiles.UPDATE=display_name,locale,phone'
+    || ' | proformas.INSERT=created_by,id,notes,quote_id,tenant_id,valid_until'
+    || ' | proformas.UPDATE=notes,status,valid_until'
     || ' | progress_steps.INSERT=done,id,item_id,label,position,project_id,tenant_id'
     || ' | progress_steps.UPDATE=done,label,position'
     || ' | project_expenses.INSERT=amount,created_by,id,incurred_on,kind,label,project_id,qty,supplier,tenant_id,unit'

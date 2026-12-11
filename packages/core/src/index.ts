@@ -18,3 +18,4 @@ export * from './search';
 export * from './projects-progress';
 export * from './progress';
 export * from './sections';
+export * from './proforma';

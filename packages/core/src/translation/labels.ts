@@ -38,6 +38,12 @@ export interface DocLabels {
   laborSubtotal: string;
   /** Total d'un lot (« Total lot ») et libellé des lignes sans lot quand le devis a des lots. */
   lotTotal: string;
+  /** Facture pro forma : titre du document et mention obligatoire « sans valeur de facture ». */
+  proforma: string;
+  proformaNotice: string;
+  /** Phrase du montant en lettres pour une pro forma (« Arrêtée la présente… »). */
+  proformaWordsLead: string;
+  quoteRef: string;
   otherLines: string;
   ofArticles: string;
   page: string;
@@ -82,6 +88,10 @@ export const DOC_LABELS: Record<DocLang, DocLabels> = {
     articlesSubtotal: 'Sous-total articles',
     laborSubtotal: "Sous-total main d'œuvre",
     lotTotal: 'Total',
+    proforma: 'Facture pro forma',
+    proformaNotice: 'Document sans valeur de facture : la facture définitive sera établie à l’exécution de la commande.',
+    proformaWordsLead: 'Arrêtée la présente facture pro forma à la somme de',
+    quoteRef: 'Réf. devis',
     otherLines: 'Autres prestations',
     ofArticles: 'des articles',
     page: 'Page',
@@ -123,6 +133,10 @@ export const DOC_LABELS: Record<DocLang, DocLabels> = {
     articlesSubtotal: 'Materials subtotal',
     laborSubtotal: 'Labour subtotal',
     lotTotal: 'Total',
+    proforma: 'Proforma invoice',
+    proformaNotice: 'This proforma invoice is not a tax invoice: the final invoice will be issued when the order is fulfilled.',
+    proformaWordsLead: 'This proforma invoice is closed at the sum of',
+    quoteRef: 'Quote ref.',
     otherLines: 'Other items',
     ofArticles: 'of materials',
     page: 'Page',

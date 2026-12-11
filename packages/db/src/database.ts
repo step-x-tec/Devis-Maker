@@ -198,6 +198,29 @@ export interface Database {
         Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null; kind?: 'article' | 'labor'; pct?: number | null; section_id?: string | null };
         Relationships: [];
       };
+      proformas: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          quote_id: string;
+          number: string | null;
+          status: 'draft' | 'issued' | 'converted' | 'void';
+          valid_until: string | null;
+          notes: string | null;
+          issued_on: string | null;
+          total: number | null;
+          snapshot: Json | null;
+          issuer: Json | null;
+          recipient: Json | null;
+          invoice_id: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: { id?: string; tenant_id: string; quote_id: string; valid_until?: string | null; notes?: string | null; created_by: string };
+        Update: { valid_until?: string | null; notes?: string | null; status?: 'draft' | 'issued' | 'void' };
+        Relationships: [];
+      };
       quote_sections: {
         Row: { id: string; tenant_id: string; quote_id: string; title: string; position: number; created_at: string };
         Insert: { id?: string; tenant_id: string; quote_id: string; title: string; position?: number };
@@ -626,6 +649,10 @@ export interface Database {
       };
       duplicate_quote: {
         Args: { p_source: string; p_new_id?: string; p_title?: string | null };
+        Returns: string;
+      };
+      convert_proforma: {
+        Args: { p_proforma: string; p_invoice?: string };
         Returns: string;
       };
       ai_consume: { Args: { p_tenant: string; p_kind: 'translate_quote' }; Returns: string };

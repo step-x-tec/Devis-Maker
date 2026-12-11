@@ -22,7 +22,7 @@ import { translationStatus, useSourceHash } from './translation-status';
 
 import { ActionsBar } from './editor/actions-bar';
 import { ProjectLink } from './editor/project-link';
-import { BillingLink } from './editor/billing-link';
+import { BillingLink, ProformaLink } from './editor/billing-link';
 import { HeaderCard } from './editor/header-card';
 import { LinesCard } from './editor/lines-card';
 import { LaborCard } from './editor/labor-card';
@@ -262,6 +262,7 @@ export function QuoteEditor({
             <Lock className="size-3.5" aria-hidden /> Devis accepté : lignes verrouillées
           </span>
         ) : null}
+        <ProformaLink quoteId={quoteId} />
         {locked ? <BillingLink quoteId={quoteId} /> : null}
         {locked ? <ProjectLink quoteId={quoteId} title={head.title} canWrite={canWrite} projectId={projectId} onStarted={setProjectId} /> : null}
       </div>
