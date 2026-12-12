@@ -13,9 +13,7 @@ export interface ItemPriceRow {
   unit_price: number;
 }
 
-/** `token_hash` n'est lisible par personne : on liste TOUJOURS les colonnes (un `select('*')` serait refusé). */
-export const PRICE_REQUEST_COLUMNS =
-  'id,tenant_id,quote_id,supplier_name,title,note,markup_pct,auto_apply,status,expires_at,submitted_at,responder_name,responder_comment,offer_valid_until,applied_at,created_by,created_at,updated_at';
+import { PRICE_REQUEST_COLUMNS } from './price-request-columns';
 
 export const priceRequestKeys = {
   quote: (quoteId: string) => ['price-requests', 'quote', quoteId] as const,

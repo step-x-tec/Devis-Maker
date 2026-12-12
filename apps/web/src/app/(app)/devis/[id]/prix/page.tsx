@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getTenantContext } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/paginate';
-import { PRICE_REQUEST_COLUMNS } from '@/lib/price-request-queries';
+import { PRICE_REQUEST_COLUMNS } from '@/lib/price-request-columns';
 import { PriceRequestsView } from '@/components/price-requests/price-requests-view';
 
 export const metadata: Metadata = { title: 'Demandes de prix' };
