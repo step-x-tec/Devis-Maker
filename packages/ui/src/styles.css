@@ -7,6 +7,13 @@
   --muted: #5f5a52;
   --line: #d9d3c6;
   --ring: #cf4a0a;
+  /* Surfaces en couches : creux (champs, pistes) < fond < plaque (cartes) < dalle (le moment fort) */
+  --sunken: #e6e1d6;
+  --slab: #22201c;
+  --slab-ink: #f6f1e6;
+  --slab-muted: #b4ad9d;
+  --slab-line: #3a362e;
+  --shadow-raise: 0 1px 0 rgb(28 26 23 / 0.04), 0 8px 18px -8px rgb(28 26 23 / 0.28);
   color-scheme: light dark;
 }
 
@@ -19,6 +26,12 @@
   --muted: #a8a193;
   --line: #353128;
   --ring: #ff8a4a;
+  --sunken: #100f0c;
+  --slab: #2a2721;
+  --slab-ink: #f6f1e6;
+  --slab-muted: #b4ad9d;
+  --slab-line: #403b32;
+  --shadow-raise: 0 1px 0 rgb(0 0 0 / 0.3), 0 10px 22px -8px rgb(0 0 0 / 0.7);
   color-scheme: dark;
 }
 
@@ -31,6 +44,12 @@
     --muted: #a8a193;
     --line: #353128;
     --ring: #ff8a4a;
+    --sunken: #100f0c;
+    --slab: #2a2721;
+    --slab-ink: #f6f1e6;
+    --slab-muted: #b4ad9d;
+    --slab-line: #403b32;
+    --shadow-raise: 0 1px 0 rgb(0 0 0 / 0.3), 0 10px 22px -8px rgb(0 0 0 / 0.7);
   }
 }
 
@@ -40,6 +59,11 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-sunken: var(--sunken);
+  --color-slab: var(--slab);
+  --color-slab-ink: var(--slab-ink);
+  --color-slab-muted: var(--slab-muted);
+  --color-slab-line: var(--slab-line);
   --color-ring: var(--ring);
 }
 
@@ -83,11 +107,22 @@
   --shadow-md: 0 2px 6px rgb(28 26 23 / 0.1);
   --shadow-lg: 0 10px 28px rgb(28 26 23 / 0.18);
 
-  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  /* Squelette : un reflet qui traverse la forme (plus lisible qu'un simple clignotement) */
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   @keyframes shimmer {
-    0% { opacity: 1; }
-    50% { opacity: 0.45; }
-    100% { opacity: 1; }
+    from { background-position: 150% 0; }
+    to { background-position: -50% 0; }
+  }
+  /* Une barre se remplit depuis zéro à l'affichage : on voit l'avancement se construire */
+  --animate-grow: grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  @keyframes grow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  --animate-check: check 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  @keyframes check {
+    from { opacity: 0; transform: scale(0.5); }
+    to { opacity: 1; transform: none; }
   }
   --animate-pop: pop 0.16s ease-out;
   --animate-sheet: sheet 0.2s ease-out;
@@ -102,6 +137,40 @@
 }
 
 html { -webkit-text-size-adjust: 100%; }
+
+/* ── Signature visuelle : la bande de balisage de chantier (orange / anthracite) ── */
+.hazard {
+  background: repeating-linear-gradient(-45deg, #cf4a0a 0 9px, #22201c 9px 18px);
+}
+/* Dalle anthracite avec quadrillage de plan en filigrane, estompé vers la droite */
+.slab {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--slab);
+  color: var(--slab-ink);
+}
+.slab::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: linear-gradient(100deg, #000 0%, transparent 75%);
+  mask-image: linear-gradient(100deg, #000 0%, transparent 75%);
+}
+/* Chiffres : alignés en colonnes, jamais de saut de largeur */
+.num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum', 'lnum'; }
+/* Squelettes : reflet */
+.skel {
+  background-image: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+  background-size: 250% 100%;
+}
+:root[data-theme='dark'] .skel { background-image: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.07) 50%, transparent 70%); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .skel { background-image: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.07) 50%, transparent 70%); }
+}
 body {
   background: var(--bg);
   color: var(--ink);

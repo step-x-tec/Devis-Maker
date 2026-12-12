@@ -5,3 +5,4 @@ export * from './suggest-input';
 export * from './overlays';
 export * from './logo';
 export * from './confirm-dialog';
+export * from './illustrations';

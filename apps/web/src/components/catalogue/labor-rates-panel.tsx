@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { HardHat, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button, Card, Dialog, EmptyState, Field, Input, Select, SuggestInput, useToast } from '@devispro/ui';
 import { formatMoney, friendlyError, laborRateSchema } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -79,7 +79,7 @@ export function LaborRatesPanel({ initialRates }: { initialRates: LaborRateRow[]
 
       {rates.length === 0 ? (
         <EmptyState
-          icon={<HardHat className="size-8" />}
+          art="site"
           title="Aucun taux enregistré"
           description="Commencez par vos métiers les plus courants, puis renseignez le coût d'une journée ou d'une heure."
           action={

@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { LogOut, Plus } from 'lucide-react';
-import { Badge, LogoMark, Select, cn } from '@devispro/ui';
+import { Badge, LogoMark, Monogram, Select, buttonClass, cn } from '@devispro/ui';
 import { setActiveTenant } from '@/lib/actions';
 import { MobileNav } from './mobile-nav';
 import { NAV, NAV_GROUP_LABEL, PLAN_LABEL, isActive } from './nav-items';
@@ -63,13 +63,19 @@ export function AppShell({
             ))}
           </Select>
         ) : (
-          <p className="mb-3 truncate px-2 text-sm font-medium">{tenantName}</p>
+          <div className="mb-3 flex items-center gap-2.5 rounded-lg bg-sunken/70 p-2">
+            <Monogram name={tenantName} className="size-8" />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold leading-tight">{tenantName}</span>
+              <span className="block text-xs text-muted">Plan {PLAN_LABEL[plan] ?? plan}</span>
+            </span>
+          </div>
         )}
 
         {canWrite ? (
           <Link
             href="/devis?nouveau=1"
-            className="mb-3 flex h-10 items-center justify-center gap-2 rounded-lg bg-brand-600 px-3 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            className={buttonClass('primary', 'md', 'mb-4 h-10 w-full')}
           >
             <Plus className="size-4" aria-hidden /> Nouveau devis
           </Link>
@@ -78,18 +84,19 @@ export function AppShell({
         <nav className="flex flex-1 flex-col gap-3 overflow-y-auto" aria-label="Navigation principale">
           {groups.map(({ g, items }) => (
             <div key={g} className="space-y-1">
-              {g !== 'work' ? <p className="px-3 pb-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">{NAV_GROUP_LABEL[g]}</p> : null}
+              {g !== 'work' ? <p className="px-3 pb-0.5 pt-1 text-xs font-semibold text-muted/90">{NAV_GROUP_LABEL[g]}</p> : null}
               {items.map(({ href, label, icon: Icon }) => (
                 <Link
                   key={href}
                   href={href}
                   aria-current={active(href) ? 'page' : undefined}
                   className={cn(
-                    'flex h-10 items-center gap-3 rounded-lg border-l-[3px] px-3 text-sm font-medium transition-colors',
-                    active(href) ? 'border-brand-600 bg-ink/[0.05] font-semibold text-ink' : 'border-transparent text-muted hover:bg-ink/[0.04] hover:text-ink',
+                    'group relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
+                    active(href) ? 'bg-sunken font-semibold text-ink shadow-[inset_0_0_0_1px_rgb(28_26_23/0.06)]' : 'text-muted hover:bg-ink/[0.04] hover:text-ink',
                   )}
                 >
-                  <Icon className="size-[18px]" aria-hidden />
+                  {active(href) ? <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-r-sm bg-brand-600" /> : null}
+                  <Icon className={cn('size-[18px] transition-colors', active(href) ? 'text-brand-600 dark:text-brand-400' : 'group-hover:text-ink')} aria-hidden />
                   {label}
                 </Link>
               ))}
@@ -98,9 +105,6 @@ export function AppShell({
         </nav>
 
         <div className="space-y-2 border-t border-line pt-3">
-          <div className="flex items-center justify-between px-2">
-            <Badge tone="brand">{PLAN_LABEL[plan] ?? plan}</Badge>
-          </div>
           <p className="truncate px-2 text-xs text-muted" title={email}>
             {email}
           </p>
@@ -115,11 +119,11 @@ export function AppShell({
       {/* Contenu */}
       <div className="min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-8">
         <header className="no-print sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
-          <span className="flex min-w-0 items-center gap-2.5"><LogoMark className="size-7" /><span className="truncate font-bold tracking-tight">{tenantName}</span></span>
+          <span className="flex min-w-0 items-center gap-2.5"><LogoMark className="size-8" /><span className="truncate font-bold tracking-tight">{tenantName}</span></span>
           <span className="flex items-center gap-2">
             <Badge tone="brand">{PLAN_LABEL[plan] ?? plan}</Badge>
             {canWrite ? (
-              <Link href="/devis?nouveau=1" aria-label="Nouveau devis" className="grid size-11 place-items-center rounded-lg bg-brand-600 text-white active:bg-brand-700">
+              <Link href="/devis?nouveau=1" aria-label="Nouveau devis" className={buttonClass('primary', 'md', 'size-11 px-0')}>
                 <Plus className="size-5" aria-hidden />
               </Link>
             ) : null}

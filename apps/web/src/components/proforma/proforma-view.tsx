@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, FileCheck2, Plus } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { Button, Card, EmptyState, PageHeader } from '@devispro/ui';
 import { friendlyError } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -78,7 +78,7 @@ export function ProformaView({ quote, initial }: { quote: ProformaQuote; initial
       <div className="space-y-4">
         {proformas.length === 0 ? (
           <EmptyState
-            icon={<FileCheck2 className="size-8" />}
+            art="quotes"
             title="Aucune pro forma pour ce devis"
             description={quote.itemCount === 0 ? "Ajoutez d'abord des lignes au devis : la pro forma en reprend le contenu." : "Créez un brouillon, réglez la validité, puis émettez-le pour lui attribuer un numéro."}
           />

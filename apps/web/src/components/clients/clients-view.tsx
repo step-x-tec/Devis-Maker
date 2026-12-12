@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Mail, Pencil, Phone, Plus, Trash2, Users } from 'lucide-react';
+import { Mail, Pencil, Phone, Plus, Trash2 } from 'lucide-react';
 import { Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Textarea, useToast } from '@devispro/ui';
 import { clientSchema, friendlyError, makeMatcher } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -58,7 +58,7 @@ export function ClientsView({ initialData }: { initialData: ClientRow[] }) {
 
       {clients.length === 0 ? (
         <EmptyState
-          icon={<Users className="size-8" />}
+          art="people"
           title="Aucun client"
           description="Ajoutez vos clients pour les retrouver à chaque nouveau devis."
           action={canWrite ? <Button onClick={() => setEditing('new')}>Ajouter un client</Button> : undefined}

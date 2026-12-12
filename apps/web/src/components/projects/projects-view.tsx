@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { HardHat, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Progress, Select } from '@devispro/ui';
 import { PROJECT_STATUS_LABEL, formatDate, friendlyError, makeMatcher, toIsoDate } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -127,7 +127,7 @@ export function ProjectsView({
 
       {projects.length === 0 ? (
         <EmptyState
-          icon={<HardHat className="size-8" />}
+          art="site"
           title="Aucun chantier pour l'instant"
           description="Quand un client accepte un devis, démarrez le chantier : vous suivez l'avancement ligne par ligne, notez vos dépenses et voyez votre marge réelle."
           action={canWrite ? <Button onClick={openDialog}>Démarrer un chantier</Button> : undefined}

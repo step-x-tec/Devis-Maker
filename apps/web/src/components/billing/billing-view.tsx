@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Receipt } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Card, EmptyState, PageHeader } from '@devispro/ui';
 import { formatMoney, summarizeBilling, toIsoDate } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -84,7 +84,7 @@ export function BillingView({ quote, initialInvoices, initialPayments }: { quote
       <div className="space-y-4">
         {live.length === 0 ? (
           <EmptyState
-            icon={<Receipt className="size-8" />}
+            art="invoices"
             title="Aucune facture pour ce devis"
             description="Prévoyez l'échéancier : un acompte à la commande, des situations pendant le chantier, puis le solde. Chaque tranche devient une facture numérotée quand vous l'émettez."
           />

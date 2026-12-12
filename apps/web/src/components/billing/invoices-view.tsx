@@ -2,8 +2,8 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Receipt } from 'lucide-react';
 import { Badge, Card, EmptyState, PageHeader, cn } from '@devispro/ui';
+import { Amount } from '../amount';
 import { INVOICE_STATE_LABEL, formatDate, formatMoney, invoiceState, makeMatcher, toIsoDate, type InvoiceState } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { useAllInvoices, type InvoiceRow } from '@/lib/billing-queries';
@@ -78,15 +78,15 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
         <div key={cur} className="mb-4 grid gap-2 sm:grid-cols-3 sm:gap-3">
           <Card className="flex items-baseline justify-between gap-3 p-3 sm:block sm:space-y-1 sm:p-4">
             <p className="text-xs text-muted">À encaisser</p>
-            <p className="text-base font-semibold tabular-nums sm:text-lg">{formatMoney(Number(t.collect) / 100, cur)}</p>
+            <p className="text-base font-semibold tabular-nums sm:text-lg"><Amount value={Number(t.collect) / 100} currency={cur} /></p>
           </Card>
           <Card className="flex items-baseline justify-between gap-3 p-3 sm:block sm:space-y-1 sm:p-4">
             <p className="text-xs text-muted">En retard</p>
-            <p className={cn('text-base font-semibold tabular-nums sm:text-lg', t.overdue > 0n && 'text-red-600 dark:text-red-400')}>{formatMoney(Number(t.overdue) / 100, cur)}</p>
+            <p className={cn('text-base font-semibold tabular-nums sm:text-lg', t.overdue > 0n && 'text-red-600 dark:text-red-400')}><Amount value={Number(t.overdue) / 100} currency={cur} /></p>
           </Card>
           <Card className="flex items-baseline justify-between gap-3 p-3 sm:block sm:space-y-1 sm:p-4">
             <p className="text-xs text-muted">Déjà encaissé</p>
-            <p className="text-base font-semibold tabular-nums text-emerald-600 sm:text-lg dark:text-emerald-400">{formatMoney(Number(t.paid) / 100, cur)}</p>
+            <p className="text-base font-semibold tabular-nums text-emerald-600 sm:text-lg dark:text-emerald-400"><Amount value={Number(t.paid) / 100} currency={cur} /></p>
           </Card>
         </div>
       ))}
@@ -116,7 +116,7 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
 
       {rows.length === 0 ? (
         <EmptyState
-          icon={<Receipt className="size-8" />}
+          art="invoices"
           title="Aucune facture pour l'instant"
           description="Ouvrez un devis accepté et choisissez « Facturation » : prévoyez l'acompte et le solde, émettez les factures, enregistrez les paiements reçus."
           action={
@@ -149,7 +149,7 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="text-right">
-                        <p className="font-semibold tabular-nums">{formatMoney(inv.total, cur)}</p>
+                        <p className="font-semibold"><Amount value={inv.total} currency={cur} /></p>
                         {inv.status === 'issued' && inv.paid > 0 ? <p className="text-xs text-muted tabular-nums">payé {formatMoney(inv.paid, cur)}</p> : null}
                       </div>
                       <Badge tone={STATE_TONE[state]}>{INVOICE_STATE_LABEL[state]}</Badge>

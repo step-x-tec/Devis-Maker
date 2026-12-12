@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { LayoutTemplate, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, useToast } from '@devispro/ui';
 import { countryByCode, friendlyError, parseBreakdown } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -77,7 +77,7 @@ export function TemplatesView({
 
       {own.length === 0 ? (
         <EmptyState
-          icon={<LayoutTemplate className="size-8" />}
+          art="templates"
           title="Aucun modèle pour l’instant"
           description="Créez un modèle à partir d’un de vos devis (lignes, sous-détails de prix et conditions sont conservés), ou composez-en un de zéro. Rien n’est préinstallé : vos modèles reflètent vos prix et votre façon de travailler."
           action={

@@ -154,7 +154,7 @@ export function CatalogueView({
 
           {items.length === 0 ? (
             <EmptyState
-              icon={<BookOpen className="size-8" />}
+              art="catalogue"
               title="Bibliothèque vide"
               description="Enregistrez vos fournitures et prestations habituelles avec leur prix : elles se retrouvent en quelques lettres dans chaque devis. Vous pouvez aussi enregistrer une ligne directement depuis un devis."
               action={canWrite ? <Button onClick={() => setEditing('new')}>Ajouter un article</Button> : undefined}

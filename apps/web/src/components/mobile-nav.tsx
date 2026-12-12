@@ -25,20 +25,20 @@ export function MobileNav({ tenantId, tenants, plan, email }: { tenantId: string
   // Un changement d'écran referme la feuille
   React.useEffect(() => setOpen(false), [pathname]);
 
-  const tab = 'relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold';
-  const bar = (on: boolean) => (on ? <span aria-hidden className="absolute inset-x-5 top-0 h-[3px] rounded-b-sm bg-brand-600" /> : null);
+  const tab = 'group relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors active:bg-ink/5';
+  const bar = (on: boolean) => (on ? <span aria-hidden className="absolute inset-x-6 top-0 h-[3px] animate-check rounded-b-sm bg-brand-600" /> : null);
   return (
     <>
       <nav
         aria-label="Navigation principale"
-        className="no-print fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_18px_-12px_rgb(28_26_23/0.4)] backdrop-blur lg:hidden"
       >
         {primary.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
             <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={cn(tab, active ? 'text-ink' : 'text-muted')}>
               {bar(active)}
-              <Icon className="size-[22px]" aria-hidden />
+              <Icon className={cn('size-[22px] transition-colors', active && 'text-brand-600 dark:text-brand-400')} aria-hidden />
               {label}
             </Link>
           );

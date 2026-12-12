@@ -1,7 +1,9 @@
 import Link from 'next/link';
-import { AlertTriangle, ChevronRight, FileText, HardHat, Receipt, Send } from 'lucide-react';
-import { Badge, Button, Card, EmptyState, Progress, cn } from '@devispro/ui';
+import { AlertTriangle, CheckCircle2, ChevronRight, FileText, HardHat, Receipt, Send } from 'lucide-react';
+import { Badge, Button, Card, EmptyState, LIFT, Progress, cn } from '@devispro/ui';
 import { QUOTE_STATUS_LABEL, formatMoney, formatRelative, usagePercent, type QuoteStatus } from '@devispro/core';
+import { Amount } from '../amount';
+import { CountUp } from './count-up';
 
 const STATUS_TONE: Record<QuoteStatus, 'neutral' | 'info' | 'success' | 'danger' | 'warning'> = {
   draft: 'neutral',
@@ -18,6 +20,8 @@ export interface DashboardData {
   toCollect: number;
   overdue: number;
   overdueCount: number;
+  /** Factures en retard, les plus anciennes d'abord (3 au plus) : ce qu'il faut relancer en premier. */
+  lateInvoices: { id: string; number: string; label: string; daysLate: number; due: number }[];
   /** Devis envoyés, sans réponse. */
   pendingCount: number;
   pendingTotal: number;
@@ -34,15 +38,9 @@ export function DashboardView({ d }: { d: DashboardData }) {
   const cur = d.currency;
   return (
     <div className="space-y-5">
-      <section aria-label="À traiter" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile
-          href="/factures"
-          icon={<Receipt className="size-4" aria-hidden />}
-          label="À encaisser"
-          value={formatMoney(d.toCollect, cur)}
-          hint={d.overdueCount > 0 ? `${formatMoney(d.overdue, cur)} en retard` : d.toCollect > 0 ? 'Aucun retard' : 'Rien en attente'}
-          alert={d.overdueCount > 0}
-        />
+      <Hero d={d} />
+
+      <section aria-label="À suivre" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Tile
           href="/devis"
           icon={<Send className="size-4" aria-hidden />}
@@ -55,27 +53,27 @@ export function DashboardView({ d }: { d: DashboardData }) {
           icon={<HardHat className="size-4" aria-hidden />}
           label="Chantiers en cours"
           value={String(d.projectsActive)}
-          hint={d.projectsActive > 0 ? `${d.projects.filter((p) => p.late).length} en retard` : 'Aucun chantier'}
+          hint={d.projectsActive > 0 ? (d.projects.some((p) => p.late) ? `${d.projects.filter((p) => p.late).length} en retard` : 'Aucun retard') : 'Aucun chantier'}
           alert={d.projects.some((p) => p.late)}
         />
-        <Tile href="/devis" icon={<FileText className="size-4" aria-hidden />} label="Devis acceptés" value={formatMoney(d.acceptedTotal, cur)} hint="Total des devis acceptés" tone="success" />
+        <Tile href="/devis" icon={<FileText className="size-4" aria-hidden />} label="Devis acceptés" amount={{ value: d.acceptedTotal, currency: cur }} hint="Total des devis acceptés" tone="success" wide />
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_18rem]">
-        <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="min-w-0 space-y-5">
           {d.projectsActive > 0 ? (
             <Card>
               <SectionHeader title="Chantiers en cours" href="/chantiers" />
               <ul className="divide-y divide-line">
                 {d.projects.map((p) => (
                   <li key={p.id}>
-                    <Link href={`/chantiers/${p.id}`} className="block py-3 hover:bg-ink/[0.03]">
+                    <Link href={`/chantiers/${p.id}`} className="-mx-2 block rounded-lg px-2 py-3 transition-colors hover:bg-ink/[0.04]">
                       <div className="flex items-baseline justify-between gap-3">
                         <p className="truncate text-sm font-medium">{p.name}</p>
-                        <span className="shrink-0 text-sm font-semibold tabular-nums">{p.pct.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</span>
+                        <span className="num shrink-0 text-sm font-semibold">{p.pct.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</span>
                       </div>
                       <div className="mt-1.5">
-                        <Progress value={p.pct} tone={p.late ? 'danger' : 'brand'} label={`Avancement : ${p.name}`} />
+                        <Progress value={p.pct} tone={p.late ? 'danger' : p.pct >= 100 ? 'success' : 'brand'} label={`Avancement : ${p.name}`} />
                       </div>
                       {p.due_on ? (
                         <p className={cn('mt-1 text-xs', p.late ? 'font-medium text-red-700 dark:text-red-300' : 'text-muted')}>
@@ -101,7 +99,7 @@ export function DashboardView({ d }: { d: DashboardData }) {
               <ul className="divide-y divide-line">
                 {d.recent.map((q) => (
                   <li key={q.id}>
-                    <Link href={`/devis/${q.id}`} className="flex items-center justify-between gap-3 py-3 hover:bg-ink/[0.03]">
+                    <Link href={`/devis/${q.id}`} className="group -mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-ink/[0.04]">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{q.title}</p>
                         <p className="text-xs text-muted">
@@ -109,7 +107,7 @@ export function DashboardView({ d }: { d: DashboardData }) {
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span className="text-sm font-semibold tabular-nums">{formatMoney(q.total, q.currency)}</span>
+                        <Amount value={q.total} currency={q.currency} className="text-sm font-semibold" />
                         <Badge tone={STATUS_TONE[q.status]}>{QUOTE_STATUS_LABEL[q.status]}</Badge>
                       </div>
                     </Link>
@@ -118,7 +116,7 @@ export function DashboardView({ d }: { d: DashboardData }) {
               </ul>
             ) : (
               <EmptyState
-                icon={<FileText className="size-8" />}
+                art="quotes"
                 title="Aucun devis pour l'instant"
                 description="Créez votre premier devis en moins d'une minute."
                 action={
@@ -133,7 +131,7 @@ export function DashboardView({ d }: { d: DashboardData }) {
           </Card>
         </div>
 
-        <Card className="h-fit">
+        <Card className="h-fit min-w-0">
           <h2 className="font-semibold">Votre plan</h2>
           <p className="mb-4 mt-0.5 text-sm text-muted">
             {d.plan.name}
@@ -175,15 +173,74 @@ function SectionHeader({ title, href }: { title: string; href: string }) {
   );
 }
 
-function Tile({ href, icon, label, value, hint, alert, tone }: { href: string; icon: React.ReactNode; label: string; value: string; hint: string; alert?: boolean; tone?: 'success' }) {
+function Hero({ d }: { d: DashboardData }) {
+  const cur = d.currency;
   return (
-    <Link href={href} className="block min-w-0 border border-line bg-surface p-3.5 shadow-sm transition-colors hover:bg-ink/[0.03] sm:p-4 [border-radius:var(--radius-xl)]">
-      <p className="flex items-center gap-1.5 text-xs text-muted">
+    <section aria-label="À encaisser" className="slab overflow-hidden rounded-xl border border-slab-line shadow-md">
+      <div aria-hidden className="hazard h-1.5" />
+      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-10">
+        <div className="min-w-0">
+          <Link href="/factures" className="inline-flex items-center gap-1.5 text-sm font-medium text-slab-muted hover:text-slab-ink">
+            <Receipt className="size-4" aria-hidden /> À encaisser <ChevronRight className="size-4" aria-hidden />
+          </Link>
+          <p className="mt-2 text-[2rem] font-bold leading-none tracking-[-0.03em] sm:text-[2.75rem]" aria-label={formatMoney(d.toCollect, cur)}>
+            <CountUp value={d.toCollect} currency={cur} />
+          </p>
+          <p className="mt-3 text-sm text-slab-muted">
+            {d.overdueCount > 0
+              ? `Dont ${formatMoney(d.overdue, cur)} en retard sur ${d.overdueCount} facture${d.overdueCount > 1 ? 's' : ''}.`
+              : d.toCollect > 0
+                ? 'Toutes les factures émises sont dans les délais.'
+                : 'Aucune facture émise en attente de paiement.'}
+          </p>
+        </div>
+
+        {d.lateInvoices.length > 0 ? (
+          <div className="min-w-0">
+            <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-amber-300">
+              <AlertTriangle className="size-4" aria-hidden /> À relancer en premier
+            </p>
+            <ul className="divide-y divide-slab-line">
+              {d.lateInvoices.map((i) => (
+                <li key={i.id}>
+                  <Link href="/factures" className="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-white/5">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium">{i.number}</span>
+                      <span className="block truncate text-xs text-slab-muted">
+                        {i.label} · {i.daysLate} j de retard
+                      </span>
+                    </span>
+                    <Amount value={i.due} currency={cur} className="shrink-0 text-sm font-semibold" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <div className="flex min-w-0 items-center gap-3 self-center rounded-lg border border-slab-line bg-white/[0.03] p-4">
+            <CheckCircle2 className="size-7 shrink-0 animate-check text-emerald-400" aria-hidden />
+            <p className="text-sm">
+              <span className="block font-semibold">{d.toCollect > 0 ? 'Aucun retard de paiement' : 'Rien à relancer'}</span>
+              <span className="text-slab-muted">{d.toCollect > 0 ? 'Chaque facture est dans son délai.' : 'Émettez une facture depuis un devis accepté.'}</span>
+            </p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Tile({ href, icon, label, value, amount, hint, alert, tone, wide }: { href: string; icon: React.ReactNode; label: string; value?: string; amount?: { value: number; currency: string }; hint: string; alert?: boolean; tone?: 'success'; wide?: boolean }) {
+  return (
+    <Link href={href} className={cn('block min-w-0 border border-line bg-surface p-4 shadow-sm [border-radius:var(--radius-xl)]', wide && 'col-span-2 sm:col-span-1', LIFT)}>
+      <p className="flex items-center gap-1.5 text-sm text-muted">
         {icon}
         {label}
       </p>
-      <p className={cn('mt-1.5 whitespace-nowrap text-base font-semibold tabular-nums sm:text-xl', tone === 'success' && 'text-emerald-700 dark:text-emerald-400')}>{value}</p>
-      <p className={cn('mt-0.5 flex items-start gap-1 text-xs leading-snug', alert ? 'font-medium text-red-700 dark:text-red-300' : 'text-muted')}>
+      <p className={cn('mt-2 text-2xl font-bold leading-none tracking-[-0.02em]', tone === 'success' && 'text-emerald-700 dark:text-emerald-400')}>
+        {amount ? <Amount value={amount.value} currency={amount.currency} /> : <span className="num">{value}</span>}
+      </p>
+      <p className={cn('mt-2 flex items-start gap-1 text-xs leading-snug', alert ? 'font-medium text-red-700 dark:text-red-300' : 'text-muted')}>
         {alert ? <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden /> : null}
         <span>{hint}</span>
       </p>

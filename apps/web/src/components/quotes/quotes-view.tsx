@@ -2,14 +2,14 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { Amount } from '../amount';
 import { useRouter } from 'next/navigation';
-import { Copy, FileText, Plus } from 'lucide-react';
+import { Copy, Plus } from 'lucide-react';
 import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, cn, useToast } from '@devispro/ui';
 import {
   QUOTE_STATUS_LABEL,
   countryByCode,
   formatDate,
-  formatMoney,
   friendlyError,
   makeMatcher,
   quoteCreateSchema,
@@ -144,7 +144,7 @@ export function QuotesView({
 
       {quotes.length === 0 ? (
         <EmptyState
-          icon={<FileText className="size-8" />}
+          art="quotes"
           title="Aucun devis"
           description="Créez votre premier devis : titre, client, puis ajoutez vos lignes."
           action={canWrite ? <Button onClick={() => setCreating(true)}>Créer un devis</Button> : undefined}
@@ -158,7 +158,7 @@ export function QuotesView({
           {list.shown.map((q) => (
             <li key={q.id} className="relative">
               <Link href={`/devis/${q.id}`} prefetch className="block min-w-0">
-                <Card className="space-y-1.5 p-4 transition-shadow hover:shadow-md">
+                <Card interactive className="space-y-1.5 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <p className="line-clamp-2 min-w-0 break-words font-semibold">{q.title}</p>
                     <Badge tone={STATUS_TONE[q.status]} className="shrink-0">
@@ -168,7 +168,7 @@ export function QuotesView({
                   <p className="truncate text-xs text-muted">
                     <span className="font-mono">{q.number}</span> · {q.client_id ? (clientName.get(q.client_id) ?? 'Client') : 'Sans client'} · {formatDate(q.issued_on)}
                   </p>
-                  <p className="text-lg font-semibold tabular-nums">{formatMoney(Number(q.total), q.currency)}</p>
+                  <p className="text-lg font-semibold"><Amount value={Number(q.total)} currency={q.currency} /></p>
                 </Card>
               </Link>
               {canWrite ? (

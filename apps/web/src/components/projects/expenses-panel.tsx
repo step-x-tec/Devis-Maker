@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Pencil, Receipt, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { Badge, Card, Dialog, EmptyState } from '@devispro/ui';
 import { COMPONENT_KIND_LABELS, formatDate, formatMoney, type ExpenseInput } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -41,7 +41,7 @@ export function ExpensesPanel({ projectId, initialExpenses, initialRates }: { pr
 
       {expenses.length === 0 ? (
         <EmptyState
-          icon={<Receipt className="size-8" />}
+          art="invoices"
           title="Aucune dépense saisie"
           description="Notez ce que vous achetez et payez sur ce chantier (matériaux, ouvriers, location…) pour connaître votre marge réelle à tout moment."
         />

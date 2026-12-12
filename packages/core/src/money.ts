@@ -17,6 +17,16 @@ export function formatMoney(amount: number, currency: string = 'XOF', locale: st
   return fmt.format(amount);
 }
 
+/** Montant découpé pour l'affichage : le nombre en grand, la devise en petit. `unitFirst` : devise avant le nombre (€, $…). */
+export function splitMoney(amount: number, currency: string = 'XOF', locale: string = 'fr-FR'): { value: string; unit: string; unitFirst: boolean } {
+  const full = formatMoney(amount, currency, locale);
+  const m = /^(\D*?)\s*(-?[\d\s\u00A0\u202F.,]*\d)\s*(\D*)$/.exec(full);
+  if (!m) return { value: full, unit: '', unitFirst: false };
+  const before = m[1]!.trim();
+  const after = m[3]!.trim();
+  return { value: (m[2] ?? '').trim(), unit: before || after, unitFirst: before !== '' && after === '' };
+}
+
 export function formatDate(value: string | Date | null | undefined, locale: string = 'fr-FR'): string {
   if (!value) return '—';
   const d = typeof value === 'string' ? new Date(value) : value;

@@ -1,17 +1,51 @@
+import { CloudOff, FileText, HardHat } from 'lucide-react';
 import { LogoMark } from '@devispro/ui';
+
+const POINTS = [
+  { icon: FileText, text: 'Devis, pro forma et factures prêts à imprimer' },
+  { icon: HardHat, text: 'Avancement du chantier, ligne par ligne' },
+  { icon: CloudOff, text: 'Continue de fonctionner sans connexion' },
+];
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto grid min-h-dvh w-full max-w-md content-center gap-6 px-4 py-10">
-      <div className="flex items-center gap-3">
-        <LogoMark className="size-11" />
-        <div className="leading-tight">
-          <p className="text-xl font-bold tracking-tight">DevisPro</p>
-          <p className="text-[13px] text-muted">Devis, chantiers et factures du BTP</p>
+    <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+      {/* Panneau de marque (ordinateur) : la signature du produit avant même la connexion */}
+      <aside className="slab no-print hidden flex-col justify-between lg:flex">
+        <div aria-hidden className="hazard h-2" />
+        <div className="px-14 py-12">
+          <div className="flex items-center gap-3">
+            <LogoMark className="size-11" />
+            <p className="text-xl font-bold tracking-tight">DevisPro</p>
+          </div>
+          <h2 className="mt-16 max-w-md text-[2.5rem] font-bold leading-[1.1] tracking-[-0.03em]">Du devis à l’encaissement, sans quitter le chantier.</h2>
+          <ul className="mt-10 space-y-4">
+            {POINTS.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-center gap-3 text-slab-muted">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-slab-line bg-white/[0.04] text-brand-300">
+                  <Icon className="size-[18px]" aria-hidden />
+                </span>
+                {text}
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
-      <div className="rounded-xl border border-line bg-surface p-5 shadow-sm sm:p-7">{children}</div>
-      <p className="text-center text-xs text-muted">© STEP-X Technologies</p>
-    </main>
+        <p className="px-14 pb-10 text-xs text-slab-muted">© STEP-X Technologies</p>
+      </aside>
+
+      <main className="mx-auto grid min-h-dvh w-full max-w-md content-center gap-6 px-4 py-10 lg:max-w-none lg:px-12">
+        <div className="mx-auto w-full max-w-md space-y-6">
+          <div className="flex items-center gap-3 lg:hidden">
+            <LogoMark className="size-11" />
+            <div className="leading-tight">
+              <p className="text-xl font-bold tracking-tight">DevisPro</p>
+              <p className="text-[13px] text-muted">Devis, chantiers et factures du BTP</p>
+            </div>
+          </div>
+          <div className="rounded-xl border border-line bg-surface p-5 shadow-md sm:p-7">{children}</div>
+          <p className="text-center text-xs text-muted lg:hidden">© STEP-X Technologies</p>
+        </div>
+      </main>
+    </div>
   );
 }

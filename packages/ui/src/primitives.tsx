@@ -1,16 +1,21 @@
 import * as React from 'react';
 import { Loader2 } from 'lucide-react';
 import { cn } from './cn';
+import { Illustration, type IllustrationName } from './illustrations';
 
 /* ───────────── Button ───────────── */
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800',
-  secondary: 'bg-surface text-ink border border-slate-300 hover:border-ink/40 hover:bg-black/[0.03] dark:border-line dark:hover:bg-white/5',
-  ghost: 'text-ink hover:bg-black/5 dark:hover:bg-white/10',
-  danger: 'bg-red-600 text-white hover:bg-red-700 active:bg-red-800',
+  // « Plaque » : reflet en haut, ombre franche en bas ; au toucher elle s'enfonce d'un pixel
+  primary:
+    'bg-brand-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_1px_2px_rgb(28_26_23/0.4)] hover:bg-brand-700 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_3px_8px_-2px_rgb(150_50_8/0.55)] active:translate-y-px active:bg-brand-800 active:shadow-none',
+  secondary:
+    'bg-surface text-ink border border-slate-300 shadow-[0_1px_0_rgb(28_26_23/0.06)] hover:border-ink/40 hover:bg-black/[0.025] active:translate-y-px active:shadow-none dark:border-line dark:hover:bg-white/5',
+  ghost: 'text-ink hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/10 dark:active:bg-white/15',
+  danger:
+    'bg-red-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_1px_2px_rgb(28_26_23/0.4)] hover:bg-red-700 active:translate-y-px active:bg-red-800 active:shadow-none',
 };
 const BUTTON_SIZE: Record<ButtonSize, string> = {
   sm: 'h-10 px-3 text-sm sm:h-9',
@@ -24,6 +29,14 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   loading?: boolean;
 }
 
+const BUTTON_BASE =
+  'inline-flex select-none items-center justify-center gap-2 rounded-lg font-semibold transition-[background-color,box-shadow,transform,opacity,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:active:translate-y-0';
+
+/** Classes d'un bouton, pour un lien (`<Link>`) qui doit ressembler exactement à un `Button`. */
+export function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', className?: string) {
+  return cn(BUTTON_BASE, BUTTON_VARIANT[variant], BUTTON_SIZE[size], className);
+}
+
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = 'primary', size = 'md', loading, disabled, className, children, type = 'button', ...rest },
   ref,
@@ -34,12 +47,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cn(
-        'inline-flex select-none items-center justify-center gap-2 rounded-lg font-semibold transition-[background-color,transform,opacity] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60',
-        BUTTON_VARIANT[variant],
-        BUTTON_SIZE[size],
-        className,
-      )}
+      className={buttonClass(variant, size, className)}
       {...rest}
     >
       {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
@@ -50,7 +58,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
 
 /* ───────────── Champs ───────────── */
 export const FIELD_BASE =
-  'w-full rounded-lg border border-slate-300 bg-surface px-3 text-base text-ink placeholder:text-muted/70 transition-shadow focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/25 disabled:opacity-60 dark:border-line sm:text-sm';
+  'w-full rounded-lg border border-slate-300 bg-surface px-3 text-base text-ink shadow-[inset_0_1px_2px_rgb(28_26_23/0.07)] placeholder:text-muted/70 transition-[box-shadow,border-color] hover:border-slate-400 focus:border-brand-600 focus:outline-none focus:ring-[3px] focus:ring-brand-600/20 disabled:opacity-60 dark:border-line dark:hover:border-slate-600 sm:text-sm';
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className, ...rest }, ref) {
@@ -97,9 +105,21 @@ export function Field({
 }
 
 /* ───────────── Surfaces ───────────── */
-export function Card({ className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-5', className)} {...rest} />;
+export function Card({ className, interactive, ...rest }: React.HTMLAttributes<HTMLDivElement> & { interactive?: boolean }) {
+  return (
+    <div
+      className={cn(
+        'rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-5',
+        interactive && 'transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-raise)]',
+        className,
+      )}
+      {...rest}
+    />
+  );
 }
+
+/** À appliquer sur un lien-carte ou une ligne cliquable : même relief qu'une `Card interactive`. */
+export const LIFT = 'transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-raise)] active:translate-y-0 active:shadow-none';
 
 type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'brand';
 const TONE: Record<Tone, string> = {
@@ -113,14 +133,29 @@ const TONE: Record<Tone, string> = {
 export function Badge({ tone = 'neutral', className, ...rest }: React.HTMLAttributes<HTMLSpanElement> & { tone?: Tone }) {
   return (
     <span
-      className={cn('inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ring-1 ring-inset', TONE[tone], className)}
+      className={cn(
+        // Étiquette en minuscules (plus lisible) précédée d'un repère carré de la couleur de l'état
+        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset before:size-1.5 before:rounded-[1px] before:bg-current before:content-[""]',
+        TONE[tone],
+        className,
+      )}
       {...rest}
     />
   );
 }
 
+/** Pastille de l'entreprise : initiale sur une plaque anthracite (repère visuel stable, sans image à charger). */
+export function Monogram({ name, className }: { name: string; className?: string }) {
+  const initial = (name.trim().match(/\p{L}/u)?.[0] ?? '?').toUpperCase();
+  return (
+    <span aria-hidden className={cn('grid size-9 shrink-0 place-items-center rounded-lg bg-slab text-sm font-bold text-slab-ink ring-1 ring-inset ring-white/10', className)}>
+      {initial}
+    </span>
+  );
+}
+
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn('animate-shimmer rounded-lg bg-slate-500/15', className)} />;
+  return <div aria-hidden className={cn('skel animate-shimmer rounded-lg bg-slate-500/15', className)} />;
 }
 
 export function Spinner({ className }: { className?: string }) {
@@ -129,26 +164,29 @@ export function Spinner({ className }: { className?: string }) {
 
 export function EmptyState({
   icon,
+  art,
   title,
   description,
   action,
 }: {
   icon?: React.ReactNode;
+  /** Illustration au trait (voir `Illustration`) : remplace l'icône. */
+  art?: IllustrationName;
   title: string;
   description?: string;
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-line px-6 py-14 text-center">
-      {icon ? <div className="text-muted">{icon}</div> : null}
+    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-line px-6 py-12 text-center">
+      {art ? <Illustration name={art} className="mb-1 h-24 w-auto text-muted" /> : icon ? <div className="text-muted">{icon}</div> : null}
       <p className="text-base font-semibold">{title}</p>
       {description ? <p className="max-w-sm text-sm text-muted">{description}</p> : null}
-      {action}
+      {action ? <div className="mt-1">{action}</div> : null}
     </div>
   );
 }
 
-export function Progress({ value, tone = 'brand', label }: { value: number; tone?: 'brand' | 'danger'; label?: string }) {
+export function Progress({ value, tone = 'brand', label, size = 'md' }: { value: number; tone?: 'brand' | 'danger' | 'success'; label?: string; size?: 'sm' | 'md' }) {
   const v = Math.max(0, Math.min(100, value));
   return (
     <div
@@ -157,10 +195,16 @@ export function Progress({ value, tone = 'brand', label }: { value: number; tone
       aria-valuenow={v}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="h-2.5 w-full overflow-hidden rounded-sm bg-ink/10"
+      className={cn('w-full overflow-hidden rounded-sm bg-sunken ring-1 ring-inset ring-ink/5', size === 'sm' ? 'h-1.5' : 'h-2.5')}
     >
       <div
-        className={cn('h-full rounded-sm transition-[width] duration-500', tone === 'danger' ? 'bg-red-500' : 'bg-brand-600')}
+        className={cn(
+          'h-full origin-left animate-grow rounded-sm',
+          tone === 'success' && 'bg-emerald-600',
+          tone === 'brand' && 'bg-brand-600',
+          // En retard : des hachures, pas seulement du rouge (lisible aussi sans distinguer les couleurs)
+          tone === 'danger' && 'bg-[repeating-linear-gradient(-45deg,#dc2626_0_6px,#b91c1c_6px_12px)]',
+        )}
         style={{ width: `${v}%` }}
       />
     </div>
@@ -177,9 +221,9 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-3 sm:mb-6">
       <div className="min-w-0">
-        <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
+        <h1 className="truncate text-[22px] font-bold leading-tight tracking-[-0.02em] sm:text-[28px]">{title}</h1>
         {description ? <p className="mt-1 text-sm text-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
