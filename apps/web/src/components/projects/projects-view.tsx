@@ -87,7 +87,7 @@ export function ProjectsView({
     return (
       <li key={p.id}>
         <Link href={`/chantiers/${p.id}`} className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
-          <Card className="space-y-3 transition-colors hover:border-brand-500/50">
+          <Card interactive className="space-y-3 hover:border-brand-500/50">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate font-semibold">{p.name}</p>

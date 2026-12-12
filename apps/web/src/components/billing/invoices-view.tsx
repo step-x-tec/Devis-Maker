@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Badge, Card, EmptyState, PageHeader, cn } from '@devispro/ui';
+import { Badge, Card, EmptyState, PageHeader, cn, buttonClass } from '@devispro/ui';
 import { Amount } from '../amount';
 import { INVOICE_STATE_LABEL, formatDate, formatMoney, invoiceState, makeMatcher, toIsoDate, type InvoiceState } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -120,7 +120,7 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
           title="Aucune facture pour l'instant"
           description="Ouvrez un devis accepté et choisissez « Facturation » : prévoyez l'acompte et le solde, émettez les factures, enregistrez les paiements reçus."
           action={
-            <Link href="/devis" className="inline-flex h-11 items-center rounded-xl bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700">
+            <Link href="/devis" className={buttonClass()}>
               Voir mes devis
             </Link>
           }
@@ -136,7 +136,7 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
             return (
               <li key={inv.id}>
                 <Link href={`/devis/${inv.quote_id}/facturation`} className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
-                  <Card className="flex flex-wrap items-center justify-between gap-3 p-4 transition-colors hover:border-brand-500/50">
+                  <Card interactive className="flex flex-wrap items-center justify-between gap-3 p-4 hover:border-brand-500/50">
                     <div className="min-w-0">
                       <p className="truncate font-medium">
                         {inv.number ? `${inv.number} · ` : ''}
