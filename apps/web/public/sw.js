@@ -6,7 +6,7 @@
  * - Jamais mis en cache : /api, /auth (connexion, déconnexion), toute requête qui n'est pas un GET.
  * - Déconnexion : tout est effacé (copies de pages et données locales) pour qu'un téléphone prêté ne garde rien.
  */
-const V = 'dp-v1';
+const V = 'dp-v2';
 const STATIC = V + '-static';
 const PAGES = V + '-pages';
 const OFFLINE = '/offline.html';
@@ -95,7 +95,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (req.method !== 'GET') return;
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/') || url.pathname === '/sw.js') return;
+  // /prix/<jeton> : page publique d'un fournisseur, le jeton est un secret : jamais de copie sur l'appareil
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/prix/') || url.pathname === '/sw.js') return;
 
   if (url.pathname.startsWith('/_next/static/') || /\.(?:png|svg|ico|webp|woff2?)$/.test(url.pathname)) {
     event.respondWith(cacheFirst(req));

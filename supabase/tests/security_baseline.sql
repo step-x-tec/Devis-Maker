@@ -33,17 +33,27 @@ select test.ok(
     'public.ai_credits(uuid)',
     'public.ai_refund(uuid)',
     'public.am_i_platform_admin()',
+    'public.apply_price_request(uuid,numeric)',
     'public.convert_proforma(uuid,uuid)',
+    'public.create_price_request(uuid,uuid,text,text,text,numeric,boolean,integer,uuid[])',
     'public.create_tenant(text,text,text)',
     'public.duplicate_quote(uuid,uuid,text)',
     'public.redeem_license(uuid,text)',
+    'public.revoke_price_request(uuid)',
+    'public.rfq_get(text)',
+    'public.rfq_submit(text,jsonb,text,text,date)',
+    'public.rotate_price_request_token(uuid,integer)',
     'public.save_quote_as_template(uuid,text,text,uuid)'
   ]::text[],
   'liste exacte des fonctions exécutables par authenticated');
 
-select test.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-                 where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute')) = 0,
-               'anon ne peut exécuter aucune fonction (public ni private)');
+-- Seule exception voulue (migration 0015) : le fournisseur sans compte lit et répond à UNE demande de prix grâce à un jeton secret
+select test.ok(
+  (select array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text)
+     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute'))
+  = array['public.rfq_get(text)', 'public.rfq_submit(text,jsonb,text,text,date)']::text[],
+  'anon : seules rfq_get et rfq_submit (accès par jeton secret) sont exécutables');
 
 -- PUBLIC (tout le monde) n'a EXECUTE sur aucune fonction de nos schémas
 select test.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -73,7 +83,7 @@ select test.ok(
   (select array_agg(c.relname::text order by c.relname::text) from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname <> 'zz_future_tbl')
   = array['ai_usage_events','audit_log','catalog_items','clients','company_profiles','invoices','item_progress','labor_rates','license_keys','memberships','payments','plans','platform_admins',
-          'profiles','proformas','progress_steps','project_expenses','project_phases','projects','quote_items','quote_sections','quote_template_items','quote_templates','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
+          'price_request_lines','price_requests','profiles','proformas','progress_steps','project_expenses','project_phases','projects','quote_items','quote_sections','quote_template_items','quote_templates','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
   'liste exacte des tables de public');
 
 select test.ok(
@@ -81,7 +91,7 @@ select test.ok(
      select table_name, string_agg(privilege_type, ',' order by privilege_type) privs
        from information_schema.table_privileges
       where grantee = 'authenticated' and table_schema = 'public' and table_name <> 'zz_future_tbl' group by table_name) t)
-  = 'audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | company_profiles:SELECT | invoices:DELETE,SELECT | item_progress:SELECT | labor_rates:DELETE,SELECT | memberships:SELECT | payments:DELETE,SELECT | plans:SELECT | profiles:SELECT'
+  = 'audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | company_profiles:SELECT | invoices:DELETE,SELECT | item_progress:SELECT | labor_rates:DELETE,SELECT | memberships:SELECT | payments:DELETE,SELECT | plans:SELECT | price_request_lines:SELECT | price_requests:DELETE | profiles:SELECT'
     || ' | proformas:DELETE,SELECT | progress_steps:DELETE,SELECT | project_expenses:DELETE,SELECT | project_phases:DELETE,SELECT | projects:DELETE,SELECT'
     || ' | quote_items:DELETE,SELECT | quote_sections:DELETE,SELECT | quote_template_items:DELETE,SELECT | quote_templates:DELETE,SELECT | quote_translations:DELETE,SELECT | quotes:DELETE,SELECT | support_messages:SELECT'
     || ' | support_threads:SELECT | tenant_glossary:DELETE,SELECT | tenants:SELECT',
@@ -107,6 +117,7 @@ select test.ok(
     || ' | labor_rates.UPDATE=rate,trade,unit'
     || ' | payments.INSERT=amount,created_by,id,invoice_id,method,paid_on,provider,reference,tenant_id'
     || ' | payments.UPDATE=amount,method,paid_on,provider,reference'
+    || ' | price_requests.UPDATE=auto_apply,markup_pct,note,supplier_name,title'
     || ' | profiles.UPDATE=display_name,locale,phone'
     || ' | proformas.INSERT=created_by,id,notes,quote_id,tenant_id,valid_until'
     || ' | proformas.UPDATE=notes,status,valid_until'

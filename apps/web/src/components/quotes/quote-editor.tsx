@@ -22,7 +22,7 @@ import { translationStatus, useSourceHash } from './translation-status';
 
 import { ActionsBar } from './editor/actions-bar';
 import { ProjectLink } from './editor/project-link';
-import { BillingLink, ProformaLink } from './editor/billing-link';
+import { BillingLink, PriceRequestsLink, ProformaLink } from './editor/billing-link';
 import { HeaderCard } from './editor/header-card';
 import { LinesCard } from './editor/lines-card';
 import { LaborCard } from './editor/labor-card';
@@ -263,6 +263,7 @@ export function QuoteEditor({
           </span>
         ) : null}
         <ProformaLink quoteId={quoteId} />
+        <PriceRequestsLink quoteId={quoteId} />
         {locked ? <BillingLink quoteId={quoteId} /> : null}
         {locked ? <ProjectLink quoteId={quoteId} title={head.title} canWrite={canWrite} projectId={projectId} onStarted={setProjectId} /> : null}
       </div>

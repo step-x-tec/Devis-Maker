@@ -221,6 +221,50 @@ export interface Database {
         Update: { valid_until?: string | null; notes?: string | null; status?: 'draft' | 'issued' | 'void' };
         Relationships: [];
       };
+      price_requests: {
+        // `token_hash` n'est lisible par personne côté client : toujours lister les colonnes (jamais select('*'))
+        Row: {
+          id: string;
+          tenant_id: string;
+          quote_id: string;
+          supplier_name: string;
+          title: string;
+          note: string | null;
+          markup_pct: number;
+          auto_apply: boolean;
+          status: 'open' | 'submitted' | 'applied' | 'revoked';
+          expires_at: string;
+          submitted_at: string | null;
+          responder_name: string | null;
+          responder_comment: string | null;
+          offer_valid_until: string | null;
+          applied_at: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: { supplier_name?: string; title?: string; note?: string | null; markup_pct?: number; auto_apply?: boolean };
+        Relationships: [];
+      };
+      price_request_lines: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          request_id: string;
+          item_id: string | null;
+          position: number;
+          label: string;
+          unit: string;
+          qty: number;
+          supplier_price: number | null;
+          supplier_note: string | null;
+          applied: boolean;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       quote_sections: {
         Row: { id: string; tenant_id: string; quote_id: string; title: string; position: number; created_at: string };
         Insert: { id?: string; tenant_id: string; quote_id: string; title: string; position?: number };
@@ -651,6 +695,25 @@ export interface Database {
         Args: { p_source: string; p_new_id?: string; p_title?: string | null };
         Returns: string;
       };
+      create_price_request: {
+        Args: {
+          p_id: string;
+          p_quote: string;
+          p_supplier: string;
+          p_title: string;
+          p_note?: string | null;
+          p_markup?: number;
+          p_auto_apply?: boolean;
+          p_expires_days?: number;
+          p_items?: string[];
+        };
+        Returns: string;
+      };
+      rotate_price_request_token: { Args: { p_request: string; p_expires_days?: number | null }; Returns: string };
+      revoke_price_request: { Args: { p_request: string }; Returns: undefined };
+      apply_price_request: { Args: { p_request: string; p_markup?: number | null }; Returns: number };
+      rfq_get: { Args: { p_token: string }; Returns: Json };
+      rfq_submit: { Args: { p_token: string; p_prices: Json; p_name: string; p_comment?: string | null; p_valid_until?: string | null }; Returns: boolean };
       convert_proforma: {
         Args: { p_proforma: string; p_invoice?: string };
         Returns: string;

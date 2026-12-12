@@ -260,9 +260,11 @@ select test.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.
                    and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')) = 0,
                'toutes les fonctions SECURITY DEFINER fixent search_path');
 
+-- Exception voulue (0015, demande de prix fournisseur) : exactement ces deux fonctions, protégées par jeton secret
 select test.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-                 where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')) = 0,
-               'anon ne peut exécuter aucune fonction public');
+                 where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
+                   and p.proname not in ('rfq_get', 'rfq_submit')) = 0,
+               'anon ne peut exécuter aucune fonction public hors rfq_get / rfq_submit');
 
 select test.ok(not has_function_privilege('authenticated', 'private.write_audit(uuid,text,text,text,jsonb)', 'execute'),
                'authenticated ne peut pas écrire directement dans l''audit');
