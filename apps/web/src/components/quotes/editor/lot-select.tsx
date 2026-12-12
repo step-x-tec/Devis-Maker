@@ -38,7 +38,7 @@ export function LotHeading({ title, count, onAdd }: { title: string | null; coun
   const name = title === null ? 'Sans lot' : title.trim() || 'Lot sans titre';
   return (
     <div className="flex items-center justify-between gap-2 border-t border-line bg-black/[0.03] px-4 py-1.5 text-xs first:border-t-0 dark:bg-white/[0.04]">
-      <span className="min-w-0 truncate font-semibold uppercase tracking-wide text-muted">{name}</span>
+      <span className="min-w-0 truncate text-[13px] font-semibold text-ink/80">{name}</span>
       <span className="flex shrink-0 items-center gap-2 text-muted">
         {count} ligne{count > 1 ? 's' : ''}
         {onAdd ? (

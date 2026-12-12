@@ -90,7 +90,7 @@ export function PriceDetail({
       <ul className="mb-3 space-y-2">
         {comps.map((c) => (
           <li key={c.id} className="grid grid-cols-[1fr_4rem_4rem_6rem_auto] items-center gap-1.5 rounded-xl border border-line p-2">
-            <span className="col-span-5 text-[11px] font-medium uppercase tracking-wide text-muted">{COMPONENT_KIND_LABELS[c.kind]}</span>
+            <span className="col-span-5 text-xs font-medium text-muted">{COMPONENT_KIND_LABELS[c.kind]}</span>
             <Input aria-label="Désignation" value={c.label} disabled={!editable} onChange={(e) => patch(c.id, { label: e.target.value })} maxLength={120} />
             <Input aria-label="Quantité" inputMode="decimal" value={c.qty} disabled={!editable} onChange={(e) => patch(c.id, { qty: e.target.value })} />
             <Input aria-label="Unité" value={c.unit} disabled={!editable} onChange={(e) => patch(c.id, { unit: e.target.value })} maxLength={20} />

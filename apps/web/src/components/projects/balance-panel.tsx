@@ -6,7 +6,7 @@ import { COMPONENT_KINDS, COMPONENT_KIND_LABELS, formatMoney, type ProjectSummar
 function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: 'good' | 'bad' }) {
   return (
     <Card className="p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted">{label}</p>
+      <p className="text-xs font-medium text-muted">{label}</p>
       <p className={cn('mt-1 text-xl font-semibold tabular-nums', tone === 'good' && 'text-emerald-600 dark:text-emerald-400', tone === 'bad' && 'text-red-600 dark:text-red-400')}>{value}</p>
       {hint ? <p className="mt-0.5 text-xs text-muted">{hint}</p> : null}
     </Card>
@@ -51,7 +51,7 @@ export function BalancePanel({ s, currency }: { s: ProjectSummary; currency: str
       <Card className="overflow-x-auto p-0 sm:p-0">
         <table className="w-full min-w-[30rem] text-sm">
           <thead>
-            <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
+            <tr className="border-b border-line text-left text-xs text-muted">
               <th className="px-4 py-3 font-medium">Nature</th>
               <th className="px-3 py-3 text-right font-medium">Prévu (total)</th>
               <th className="px-3 py-3 text-right font-medium">Prévu à ce stade</th>
