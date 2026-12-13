@@ -31,7 +31,7 @@ export function MobileNav({ tenantId, tenants, plan, email }: { tenantId: string
     <>
       <nav
         aria-label="Navigation principale"
-        className="no-print fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_18px_-12px_rgb(28_26_23/0.4)] backdrop-blur lg:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_18px_-12px_rgb(0_26_51/0.4)] backdrop-blur lg:hidden"
       >
         {primary.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);

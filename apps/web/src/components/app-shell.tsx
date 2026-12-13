@@ -92,7 +92,7 @@ export function AppShell({
                   aria-current={active(href) ? 'page' : undefined}
                   className={cn(
                     'group relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
-                    active(href) ? 'bg-sunken font-semibold text-ink shadow-[inset_0_0_0_1px_rgb(28_26_23/0.06)]' : 'text-muted hover:bg-ink/[0.04] hover:text-ink',
+                    active(href) ? 'bg-sunken font-semibold text-ink shadow-[inset_0_0_0_1px_rgb(0_26_51/0.06)]' : 'text-muted hover:bg-ink/[0.04] hover:text-ink',
                   )}
                 >
                   {active(href) ? <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-r-sm bg-brand-600" /> : null}

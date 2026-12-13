@@ -10,12 +10,12 @@ type ButtonSize = 'sm' | 'md' | 'lg';
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
   // « Plaque » : reflet en haut, ombre franche en bas ; au toucher elle s'enfonce d'un pixel
   primary:
-    'bg-brand-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_1px_2px_rgb(28_26_23/0.4)] hover:bg-brand-700 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_3px_8px_-2px_rgb(150_50_8/0.55)] active:translate-y-px active:bg-brand-800 active:shadow-none',
+    'bg-brand-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_1px_2px_rgb(0_26_51/0.4)] hover:bg-brand-700 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_3px_8px_-2px_rgb(0_80_138/0.5)] active:translate-y-px active:bg-brand-800 active:shadow-none',
   secondary:
-    'bg-surface text-ink border border-slate-300 shadow-[0_1px_0_rgb(28_26_23/0.06)] hover:border-ink/40 hover:bg-black/[0.025] active:translate-y-px active:shadow-none dark:border-line dark:hover:bg-white/5',
+    'bg-surface text-ink border border-slate-300 shadow-[0_1px_0_rgb(0_26_51/0.06)] hover:border-ink/40 hover:bg-black/[0.025] active:translate-y-px active:shadow-none dark:border-line dark:hover:bg-white/5',
   ghost: 'text-ink hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/10 dark:active:bg-white/15',
   danger:
-    'bg-red-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_1px_2px_rgb(28_26_23/0.4)] hover:bg-red-700 active:translate-y-px active:bg-red-800 active:shadow-none',
+    'bg-red-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_1px_2px_rgb(0_26_51/0.4)] hover:bg-red-700 active:translate-y-px active:bg-red-800 active:shadow-none',
 };
 const BUTTON_SIZE: Record<ButtonSize, string> = {
   sm: 'h-10 px-3 text-sm sm:h-9',
@@ -58,7 +58,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
 
 /* ───────────── Champs ───────────── */
 export const FIELD_BASE =
-  'w-full rounded-lg border border-slate-300 bg-surface px-3 text-base text-ink shadow-[inset_0_1px_2px_rgb(28_26_23/0.07)] placeholder:text-muted/70 transition-[box-shadow,border-color] hover:border-slate-400 focus:border-brand-600 focus:outline-none focus:ring-[3px] focus:ring-brand-600/20 disabled:opacity-60 dark:border-line dark:hover:border-slate-600 sm:text-sm';
+  'w-full rounded-lg border border-slate-300 bg-surface px-3 text-base text-ink shadow-[inset_0_1px_2px_rgb(0_26_51/0.07)] placeholder:text-muted/70 transition-[box-shadow,border-color] hover:border-slate-400 focus:border-brand-600 focus:outline-none focus:ring-[3px] focus:ring-brand-600/20 disabled:opacity-60 dark:border-line dark:hover:border-slate-600 sm:text-sm';
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className, ...rest }, ref) {

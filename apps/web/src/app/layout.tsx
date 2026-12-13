@@ -21,7 +21,7 @@ export async function generateViewport(): Promise<Viewport> {
       ? forced
       : [
           { media: '(prefers-color-scheme: light)', color: '#026cad' },
-          { media: '(prefers-color-scheme: dark)', color: '#151410' },
+          { media: '(prefers-color-scheme: dark)', color: '#07111d' },
         ],
     width: 'device-width',
     initialScale: 1,
