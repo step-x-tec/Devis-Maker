@@ -10,7 +10,7 @@ const KEY_STATE = 'queries';
 const KEY_OWNER = 'owner';
 const PREPARED_AT = 'dp_offline_prepared';
 const PREPARE_EVERY_MS = 6 * 3_600_000;
-const MAIN_PAGES = ['/dashboard', '/devis', '/chantiers', '/factures', '/clients', '/catalogue', '/modeles', '/reglages', '/licence'];
+const MAIN_PAGES = ['/dashboard', '/devis', '/chantiers', '/factures', '/rapports', '/clients', '/catalogue', '/modeles', '/reglages', '/licence'];
 
 /** Demande une page au serveur avec l'en-tête que le service worker reconnaît : il en garde une copie pour le hors-ligne. */
 const warm = (path: string) => fetch(path, { headers: { 'x-dp-prefetch': '1', accept: 'text/html' }, credentials: 'same-origin' }).catch(() => undefined);

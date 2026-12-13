@@ -1,4 +1,4 @@
-import { BookOpen, FileText, HardHat, KeyRound, LayoutDashboard, LayoutTemplate, LifeBuoy, Receipt, Settings, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, BookOpen, FileText, HardHat, KeyRound, LayoutDashboard, LayoutTemplate, LifeBuoy, Receipt, Settings, Users, type LucideIcon } from 'lucide-react';
 
 export interface NavItem {
   href: string;
@@ -18,6 +18,7 @@ export const NAV: readonly NavItem[] = [
   { href: '/devis', label: 'Devis', icon: FileText, primary: true, group: 'work' },
   { href: '/chantiers', label: 'Chantiers', icon: HardHat, primary: true, group: 'work' },
   { href: '/factures', label: 'Factures', icon: Receipt, primary: true, group: 'work' },
+  { href: '/rapports', label: 'Rapports', icon: BarChart3, primary: false, group: 'work' },
   { href: '/modeles', label: 'Modèles', icon: LayoutTemplate, primary: false, group: 'library' },
   { href: '/clients', label: 'Clients', icon: Users, primary: false, group: 'library' },
   { href: '/catalogue', label: 'Articles', icon: BookOpen, primary: false, group: 'library' },

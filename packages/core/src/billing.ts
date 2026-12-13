@@ -94,7 +94,7 @@ export function previewInvoice(p: PreviewInput): InvoiceAmounts | null {
 
 export type InvoiceState = 'planned' | 'void' | 'unpaid' | 'partial' | 'paid' | 'overdue';
 export const INVOICE_STATE_LABEL: Record<InvoiceState, string> = {
-  planned: 'Planifiée',
+  planned: 'À émettre',
   void: 'Annulée',
   unpaid: 'À encaisser',
   partial: 'Partiellement payée',
@@ -164,7 +164,7 @@ const twoDecimals = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-
 const NOT_A_NUMBER = 'Saisissez un nombre (ex. 30 ou 12 500).';
 export const invoiceInputSchema = z
   .object({
-    label: z.string().trim().min(1, 'Donnez un libellé à la tranche (ex. Acompte à la commande).').max(120, '120 caractères maximum.'),
+    label: z.string().trim().min(1, 'Donnez un libellé à ce paiement (ex. Acompte à la commande).').max(120, '120 caractères maximum.'),
     mode: z.enum(INVOICE_MODES),
     pct: z.coerce
       .number({ error: NOT_A_NUMBER })

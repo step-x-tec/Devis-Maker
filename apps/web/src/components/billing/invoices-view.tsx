@@ -24,7 +24,7 @@ const FILTERS: Array<[Filter, string]> = [
   ['collect', 'À encaisser'],
   ['overdue', 'En retard'],
   ['paid', 'Payées'],
-  ['planned', 'Planifiées'],
+  ['planned', 'À émettre'],
 ];
 const matches = (f: Filter, s: InvoiceState) =>
   f === 'collect' ? s === 'unpaid' || s === 'partial' || s === 'overdue' : f === 'overdue' ? s === 'overdue' : f === 'paid' ? s === 'paid' : s === 'planned';

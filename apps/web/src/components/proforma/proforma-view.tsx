@@ -66,7 +66,7 @@ export function ProformaView({ quote, initial }: { quote: ProformaQuote; initial
         <p>
           Une facture pro forma reprend les lignes du devis <strong className="text-ink">telles qu'elles sont au moment de l'émission</strong>. Elle porte son propre numéro et la mention « sans valeur de facture ».
         </p>
-        <p>Une fois le devis accepté, vous pouvez la convertir en tranche de facture du même montant.</p>
+        <p>Une fois le devis accepté, vous pouvez la convertir en paiement à facturer du même montant.</p>
       </Card>
 
       {error ? (

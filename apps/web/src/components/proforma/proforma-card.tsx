@@ -64,7 +64,7 @@ export function ProformaCard({
         {
           onSuccess: () => {
             invoiceId.current = crypto.randomUUID();
-            toast.success('Tranche de facture créée : émettez-la depuis la facturation.');
+            toast.success('Paiement prévu créé : émettez-le depuis la facturation.');
             done();
           },
           onError: fail,
@@ -184,7 +184,7 @@ export function ProformaCard({
                 ? 'Annuler cette pro forma ?'
                 : 'Supprimer ce brouillon ?'
         }
-        confirmLabel={confirm === 'issue' ? 'Émettre la pro forma' : confirm === 'convert' ? 'Créer la tranche de facture' : confirm === 'void' ? 'Annuler la pro forma' : 'Supprimer le brouillon'}
+        confirmLabel={confirm === 'issue' ? 'Émettre la pro forma' : confirm === 'convert' ? 'Créer le paiement à facturer' : confirm === 'void' ? 'Annuler la pro forma' : 'Supprimer le brouillon'}
         cancelLabel="Retour"
       >
         {confirm === 'issue' ? (
@@ -195,7 +195,7 @@ export function ProformaCard({
         ) : confirm === 'convert' ? (
           <>
             <p>
-              Une tranche de facture de <strong className="tabular-nums">{formatMoney(proforma.total ?? 0, currency)}</strong> sera créée dans l'échéancier du devis, sans être émise.
+              Un paiement à facturer de <strong className="tabular-nums">{formatMoney(proforma.total ?? 0, currency)}</strong> sera créé dans la facturation du devis, sans être émis.
             </p>
             <p className="text-muted">Vous l'émettrez vous-même depuis la facturation. La pro forma passe en « convertie ».</p>
           </>

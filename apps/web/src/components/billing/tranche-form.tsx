@@ -17,7 +17,7 @@ const PRESETS: Array<{ label: string; mode: InvoiceMode; pct?: number }> = [
 ];
 
 /**
- * Ajout d'une tranche à l'échéancier. L'aperçu reprend le calcul de la base (`previewInvoice`) : le montant
+ * Ajout d'un paiement prévu (acompte, situation de travaux, solde). L'aperçu reprend le calcul de la base (`previewInvoice`) : le montant
  * affiché est celui qui sera enregistré. Le solde ne peut exister qu'une fois.
  */
 export function TrancheForm({
@@ -43,12 +43,12 @@ export function TrancheForm({
   const [value, setValue] = React.useState('');
   const [due, setDue] = React.useState('');
   const [errors, setErrors] = React.useState<Record<string, string>>({});
-  // Identifiant tiré une fois par saisie : un double clic ne peut pas créer deux tranches
+  // Identifiant tiré une fois par saisie : un double clic ne peut pas créer deux paiements
   const newId = React.useRef(crypto.randomUUID());
 
   const live = invoices.filter((i) => i.status !== 'void');
   const hasBalance = live.some((i) => i.mode === 'balance');
-  // Le solde planifié « flotte » : il ne compte pas quand on calcule une autre tranche
+  // Le solde prévu « flotte » : il ne compte pas quand on calcule une autre tranche
   const others = live.filter((i) => !(i.status === 'planned' && i.mode === 'balance')).map((i) => ({ total: i.total, net: i.net }));
   // Le solde existe déjà (ajouté à l'instant) : le formulaire ne doit pas rester sur un type qui n'est plus proposé
   React.useEffect(() => {
@@ -88,7 +88,7 @@ export function TrancheForm({
       if (next.requested) next.value = next.requested;
       return setErrors(next);
     }
-    if (!preview) return setErrors({ value: 'Cette tranche dépasse ce qu’il reste à facturer sur le devis.' });
+    if (!preview) return setErrors({ value: 'Ce paiement dépasse ce qu’il reste à facturer sur le devis.' });
     setErrors({});
     add.mutate(
       { ...parsed.data, id: newId.current, position },
@@ -106,10 +106,10 @@ export function TrancheForm({
   }
 
   return (
-    <Card className="space-y-4">
+    <Card id="nouveau-paiement" className="scroll-mt-24 space-y-4">
       <div>
-        <h2 className="text-base font-semibold">Ajouter une tranche</h2>
-        <p className="text-sm text-muted">Un acompte, une situation ou le solde. Chaque tranche devient une facture quand vous l’émettez.</p>
+        <h2 className="text-base font-semibold">Prévoir un paiement</h2>
+        <p className="text-sm text-muted">Un acompte, une situation de travaux ou le solde. Ce n’est pas encore une facture : vous l’émettez plus tard.</p>
       </div>
       <div className="flex flex-wrap gap-2" aria-label="Raccourcis">
         {PRESETS.filter((p) => !(p.mode === 'balance' && hasBalance)).map((p) => (
@@ -117,7 +117,7 @@ export function TrancheForm({
             key={p.label}
             type="button"
             onClick={() => applyPreset(p)}
-            className="rounded-full border border-line px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-brand-500/50 hover:text-ink"
+            className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-brand-500/50 hover:text-ink"
           >
             {p.label}
             {p.pct ? ` · ${p.pct} %` : ''}
@@ -159,7 +159,7 @@ export function TrancheForm({
         <div className={cn('flex items-end text-sm', entered && !preview ? 'text-red-600 dark:text-red-400' : 'text-muted')} aria-live="polite">
           {preview ? (
             <span>
-              Facture de <strong className="tabular-nums text-ink">{formatMoney(preview.total, currency)}</strong> TTC ({formatMoney(preview.net, currency)} HT + {formatMoney(preview.tax, currency)} TVA)
+              Montant : <strong className="tabular-nums text-ink">{formatMoney(preview.total, currency)}</strong> TTC ({formatMoney(preview.net, currency)} HT + {formatMoney(preview.tax, currency)} TVA)
             </span>
           ) : entered ? (
             <span>Montant impossible : il dépasse le reste à facturer.</span>
@@ -174,7 +174,7 @@ export function TrancheForm({
         ) : null}
         <div className="sm:col-span-2">
           <Button type="submit" loading={add.isPending}>
-            <Plus className="size-4" aria-hidden /> Ajouter la tranche
+            <Plus className="size-4" aria-hidden /> Ajouter ce paiement
           </Button>
         </div>
       </form>

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { Banknote, Printer, Trash2 } from 'lucide-react';
-import { Badge, Button, Card, Progress, useToast } from '@devispro/ui';
+import { Badge, Button, Card, Progress, cn, useToast } from '@devispro/ui';
 import { CONFIRM_WORDS, INVOICE_MODE_LABEL, INVOICE_STATE_LABEL, PAYMENT_METHOD_LABEL, formatDate, formatMoney, friendlyError, invoiceState, type PaymentMethod } from '@devispro/core';
 import type { InvoiceRow, PaymentRow } from '@/lib/billing-queries';
 import { useDeleteInvoice, useDeletePayment, useSetInvoiceStatus, useUpdateInvoice } from '@/lib/billing-queries';
@@ -73,7 +73,7 @@ export function InvoiceCard({
         : INVOICE_MODE_LABEL.balance;
 
   return (
-    <Card className={state === 'void' ? 'space-y-3 opacity-60' : 'space-y-3'}>
+    <Card id={`facture-${invoice.id}`} className={cn('scroll-mt-24 space-y-3', state === 'void' && 'opacity-60')}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="break-words font-semibold">{title}</p>
@@ -159,7 +159,7 @@ export function InvoiceCard({
                 Émettre la facture
               </Button>
             ) : (
-              <p className="self-center text-xs text-muted">Rien à facturer : le reste du devis est déjà couvert par les autres tranches. Supprimez cette tranche.</p>
+              <p className="self-center text-xs text-muted">Rien à facturer : le reste du devis est déjà couvert par les autres paiements. Supprimez ce paiement prévu.</p>
             )}
             <Button size="sm" variant="ghost" onClick={() => setConfirm('delete')}>
               <Trash2 className="size-4" aria-hidden /> Supprimer
@@ -192,8 +192,8 @@ export function InvoiceCard({
         loading={pending}
         error={error}
         tone={confirm === 'issue' ? 'warning' : 'danger'}
-        title={confirm === 'issue' ? 'Émettre cette facture ?' : confirm === 'void' ? 'Annuler cette facture émise ?' : 'Supprimer cette tranche ?'}
-        confirmLabel={confirm === 'issue' ? 'Émettre la facture' : confirm === 'void' ? 'Annuler la facture' : 'Supprimer la tranche'}
+        title={confirm === 'issue' ? 'Émettre cette facture ?' : confirm === 'void' ? 'Annuler cette facture émise ?' : 'Supprimer ce paiement prévu ?'}
+        confirmLabel={confirm === 'issue' ? 'Émettre la facture' : confirm === 'void' ? 'Annuler la facture' : 'Supprimer ce paiement'}
         cancelLabel="Retour"
         typed={confirm === 'void' ? { word: CONFIRM_WORDS.void } : undefined}
       >
@@ -210,7 +210,7 @@ export function InvoiceCard({
             <p className="text-muted">Son numéro reste réservé, jamais réutilisé. Le montant redevient facturable sur le devis. Si le client l’a déjà reçue, prévenez-le.</p>
           </>
         ) : (
-          <p>Cette tranche planifiée n’a pas encore été émise : elle disparaît de l’échéancier.</p>
+          <p>Ce paiement prévu n’a pas encore été émis : il disparaît de la liste. Aucune facture n’existe encore.</p>
         )}
       </ConfirmDialog>
 

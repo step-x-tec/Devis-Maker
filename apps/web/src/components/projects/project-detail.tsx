@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, CalendarDays, FileText, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ClipboardList, FileText, Pencil, Trash2 } from 'lucide-react';
 import { Badge, Button, Dialog, Field, Input, PageHeader, Select, Textarea, cn, useToast } from '@devispro/ui';
 import { CONFIRM_WORDS, PROJECT_STATUSES, PROJECT_STATUS_LABEL, formatDate, friendlyError, projectSchema, summarizeProject, type ProjectStatus } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -160,6 +160,9 @@ export function ProjectDetail({
         </span>
         <Link href={`/devis/${quote.id}`} className="inline-flex items-center gap-1.5 hover:text-ink">
           <FileText className="size-4" aria-hidden /> {quote.number} · {quote.title}
+        </Link>
+        <Link href={`/chantiers/${project.id}/rapport`} className="inline-flex items-center gap-1.5 font-medium text-brand-700 hover:underline dark:text-brand-300">
+          <ClipboardList className="size-4" aria-hidden /> Rapport de chantier
         </Link>
       </div>
       {project.notes ? <p className="mb-4 whitespace-pre-line rounded-xl bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">{project.notes}</p> : null}
