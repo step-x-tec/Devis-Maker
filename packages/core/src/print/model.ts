@@ -104,6 +104,8 @@ export interface PrintLine {
   kind: 'article' | 'labor';
   /** Main d'œuvre en % des articles (null = montant fixe ou article). */
   pct: number | null;
+  /** Fourni par le client : pas de prix ni de montant imprimés. */
+  clientSupplied: boolean;
   qty: number;
   unit: string;
   unitPrice: number;
@@ -208,7 +210,7 @@ export interface PrintSource {
     tax_amount: number | string;
     total: number | string;
   };
-  items: Array<{ id: string; label: string; unit: string; qty: number | string; unit_price: number | string; breakdown: unknown; kind?: 'article' | 'labor'; pct?: number | string | null; position?: number; section_id?: string | null }>;
+  items: Array<{ id: string; label: string; unit: string; qty: number | string; unit_price: number | string; breakdown: unknown; kind?: 'article' | 'labor'; pct?: number | string | null; position?: number; section_id?: string | null; client_supplied?: boolean | null }>;
   /** Lots du devis (titres non traduits : ce sont les mots de l'artisan). */
   sections?: Array<{ id: string; title: string; position: number }>;
   /** Traduction relue ou non : appliquée si fournie (titre, conditions, désignations). Les montants ne changent jamais. */
@@ -233,7 +235,7 @@ export function buildPrintDoc(src: PrintSource): PrintDoc {
   // Articles d'abord, puis main d'œuvre (chacun dans l'ordre du devis) ; le montant d'une main d'œuvre en % vient du même calcul que la base.
   // Avec des lots : lot par lot (ordre des lots, puis des lignes), sous-total par lot.
   const ordered = orderLines(src.items.map((it, i) => ({ ...it, position: it.position ?? i })));
-  const toInput = (it: (typeof ordered)[number]) => ({ qty: Number(it.qty), unit_price: Number(it.unit_price), kind: it.kind, pct: it.pct == null ? null : Number(it.pct) });
+  const toInput = (it: (typeof ordered)[number]) => ({ qty: Number(it.qty), unit_price: Number(it.unit_price), kind: it.kind, pct: it.pct == null ? null : Number(it.pct), client_supplied: it.client_supplied ?? false });
   const amounts = computeLineAmounts(ordered.map(toInput));
   const numbering = resolveNumbering(quote.numbering);
   const lotGroups = buildLotGroups(
@@ -248,7 +250,8 @@ export function buildPrintDoc(src: PrintSource): PrintDoc {
     const qty = Number(it.qty);
     const unitPrice = Number(it.unit_price);
     const t = trItems.get(it.id);
-    const bd = parseBreakdown(it.breakdown);
+    const supplied = it.kind !== 'labor' && !!it.client_supplied;
+    const bd = supplied ? null : parseBreakdown(it.breakdown);
     let breakdown: PrintBreakdown | null = null;
     if (bd && bd.components.length > 0) {
       const r = computeBreakdown(bd);
@@ -269,6 +272,7 @@ export function buildPrintDoc(src: PrintSource): PrintDoc {
       label: lang === 'en' && t?.label?.trim() ? t.label : it.label,
       kind: it.kind === 'labor' ? 'labor' : 'article',
       pct: it.kind === 'labor' && it.pct != null ? Number(it.pct) : null,
+      clientSupplied: supplied,
       qty,
       unit: lang === 'en' ? translateUnit(it.unit) : it.unit,
       unitPrice,

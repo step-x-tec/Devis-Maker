@@ -135,7 +135,7 @@ export function ProgressLine({
           ) : null}
           {showSupplies && (bought > 0 || used > 0) ? (
             <span>
-              acheté {num(bought)} · utilisé {num(used)} {item.unit}
+              {item.client_supplied ? 'reçu du client' : 'acheté'} {num(bought)} · utilisé {num(used)} {item.unit}
             </span>
           ) : null}
           {row.note ? <StickyNote aria-label="Note enregistrée" className="size-3.5" /> : null}
@@ -160,6 +160,7 @@ export function ProgressLine({
             unit={item.unit}
             planned={planned}
             showSupplies={showSupplies}
+            clientSupplied={!!item.client_supplied}
             row={row}
             phases={phases}
             canWrite={canWrite}

@@ -11,6 +11,8 @@ import { ConfirmDialog } from '../confirm-dialog';
 import { BalancePanel } from './balance-panel';
 import { ExpensesPanel } from './expenses-panel';
 import { ProgressPanel } from './progress-panel';
+import { ReceivedPanel } from './received-panel';
+import type { InvoiceRow, PaymentRow } from '@/lib/billing-queries';
 import type { PhaseRow, StepRow } from '@/lib/progress-queries';
 import { SaveNotice } from './save-notice';
 import {
@@ -27,10 +29,11 @@ import type { LaborRateRow, QuoteItemRow } from '@/lib/queries';
 
 export const STATUS_TONE: Record<ProjectStatus, 'success' | 'warning' | 'neutral'> = { active: 'success', paused: 'warning', done: 'neutral' };
 
-type Tab = 'progress' | 'expenses' | 'balance';
+type Tab = 'progress' | 'expenses' | 'received' | 'balance';
 const TABS: Array<[Tab, string]> = [
   ['progress', 'Avancement'],
   ['expenses', 'Dépenses'],
+  ['received', 'Argent reçu'],
   ['balance', 'Bilan'],
 ];
 
@@ -43,15 +46,19 @@ export function ProjectDetail({
   initialSteps,
   initialExpenses,
   initialRates,
+  initialInvoices,
+  initialPayments,
 }: {
   initialProject: ProjectRow;
-  quote: { id: string; number: string; title: string; discount_pct: number; currency: string };
+  quote: { id: string; number: string; title: string; discount_pct: number; currency: string; total: number; status: string };
   items: QuoteItemRow[];
   initialProgress: ProgressRow[];
   initialPhases: PhaseRow[];
   initialSteps: StepRow[];
   initialExpenses: ExpenseRow[];
   initialRates: LaborRateRow[];
+  initialInvoices: InvoiceRow[];
+  initialPayments: PaymentRow[];
 }) {
   const { tenantId, currency, canWrite, canDelete } = useTenant();
   const router = useRouter();
@@ -76,7 +83,7 @@ export function ProjectDetail({
   const summary = React.useMemo(
     () =>
       summarizeProject(
-        items.map((i) => ({ id: i.id, qty: Number(i.qty), unit_price: Number(i.unit_price), kind: i.kind, pct: i.pct == null ? null : Number(i.pct), breakdown: i.breakdown })),
+        items.map((i) => ({ id: i.id, qty: Number(i.qty), unit_price: Number(i.unit_price), kind: i.kind, pct: i.pct == null ? null : Number(i.pct), client_supplied: i.client_supplied, breakdown: i.breakdown })),
         progress.map((p) => ({ item_id: p.item_id, pct: Number(p.pct) })),
         expenses.map((e) => ({ kind: e.kind, amount: Number(e.amount) })),
         Number(quote.discount_pct),
@@ -216,6 +223,8 @@ export function ProjectDetail({
           <ProgressPanel project={project} items={items} initialProgress={initialProgress} initialPhases={initialPhases} initialSteps={initialSteps} />
         ) : tab === 'expenses' ? (
           <ExpensesPanel projectId={projectId} initialExpenses={initialExpenses} initialRates={initialRates} />
+        ) : tab === 'received' ? (
+          <ReceivedPanel quote={quote} initialInvoices={initialInvoices} initialPayments={initialPayments} />
         ) : (
           <BalancePanel s={summary} currency={quote.currency || currency} />
         )}

@@ -38,6 +38,7 @@ select test.ok(
     'public.create_price_request(uuid,uuid,text,text,text,numeric,boolean,integer,uuid[])',
     'public.create_tenant(text,text,text)',
     'public.duplicate_quote(uuid,uuid,text)',
+    'public.receive_payment(uuid,numeric,text,date,text,text,text,uuid)',
     'public.redeem_license(uuid,text)',
     'public.revoke_price_request(uuid)',
     'public.rfq_get(text)',
@@ -129,8 +130,8 @@ select test.ok(
     || ' | project_phases.UPDATE=name,position'
     || ' | projects.INSERT=created_by,due_on,id,name,notes,quote_id,started_on,status,tenant_id'
     || ' | projects.UPDATE=due_on,name,notes,quick_pcts,started_on,status'
-    || ' | quote_items.INSERT=breakdown,id,kind,label,pct,position,qty,quote_id,section_id,tenant_id,unit,unit_price'
-    || ' | quote_items.UPDATE=breakdown,kind,label,pct,position,qty,section_id,unit,unit_price'
+    || ' | quote_items.INSERT=breakdown,client_supplied,id,kind,label,pct,position,qty,quote_id,section_id,tenant_id,unit,unit_price'
+    || ' | quote_items.UPDATE=breakdown,client_supplied,kind,label,pct,position,qty,section_id,unit,unit_price'
     || ' | quote_sections.INSERT=id,position,quote_id,tenant_id,title'
     || ' | quote_sections.UPDATE=position,title'
     || ' | quote_template_items.INSERT=breakdown,id,kind,label,pct,position,qty,section,template_id,tenant_id,unit,unit_price'

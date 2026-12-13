@@ -43,6 +43,7 @@ const snapshotSchema = z.object({
       pct: z.union([z.number(), z.string(), z.null()]).optional(),
       position: z.number().optional(),
       section_id: z.string().nullable().optional(),
+      client_supplied: z.boolean().optional(),
     }),
   ),
   sections: z.array(z.object({ id: z.string(), title: z.string(), position: z.number() })),

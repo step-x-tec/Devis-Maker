@@ -20,7 +20,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const quoteId = project.data.quote_id;
 
   const [quote, items, progress, phases, steps, expenses, rates] = await Promise.all([
-    supabase.from('quotes').select('id,number,title,discount_pct,currency').eq('id', quoteId).eq('tenant_id', tenantId).maybeSingle(),
+    supabase.from('quotes').select('id,number,title,discount_pct,currency,total,status').eq('id', quoteId).eq('tenant_id', tenantId).maybeSingle(),
     fetchAll((from, to) => supabase.from('quote_items').select('*').eq('quote_id', quoteId).order('position').order('created_at').order('id').range(from, to)),
     fetchAll((from, to) => supabase.from('item_progress').select('*').eq('project_id', id).order('item_id').range(from, to)),
     fetchAll((from, to) => supabase.from('project_phases').select('*').eq('project_id', id).order('position').order('created_at').order('id').range(from, to)),
@@ -32,6 +32,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
     ),
     supabase.from('labor_rates').select('*').eq('tenant_id', tenantId).order('trade'),
   ]);
+  const invoices = await fetchAll((from, to) =>
+    supabase.from('invoices').select('*').eq('quote_id', quoteId).order('position').order('created_at').order('id').range(from, to),
+  );
+  const issuedIds = invoices.filter((i) => i.status === 'issued').map((i) => i.id);
+  const payments = issuedIds.length
+    ? await fetchAll((from, to) =>
+        supabase.from('payments').select('*').in('invoice_id', issuedIds).order('paid_on', { ascending: false }).order('created_at', { ascending: false }).order('id').range(from, to),
+      )
+    : [];
   if (quote.error) throw new Error(quote.error.message);
   if (rates.error) throw new Error(rates.error.message);
   if (!quote.data) notFound();
@@ -39,13 +48,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   return (
     <ProjectDetail
       initialProject={project.data}
-      quote={{ ...quote.data, discount_pct: Number(quote.data.discount_pct) }}
+      quote={{ ...quote.data, discount_pct: Number(quote.data.discount_pct), total: Number(quote.data.total) }}
       items={items}
       initialProgress={progress}
       initialPhases={phases}
       initialSteps={steps}
       initialExpenses={expenses}
       initialRates={rates.data ?? []}
+      initialInvoices={invoices}
+      initialPayments={payments}
     />
   );
 }

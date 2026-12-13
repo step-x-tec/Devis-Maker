@@ -178,6 +178,7 @@ export interface Database {
           breakdown: Json | null;
           kind: 'article' | 'labor';
           pct: number | null;
+          client_supplied: boolean;
           section_id: string | null;
           created_at: string;
         };
@@ -193,9 +194,10 @@ export interface Database {
           breakdown?: Json | null;
           kind?: 'article' | 'labor';
           pct?: number | null;
+          client_supplied?: boolean;
           section_id?: string | null;
         };
-        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null; kind?: 'article' | 'labor'; pct?: number | null; section_id?: string | null };
+        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null; kind?: 'article' | 'labor'; pct?: number | null; section_id?: string | null; client_supplied?: boolean };
         Relationships: [];
       };
       proformas: {
@@ -716,6 +718,10 @@ export interface Database {
       rfq_submit: { Args: { p_token: string; p_prices: Json; p_name: string; p_comment?: string | null; p_valid_until?: string | null }; Returns: boolean };
       convert_proforma: {
         Args: { p_proforma: string; p_invoice?: string };
+        Returns: string;
+      };
+      receive_payment: {
+        Args: { p_quote: string; p_amount: number; p_method: string; p_paid_on?: string; p_label?: string | null; p_provider?: string | null; p_reference?: string | null; p_invoice?: string };
         Returns: string;
       };
       ai_consume: { Args: { p_tenant: string; p_kind: 'translate_quote' }; Returns: string };

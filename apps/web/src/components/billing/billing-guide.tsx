@@ -31,7 +31,7 @@ function nextCopy(kind: NextKind, label: string | undefined, amount: string | un
 const LEGEND: { key: keyof BillingGuide['bar']; label: string; hint: string; swatch: string }[] = [
   { key: 'paid', label: 'Encaissé', hint: 'Argent reçu', swatch: 'bg-emerald-600' },
   { key: 'toCollect', label: 'À encaisser', hint: 'Facture émise, pas encore payée', swatch: 'bg-brand-600' },
-  { key: 'planned', label: 'À émettre', hint: 'Paiement prévu, pas encore une facture', swatch: 'bg-[repeating-linear-gradient(-45deg,#a8a090_0_4px,#d9d3c6_4px_8px)]' },
+  { key: 'planned', label: 'À émettre', hint: 'Paiement prévu, pas encore une facture', swatch: 'bg-[repeating-linear-gradient(-45deg,#8fa0b6_0_4px,#dbe3ed_4px_8px)]' },
   { key: 'unplanned', label: 'Pas encore prévu', hint: 'Reste du devis', swatch: 'bg-sunken ring-1 ring-inset ring-line' },
 ];
 

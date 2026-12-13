@@ -10,6 +10,7 @@ export interface ProgressItemRef {
   qty: number;
   unit_price: number;
   kind: 'article' | 'labor';
+  client_supplied?: boolean | null;
   pct: number | null;
 }
 export interface ProgressRowRef {

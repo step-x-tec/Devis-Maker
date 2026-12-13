@@ -59,7 +59,7 @@ export function LinesCard(p: LinesCardProps) {
         <ul className="divide-y divide-line">
           {part.items.map((d) => {
             const invalid = d.label.trim() === '';
-            const lineTotal = computeTotals([{ qty: num(d.qty), unit_price: num(d.unit_price) }], 0, 0).subtotal;
+            const lineTotal = computeTotals([{ qty: num(d.qty), unit_price: num(d.unit_price), client_supplied: d.client_supplied }], 0, 0).subtotal;
             return (
               <li key={d.id} className={cn('grid grid-cols-3 gap-2 p-4 sm:items-center sm:py-2.5', ROW_GRID)}>
                 {p.editable ? (
@@ -89,7 +89,11 @@ export function LinesCard(p: LinesCardProps) {
                   <span className="mb-0.5 block text-[11px] text-muted sm:hidden">Prix unitaire</span>
                   <Input aria-label="Prix unitaire" inputMode="decimal" value={d.unit_price} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, d.breakdown ? { unit_price: e.target.value, breakdown: null } : { unit_price: e.target.value })} />
                 </label>
-                <p className="col-span-3 text-right text-sm font-semibold tabular-nums sm:col-span-1">{formatMoney(lineTotal, p.currency)}</p>
+                {d.client_supplied ? (
+                  <p className="col-span-3 text-right text-sm font-medium text-muted sm:col-span-1">Fourni par le client</p>
+                ) : (
+                  <p className="col-span-3 text-right text-sm font-semibold tabular-nums sm:col-span-1">{formatMoney(lineTotal, p.currency)}</p>
+                )}
                 <div className="col-span-3 flex justify-end gap-0.5 sm:col-span-1">
                   {p.editable || d.breakdown ? (
                     <IconButton label={d.breakdown ? `Voir le détail du prix de ${d.label}` : `Détailler le prix de ${d.label}`} onClick={() => p.onOpenDetail(d.id)}>
@@ -124,6 +128,23 @@ export function LinesCard(p: LinesCardProps) {
                     </>
                   ) : null}
                 </div>
+                {p.editable || d.client_supplied ? (
+                  <label className="col-span-3 flex items-center gap-2 text-xs text-muted sm:col-span-6">
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-brand-600"
+                      checked={d.client_supplied}
+                      disabled={!p.editable}
+                      onChange={(e) => {
+                        p.onEdit(d.id, { client_supplied: e.target.checked });
+                        p.onBlur();
+                      }}
+                    />
+                    <span>
+                      Fourni par le client <span className="hidden sm:inline">(la ligne reste au devis mais n’entre pas dans le total à payer)</span>
+                    </span>
+                  </label>
+                ) : null}
                 <LotSelect sections={p.sections} value={d.section_id} disabled={!p.editable} onChange={(v) => p.onSection(d.id, v)} />
               </li>
             );

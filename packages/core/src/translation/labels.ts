@@ -46,6 +46,8 @@ export interface DocLabels {
   quoteRef: string;
   otherLines: string;
   ofArticles: string;
+  /** Ligne achetée par le client : à la place du montant. */
+  clientSupplied: string;
   page: string;
   kinds: Record<'material' | 'labor' | 'equipment' | 'other', string>;
   statusLabel: Record<QuoteStatus, string>;
@@ -94,6 +96,7 @@ export const DOC_LABELS: Record<DocLang, DocLabels> = {
     quoteRef: 'Réf. devis',
     otherLines: 'Autres prestations',
     ofArticles: 'des articles',
+    clientSupplied: 'Fourni par le client',
     page: 'Page',
     kinds: { material: 'Matériaux', labor: "Main d'œuvre", equipment: 'Matériel', other: 'Divers' },
     statusLabel: { draft: 'Brouillon', sent: 'Envoyé', accepted: 'Accepté', rejected: 'Refusé', expired: 'Expiré' },
@@ -139,6 +142,7 @@ export const DOC_LABELS: Record<DocLang, DocLabels> = {
     quoteRef: 'Quote ref.',
     otherLines: 'Other items',
     ofArticles: 'of materials',
+    clientSupplied: 'Supplied by client',
     page: 'Page',
     kinds: { material: 'Materials', labor: 'Labour', equipment: 'Equipment', other: 'Other' },
     statusLabel: { draft: 'Draft', sent: 'Sent', accepted: 'Accepted', rejected: 'Rejected', expired: 'Expired' },

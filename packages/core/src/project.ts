@@ -69,6 +69,8 @@ export interface ProjectItem {
   /** Absent = article. Main d'œuvre isolée (migration 0009) : fixe, ou en % du total des articles si `pct` est renseigné. */
   kind?: 'article' | 'labor';
   pct?: number | null;
+  /** Article acheté par le client : la ligne vaut 0 au devis et n'a pas de budget d'achat pour l'entreprise. */
+  client_supplied?: boolean | null;
   /** JSON brut de `quote_items.breakdown` (peut être null ou invalide : alors la ligne n'a pas de budget détaillé). */
   breakdown?: unknown;
 }
@@ -148,7 +150,7 @@ export function summarizeProject(
   const planned = zeroKinds();
 
   // Montant de chaque ligne : le même calcul que le devis (une main d'œuvre en % dépend du total des articles)
-  const lineAmounts = computeLineAmounts(items.map((it) => ({ qty: it.qty, unit_price: it.unit_price, kind: it.kind, pct: it.pct }))).amounts;
+  const lineAmounts = computeLineAmounts(items.map((it) => ({ qty: it.qty, unit_price: it.unit_price, kind: it.kind, pct: it.pct, client_supplied: it.client_supplied }))).amounts;
   for (const [idx, it] of items.entries()) {
     const value = toCents(lineAmounts[idx]!);
     const pct = pctByItem.get(it.id) ?? 0n; // sans ligne d'avancement : 0 %
@@ -157,7 +159,7 @@ export function summarizeProject(
     pctSum += pct;
 
     const bd = parseBreakdown(it.breakdown);
-    if (bd && bd.components.length > 0) {
+    if (!it.client_supplied && bd && bd.components.length > 0) {
       coveredValue += value;
       const per = computeBreakdown(bd).byKind; // par unité de la ligne
       for (const k of COMPONENT_KINDS) {

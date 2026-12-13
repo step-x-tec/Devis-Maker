@@ -31,6 +31,8 @@ export interface ReportItem {
   unit_price: number;
   kind?: 'article' | 'labor';
   pct?: number | null;
+  /** Fourni par le client : hors total, hors dépenses prévues. */
+  client_supplied?: boolean | null;
   breakdown?: unknown;
 }
 export interface ReportProgress {

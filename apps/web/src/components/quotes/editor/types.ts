@@ -17,6 +17,8 @@ export interface Draft {
   pct: string | null;
   /** Lot de la ligne (null = sans lot). */
   section_id: string | null;
+  /** Article acheté par le client : reste au devis, mais ne compte pas dans le total à payer. */
+  client_supplied: boolean;
 }
 
 /** Lot en cours d'édition. */
@@ -49,6 +51,7 @@ export const toDraft = (r: QuoteItemRow): Draft => ({
   kind: r.kind,
   pct: r.pct == null ? null : String(r.pct),
   section_id: r.section_id ?? null,
+  client_supplied: r.client_supplied,
 });
 
 export const toSectionDraft = (r: { id: string; title: string; position: number }): SectionDraft => ({ id: r.id, title: r.title, position: r.position });
@@ -62,6 +65,7 @@ export const toLineInput = (d: Draft) => ({
   unit_price: num(d.unit_price),
   kind: d.kind,
   pct: d.pct === null ? null : Math.min(1000, num(d.pct)),
+  client_supplied: d.kind === 'article' && d.client_supplied,
 });
 
 /** Ligne prête pour le regroupement par lot (numérotation et sous-totaux). */

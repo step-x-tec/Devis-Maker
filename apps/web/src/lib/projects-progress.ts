@@ -20,8 +20,8 @@ export async function loadProjectsProgress(
   const [itemChunks, progressChunks] = await Promise.all([
     Promise.all(
       chunk(projects.map((p) => p.quote_id)).map((ids) =>
-        fetchAll<{ id: string; quote_id: string; qty: number; unit_price: number; kind: 'article' | 'labor'; pct: number | null }>((from, to) =>
-          supabase.from('quote_items').select('id,quote_id,qty,unit_price,kind,pct').in('quote_id', ids).order('id').range(from, to),
+        fetchAll<{ id: string; quote_id: string; qty: number; unit_price: number; kind: 'article' | 'labor'; pct: number | null; client_supplied: boolean }>((from, to) =>
+          supabase.from('quote_items').select('id,quote_id,qty,unit_price,kind,pct,client_supplied').in('quote_id', ids).order('id').range(from, to),
         ),
       ),
     ),

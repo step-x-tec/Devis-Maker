@@ -18,6 +18,8 @@ export interface QuoteLineInput {
   kind?: LineKind;
   /** Main d'œuvre en pourcentage : pct % du total des ARTICLES avant remise (qty et prix ignorés). null/absent = montant fixe. */
   pct?: number | null;
+  /** Article acheté par le client (migration 0017) : la ligne reste au devis mais vaut 0 et n'entre pas dans le total. */
+  client_supplied?: boolean | null;
 }
 
 export interface QuoteTotals {
@@ -56,7 +58,8 @@ export interface LineAmounts {
  */
 export function computeLineAmounts(lines: readonly QuoteLineInput[]): LineAmounts {
   let articles = 0n;
-  const fixed = lines.map((l) => divRound(toMilli(l.qty) * toCents(l.unit_price), 1000n));
+  // Une ligne « fournie par le client » vaut 0 : hors total, hors base des % de main d'œuvre (miroir de `not i.client_supplied` en SQL)
+  const fixed = lines.map((l) => (l.kind !== 'labor' && l.client_supplied ? 0n : divRound(toMilli(l.qty) * toCents(l.unit_price), 1000n)));
   lines.forEach((l, i) => {
     if (l.kind !== 'labor') articles += fixed[i]!;
   });

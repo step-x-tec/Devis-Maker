@@ -233,8 +233,8 @@ describe('rapport de chantier', () => {
     };
     const r = buildSiteReport(data, 'p1')!;
     expect(r.lines).toEqual([
-      { label: 'Hourdis', unit: 'm²', qty: 10, amount: 40000, pct: 50, earned: 20000 },
-      { label: 'Béton', unit: 'm³', qty: 5, amount: 450000, pct: 100, earned: 450000 },
+      { label: 'Hourdis', unit: 'm²', qty: 10, amount: 40000, clientSupplied: false, pct: 50, earned: 20000 },
+      { label: 'Béton', unit: 'm³', qty: 5, amount: 450000, clientSupplied: false, pct: 100, earned: 450000 },
     ]);
     expect(r.expenses.map((e) => e.label)).toEqual(['Maçon', 'Ciment']);
     expect(r.result).toMatchObject({ spent: 130000, earnedHT: 470000, verdict: 'profit' });

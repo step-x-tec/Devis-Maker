@@ -49,12 +49,12 @@ export interface TopItem {
   value: number;
 }
 
-/** Articles regroupés par désignation (sans casse ni accents) ; la main d'œuvre isolée est exclue. */
+/** Articles regroupés par désignation (sans casse ni accents) ; la main d'œuvre isolée et les lignes fournies par le client sont exclues. */
 export function topItems(data: Pick<ReportData, 'quotes' | 'items'>, range: Range, limit = 5): TopItem[] {
   const ok = new Set(data.quotes.filter((q) => q.status === 'accepted' && inRange(q.issued_on, range)).map((q) => q.id));
   const acc = new Map<string, { label: string; unit: string; quotes: Set<string>; qtyMilli: number; cents: number; seen: Map<string, number> }>();
   for (const it of data.items) {
-    if (it.kind === 'labor' || !ok.has(it.quote_id)) continue;
+    if (it.kind === 'labor' || it.client_supplied || !ok.has(it.quote_id)) continue; // fourni par le client : aucune valeur pour l'entreprise
     const key = `${normalizeTyped(it.label)}|${normalizeTyped(it.unit)}`;
     const a = acc.get(key) ?? { label: it.label.trim(), unit: it.unit, quotes: new Set<string>(), qtyMilli: 0, cents: 0, seen: new Map<string, number>() };
     a.quotes.add(it.quote_id);

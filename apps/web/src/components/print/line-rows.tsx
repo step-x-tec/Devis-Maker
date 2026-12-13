@@ -41,8 +41,8 @@ export function LineRows({ doc, f, cell, lastCell, row = 'break-inside-avoid bor
       <td className={cell}>{l.label}</td>
       <td className={`${cell} text-right tabular-nums`}>{l.pct != null ? `${f.qty(l.pct)} %` : f.qty(l.qty)}</td>
       <td className={`${cell} ${unitClass}`}>{l.pct != null ? L.ofArticles : l.unit}</td>
-      <td className={`${cell} text-right tabular-nums`}>{l.pct != null ? '—' : f.money(l.unitPrice)}</td>
-      <td className={`${last} text-right tabular-nums ${totalClass}`}>{f.money(l.total)}</td>
+      <td className={`${cell} text-right tabular-nums`}>{l.pct != null || l.clientSupplied ? '—' : f.money(l.unitPrice)}</td>
+      <td className={`${last} text-right tabular-nums ${totalClass}`}>{l.clientSupplied ? <span className="text-xs font-normal">{L.clientSupplied}</span> : f.money(l.total)}</td>
     </tr>
   );
   const subtotal = (label: string, amount: number, key: string) => (

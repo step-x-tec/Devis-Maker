@@ -44,6 +44,7 @@ export function LineDetails({
   unit,
   planned,
   showSupplies,
+  clientSupplied = false,
   row,
   phases,
   canWrite,
@@ -55,6 +56,8 @@ export function LineDetails({
   /** Quantité prévue au devis (null : pas de quantité, ex. main d'œuvre en %). */
   planned: number | null;
   showSupplies: boolean;
+  /** Matériel apporté par le client : « acheté » se lit « reçu du client ». */
+  clientSupplied?: boolean;
   row: ProgressRow;
   phases: PhaseRow[];
   canWrite: boolean;
@@ -72,7 +75,7 @@ export function LineDetails({
             Fournitures <span className="font-normal text-muted">· prévu au devis : {fmt(planned)} {unit}</span>
           </h4>
           <div className="grid grid-cols-2 gap-3">
-            <QtyField id={`${idBase}-bought`} label={`Acheté (${unit})`} value={purchased} disabled={!canWrite} onCommit={(n) => onChange({ qty_purchased: n }, 'Quantité achetée')} />
+            <QtyField id={`${idBase}-bought`} label={`${clientSupplied ? 'Reçu du client' : 'Acheté'} (${unit})`} value={purchased} disabled={!canWrite} onCommit={(n) => onChange({ qty_purchased: n }, clientSupplied ? 'Quantité reçue du client' : 'Quantité achetée')} />
             <QtyField id={`${idBase}-used`} label={`Utilisé (${unit})`} value={used} disabled={!canWrite} onCommit={(n) => onChange({ qty_used: n }, 'Quantité utilisée')} />
           </div>
           {stock ? (

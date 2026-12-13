@@ -55,7 +55,7 @@ export function ProgressPanel({
   // Articles d'abord, puis main d'œuvre ; le montant d'une main d'œuvre en % dépend des articles (même calcul que le devis)
   const ordered = React.useMemo(() => orderLines(items), [items]);
   const amountById = React.useMemo(() => {
-    const { amounts } = computeLineAmounts(items.map((i) => ({ qty: Number(i.qty), unit_price: Number(i.unit_price), kind: i.kind, pct: i.pct == null ? null : Number(i.pct) })));
+    const { amounts } = computeLineAmounts(items.map((i) => ({ qty: Number(i.qty), unit_price: Number(i.unit_price), kind: i.kind, pct: i.pct == null ? null : Number(i.pct), client_supplied: i.client_supplied })));
     return new Map(items.map((i, idx) => [i.id, amounts[idx]!]));
   }, [items]);
 

@@ -41,11 +41,11 @@ export function buildSiteReport(data: Pick<ReportData, 'projects' | 'quotes' | '
   if (!result) return null;
 
   const pctOf = new Map(progress.map((p) => [p.item_id, p.pct]));
-  const { amounts } = computeLineAmounts(items.map((i) => ({ qty: i.qty, unit_price: i.unit_price, kind: i.kind ?? 'article', pct: i.pct ?? null })));
+  const { amounts } = computeLineAmounts(items.map((i) => ({ qty: i.qty, unit_price: i.unit_price, kind: i.kind ?? 'article', pct: i.pct ?? null, client_supplied: i.client_supplied ?? false })));
   const lines = items.map((i, k) => {
     const pct = pctOf.get(i.id) ?? 0;
     const amount = amounts[k] ?? 0;
-    return { label: i.label, unit: i.unit, qty: i.qty, amount, pct, earned: Math.round(cents(amount) * (pct / 100)) / 100 };
+    return { label: i.label, unit: i.unit, qty: i.qty, amount, clientSupplied: !!i.client_supplied, pct, earned: Math.round(cents(amount) * (pct / 100)) / 100 };
   });
 
   return {

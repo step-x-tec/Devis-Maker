@@ -48,7 +48,7 @@ export function useQuoteLines({
       if (!parsed.success) return; // ligne invalide : surlignée en rouge, pas enregistrée
       enqueue(`item:${id}`, async () => {
         await after(SECTIONS_KEY); // le lot visé existe côté serveur avant d'y ranger la ligne
-        await writeOrThrow({ table: 'quote_items', action: 'update', values: { ...parsed.data, breakdown: d.breakdown, section_id: d.section_id }, match: { column: 'id', value: id }, scope: scopeKey, label: `Ligne « ${parsed.data.label} » : modification` });
+        await writeOrThrow({ table: 'quote_items', action: 'update', values: { ...parsed.data, breakdown: d.breakdown, section_id: d.section_id, client_supplied: d.kind === 'article' && d.client_supplied }, match: { column: 'id', value: id }, scope: scopeKey, label: `Ligne « ${parsed.data.label} » : modification` });
       });
     },
     [enqueue, after, scopeKey, itemsRef],
@@ -78,6 +78,7 @@ export function useQuoteLines({
           kind: d.kind,
           pct: d.pct === null ? null : Math.min(1000, num(d.pct)),
           section_id: d.section_id,
+          client_supplied: d.kind === 'article' && d.client_supplied,
         },
         scope: scopeKey,
         label: `Ligne « ${d.label.trim() || 'Nouvelle ligne'} » : ajout`,
@@ -95,7 +96,7 @@ export function useQuoteLines({
     const sameKind = itemsRef.current.filter((d) => d.kind === init.kind);
     const last = sameKind.reduce<Draft | null>((m, d) => (!m || d.position > m.position ? d : m), null);
     const section_id = sectionId !== undefined ? sectionId : last?.section_id ?? null;
-    const draft: Draft = { id: crypto.randomUUID(), position: nextPosition(itemsRef.current), breakdown: null, section_id: sections.some((x) => x.id === section_id) ? section_id : null, ...init };
+    const draft: Draft = { id: crypto.randomUUID(), position: nextPosition(itemsRef.current), breakdown: null, client_supplied: false, section_id: sections.some((x) => x.id === section_id) ? section_id : null, ...init };
     setList([...itemsRef.current, draft]);
     insertItem(draft);
     focusLabel(draft.id);

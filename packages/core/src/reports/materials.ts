@@ -19,6 +19,8 @@ export interface MaterialLine {
   /** Reste sur place = acheté − utilisé (négatif : voir `negative`). */
   stock: number;
   flag: MaterialFlag;
+  /** Matériel acheté et apporté par le client : « acheté » se lit « reçu du client ». */
+  clientSupplied: boolean;
 }
 
 const m = (n: number) => Math.round(n * 1000);
@@ -38,7 +40,7 @@ export function materialLines(items: readonly ReportItem[], progress: readonly R
     else if (used > planned) flag = 'overused';
     else if (purchased > planned) flag = 'overbought';
     else if (purchased > 0 && used === 0) flag = 'idle';
-    lines.push({ itemId: it.id, label: it.label, unit: it.unit, planned: back(planned), purchased: back(purchased), used: back(used), stock: back(purchased - used), flag });
+    lines.push({ itemId: it.id, label: it.label, unit: it.unit, planned: back(planned), purchased: back(purchased), used: back(used), stock: back(purchased - used), flag, clientSupplied: !!it.client_supplied });
   }
   const rank = (f: MaterialFlag) => (f === 'negative' ? 0 : f === 'overused' ? 1 : f === 'overbought' ? 2 : f === 'idle' ? 3 : 4);
   return lines.sort((a, b) => rank(a.flag) - rank(b.flag) || a.label.localeCompare(b.label, 'fr'));

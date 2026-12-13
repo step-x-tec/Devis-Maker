@@ -64,7 +64,7 @@ export function MaterialsTab({ projects, data }: { projects: ProjectResult[]; da
                   </div>
                   <dl className="grid grid-cols-4 gap-2 text-sm">
                     <Cell label="Prévu" value={`${qty(l.planned)} ${l.unit}`} />
-                    <Cell label="Acheté" value={qty(l.purchased)} />
+                    <Cell label={l.clientSupplied ? 'Reçu du client' : 'Acheté'} value={qty(l.purchased)} />
                     <Cell label="Utilisé" value={qty(l.used)} />
                     <Cell label="Reste" value={qty(l.stock)} bad={l.stock < 0} strong />
                   </dl>

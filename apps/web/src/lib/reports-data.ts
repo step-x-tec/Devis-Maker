@@ -37,7 +37,7 @@ export async function loadReportData(supabase: Reader, tenantId: string): Promis
     Promise.all(
       chunk(acceptedIds).map((ids) =>
         fetchAll<ReportItem>((from, to) =>
-          supabase.from('quote_items').select('id,quote_id,label,unit,qty,unit_price,kind,pct,breakdown').in('quote_id', ids).order('id').range(from, to),
+          supabase.from('quote_items').select('id,quote_id,label,unit,qty,unit_price,kind,pct,client_supplied,breakdown').in('quote_id', ids).order('id').range(from, to),
         ),
       ),
     ),

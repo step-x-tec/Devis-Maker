@@ -9,6 +9,8 @@ import type { ShareInfo } from './share-link-dialog';
 export interface RequestItem {
   id: string;
   kind: string;
+  /** Acheté par le client : aucun prix à demander. */
+  clientSupplied?: boolean;
   label: string;
   unit: string;
   qty: number;
@@ -36,7 +38,7 @@ export function RequestFormDialog({
 }) {
   const toast = useToast();
   const create = useCreatePriceRequest(quoteId);
-  const articles = React.useMemo(() => items.filter((i) => i.kind === 'article'), [items]);
+  const articles = React.useMemo(() => items.filter((i) => i.kind === 'article' && !i.clientSupplied), [items]);
   const [supplier, setSupplier] = React.useState('');
   const [title, setTitle] = React.useState('Demande de prix');
   const [note, setNote] = React.useState('');

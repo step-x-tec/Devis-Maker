@@ -158,6 +158,27 @@ export function useAddPayment(tenantId: string, userId: string, quoteId: string)
   });
 }
 
+/** « J'ai reçu un paiement » : une seule RPC crée la facture ponctuelle, l'émet et note le paiement (tout ou rien). */
+export function useReceivePayment(tenantId: string, quoteId: string) {
+  const refresh = useRefresh(tenantId, quoteId);
+  return useMutation({
+    mutationFn: async (v: PaymentInput & { id: string; label: string }) => {
+      const { error } = await supabaseBrowser().rpc('receive_payment', {
+        p_quote: quoteId,
+        p_amount: v.amount,
+        p_method: v.method,
+        p_paid_on: v.paid_on,
+        p_label: v.label,
+        p_provider: v.provider,
+        p_reference: v.reference,
+        p_invoice: v.id,
+      });
+      throwIf(error);
+    },
+    onSettled: refresh,
+  });
+}
+
 export function useDeletePayment(tenantId: string, quoteId: string) {
   const refresh = useRefresh(tenantId, quoteId);
   return useMutation({
