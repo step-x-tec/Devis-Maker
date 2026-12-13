@@ -35,7 +35,7 @@ export function BilanTab({ a, currency }: { a: Activity; currency: string }) {
       </Section>
 
       {a.byMonth.length > 1 ? (
-        <Section title="Mois par mois" hint="Ce qui est entré (orange) et ce qui est sorti (gris).">
+        <Section title="Mois par mois" hint="Ce qui est entré (bleu) et ce qui est sorti (gris).">
           <Card className="space-y-3">
             {a.byMonth.map((m) => (
               <div key={m.month} className="grid grid-cols-[4.5rem_1fr] items-center gap-3 text-xs sm:grid-cols-[5rem_1fr_9rem]">

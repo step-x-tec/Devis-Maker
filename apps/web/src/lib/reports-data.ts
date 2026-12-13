@@ -69,9 +69,9 @@ export async function loadReportData(supabase: Reader, tenantId: string): Promis
     quotes: quotes.map((q) => ({ ...q, discount_pct: n(q.discount_pct), total: n(q.total) })),
     items: itemChunks.flat().map((i) => ({ ...i, qty: n(i.qty), unit_price: n(i.unit_price), pct: i.pct == null ? null : n(i.pct) })),
     progress: progressChunks.flat().map((p) => ({ ...p, pct: n(p.pct), qty_purchased: n(p.qty_purchased), qty_used: n(p.qty_used) })),
-    expenses: expenseChunks.flat().map(({ id: _id, ...e }) => ({ ...e, amount: n(e.amount), qty: e.qty == null ? null : n(e.qty) })),
+    expenses: expenseChunks.flat().map((e) => ({ project_id: e.project_id, incurred_on: e.incurred_on, kind: e.kind, label: e.label, unit: e.unit, supplier: e.supplier, amount: n(e.amount), qty: e.qty == null ? null : n(e.qty) })),
     invoices: invoices.map((i) => ({ ...i, total: n(i.total), paid: n(i.paid) })),
-    payments: paymentChunks.flat().map(({ id: _id, ...p }) => ({ ...p, amount: n(p.amount) })),
+    payments: paymentChunks.flat().map((p) => ({ invoice_id: p.invoice_id, paid_on: p.paid_on, method: p.method, amount: n(p.amount) })),
     clients,
   };
 }

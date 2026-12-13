@@ -21,7 +21,7 @@ import { useTenant } from '../tenant-context';
 import { PrintDocument } from './render';
 import { ScaledPage } from './scaled-page';
 
-const PRESETS = ['#1e3a8a', '#0f766e', '#b45309', '#b91c1c', '#6d28d9', '#0f172a'];
+const PRESETS = ['#00335f', '#1e3a8a', '#0f766e', '#b45309', '#b91c1c', '#6d28d9', '#0f172a'];
 
 interface Form {
   legal_name: string;

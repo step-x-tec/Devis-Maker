@@ -30,7 +30,13 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             ))}
           </ul>
         </div>
-        <p className="px-14 pb-10 text-xs text-slab-muted">© STEP-X Technologies</p>
+        <div className="px-14 pb-10">
+          <p className="mb-3 text-xs text-slab-muted">Un produit de</p>
+          {/* Le logo garde son fond blanc : ses lettres marine ne se liraient pas sur la dalle */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/step-x.webp" alt="S.T.E.P-X, Smart Technologies & Engineering Projects" width={560} height={468} className="h-auto w-44 rounded-lg bg-white p-2" />
+          <p className="mt-3 text-xs text-slab-muted">© STEP-X Technologies</p>
+        </div>
       </aside>
 
       <main className="mx-auto grid min-h-dvh w-full max-w-md content-center gap-6 px-4 py-10 lg:max-w-none lg:px-12">

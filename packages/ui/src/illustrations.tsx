@@ -3,12 +3,12 @@ import * as React from 'react';
 export type IllustrationName = 'quotes' | 'site' | 'invoices' | 'people' | 'catalogue' | 'templates' | 'search';
 
 /**
- * Dessins au trait pour les écrans vides : un croquis de plan d'architecte (traits fins, cotes, un seul repère orange).
- * `currentColor` pour le trait (suit le thème), orange de marque pour l'accent. Aucun fichier à télécharger.
+ * Dessins au trait pour les écrans vides : un croquis de plan d'architecte (traits fins, cotes, un seul repère bleu).
+ * `currentColor` pour le trait (suit le thème), bleu de marque pour l'accent. Aucun fichier à télécharger.
  */
 export function Illustration({ name, className }: { name: IllustrationName; className?: string }) {
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
-  const accent = { fill: 'none', stroke: '#cf4a0a', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+  const accent = { fill: 'none', stroke: '#026cad', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
   return (
     <svg viewBox="0 0 160 110" aria-hidden className={className}>
       {/* sol / ligne de cote commune */}

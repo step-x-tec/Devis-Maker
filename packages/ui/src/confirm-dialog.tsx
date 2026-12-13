@@ -16,7 +16,7 @@ export interface ConfirmDialogProps {
   /** Verbe précis sur le bouton (« Supprimer le chantier »), jamais « OK ». */
   confirmLabel: string;
   cancelLabel?: string;
-  /** « danger » : irréversible (rouge, bande de chantier) · « warning » : à bien lire (orange). */
+  /** « danger » : irréversible (rouge, bande de chantier) · « warning » : à bien lire (ambre). */
   tone?: 'danger' | 'warning';
   loading?: boolean;
   error?: string | null;
