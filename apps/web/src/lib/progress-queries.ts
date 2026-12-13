@@ -74,7 +74,7 @@ export function useDeletePhase(projectId: string) {
 }
 
 /* ───────────── Champs libres d'une ligne (note, date, quantités, phase) ───────────── */
-export type ProgressFields = Partial<Pick<ProgressRow, 'note' | 'done_on' | 'qty_purchased' | 'qty_used' | 'phase_id'>>;
+export type ProgressFields = Partial<Pick<ProgressRow, 'note' | 'done_on' | 'pct' | 'qty_purchased' | 'qty_used' | 'phase_id'>>;
 
 export function useUpdateProgressFields(projectId: string) {
   const qc = useQueryClient();

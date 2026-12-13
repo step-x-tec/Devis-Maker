@@ -3,11 +3,11 @@
 import * as React from 'react';
 import { ChevronDown, StickyNote } from 'lucide-react';
 import { Card, Progress, cn } from '@devispro/ui';
-import { clampPct, formatMoney } from '@devispro/core';
+import { clampPct, formatMoney, pctFromQuantity, progressMode, stockStatus } from '@devispro/core';
 import type { QuoteItemRow } from '@/lib/queries';
 import type { ProgressRow } from '@/lib/project-queries';
 import type { PhaseRow, ProgressFields, StepRow } from '@/lib/progress-queries';
-import { LineDetails } from './line-details';
+import { LineDetails, QtyField, StockNotes } from './line-details';
 import { LineSteps } from './line-steps';
 
 export interface StepHandlers {
@@ -55,6 +55,9 @@ export function ProgressLine({
   const bought = Number(row.qty_purchased);
   const used = Number(row.qty_used);
   const doneSteps = steps.filter((s) => s.done).length;
+  const mode = progressMode({ hasSteps: fromSteps, isPctLabor: item.pct != null, plannedQty: Number(item.qty) });
+  const byQuantity = mode === 'quantity';
+  const stock = byQuantity && !isLabor && planned !== null ? stockStatus(planned, bought, used) : null;
 
   return (
     <Card className="space-y-3 p-4">
@@ -70,7 +73,34 @@ export function ProgressLine({
       </div>
       <Progress value={pct} label={`Avancement : ${item.label}`} />
 
-      {canWrite && !fromSteps ? (
+      {byQuantity ? (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-3">
+            {isLabor ? null : (
+              <QtyField
+                id={`${panelId}-bought`}
+                label={`${item.client_supplied ? 'Reçu du client' : 'Acheté'} (${item.unit})`}
+                value={bought}
+                disabled={!canWrite}
+                onCommit={(n) => onFields(item.id, { qty_purchased: n }, item.client_supplied ? 'Quantité reçue du client' : 'Quantité achetée')}
+              />
+            )}
+            <QtyField
+              id={`${panelId}-used`}
+              label={`${isLabor ? 'Fait' : 'Utilisé'} (${item.unit})`}
+              value={used}
+              disabled={!canWrite}
+              onCommit={(n) => onFields(item.id, { qty_used: n, pct: pctFromQuantity(Number(item.qty), n) }, isLabor ? 'Quantité faite' : 'Quantité utilisée')}
+            />
+          </div>
+          <p className="text-xs text-muted">
+            Prévu au devis : {num(Number(item.qty))} {item.unit}. L’avancement se calcule tout seul : {isLabor ? 'fait' : 'utilisé'} ÷ prévu.
+          </p>
+          {stock && planned !== null ? <StockNotes stock={stock} unit={item.unit} purchased={bought} planned={planned} /> : null}
+        </div>
+      ) : null}
+
+      {canWrite && mode === 'manual' ? (
         <div className="flex flex-wrap items-center gap-1.5">
           {quickPcts.map((step) => (
             <button
@@ -133,7 +163,7 @@ export function ProgressLine({
               {doneSteps}/{steps.length} étape{steps.length > 1 ? 's' : ''}
             </span>
           ) : null}
-          {showSupplies && (bought > 0 || used > 0) ? (
+          {showSupplies && !byQuantity && (bought > 0 || used > 0) ? (
             <span>
               {item.client_supplied ? 'reçu du client' : 'acheté'} {num(bought)} · utilisé {num(used)} {item.unit}
             </span>
@@ -159,7 +189,7 @@ export function ProgressLine({
             lineLabel={item.label}
             unit={item.unit}
             planned={planned}
-            showSupplies={showSupplies}
+            showSupplies={showSupplies && !byQuantity}
             clientSupplied={!!item.client_supplied}
             row={row}
             phases={phases}

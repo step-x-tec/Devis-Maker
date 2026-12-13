@@ -2,14 +2,14 @@
 
 import * as React from 'react';
 import { Field, Input, Select, Textarea, cn } from '@devispro/ui';
-import { stockStatus } from '@devispro/core';
+import { stockStatus, type StockStatus } from '@devispro/core';
 import type { PhaseRow, ProgressFields } from '@/lib/progress-queries';
 import type { ProgressRow } from '@/lib/project-queries';
 
 const fmt = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 3 });
 
 /** Champ numérique enregistré à la sortie du champ ; une saisie invalide restaure la valeur enregistrée. */
-function QtyField({ id, label, value, disabled, onCommit }: { id: string; label: string; value: number; disabled: boolean; onCommit: (n: number) => void }) {
+export function QtyField({ id, label, value, disabled, onCommit }: { id: string; label: string; value: number; disabled: boolean; onCommit: (n: number) => void }) {
   return (
     <Field label={label} htmlFor={id}>
       <Input
@@ -34,6 +34,19 @@ function QtyField({ id, label, value, disabled, onCommit }: { id: string; label:
         }}
       />
     </Field>
+  );
+}
+
+/** Ce que disent les quantités : stock sur place, reste à acheter, surplus. Calculé, jamais saisi. */
+export function StockNotes({ stock, unit, purchased, planned }: { stock: StockStatus; unit: string; purchased: number; planned: number }) {
+  return (
+    <ul className="space-y-0.5 text-xs" aria-live="polite">
+      <li className={cn('text-muted', stock.inStock < 0 && 'font-medium text-red-700 dark:text-red-300')}>
+        {stock.inStock < 0 ? `Utilisé en trop : ${fmt(-stock.inStock)} ${unit} de plus que l’acheté` : `En stock sur le chantier : ${fmt(stock.inStock)} ${unit}`}
+      </li>
+      <li className="text-muted">{stock.toBuy > 0 ? `Reste à acheter : ${fmt(stock.toBuy)} ${unit}` : purchased > 0 ? 'Tout le prévu est acheté' : 'Rien d’acheté pour l’instant'}</li>
+      {stock.overBought ? <li className="font-medium text-amber-700 dark:text-amber-300">Acheté au-delà du prévu : {fmt(purchased - planned)} {unit} de surplus</li> : null}
+    </ul>
   );
 }
 
@@ -78,15 +91,7 @@ export function LineDetails({
             <QtyField id={`${idBase}-bought`} label={`${clientSupplied ? 'Reçu du client' : 'Acheté'} (${unit})`} value={purchased} disabled={!canWrite} onCommit={(n) => onChange({ qty_purchased: n }, clientSupplied ? 'Quantité reçue du client' : 'Quantité achetée')} />
             <QtyField id={`${idBase}-used`} label={`Utilisé (${unit})`} value={used} disabled={!canWrite} onCommit={(n) => onChange({ qty_used: n }, 'Quantité utilisée')} />
           </div>
-          {stock ? (
-            <ul className="space-y-0.5 text-xs" aria-live="polite">
-              <li className={cn('text-muted', stock.inStock < 0 && 'font-medium text-red-700 dark:text-red-300')}>
-                {stock.inStock < 0 ? `Utilisé en trop : ${fmt(-stock.inStock)} ${unit} de plus que l’acheté` : `En stock sur le chantier : ${fmt(stock.inStock)} ${unit}`}
-              </li>
-              <li className="text-muted">{stock.toBuy > 0 ? `Reste à acheter : ${fmt(stock.toBuy)} ${unit}` : purchased > 0 ? 'Tout le prévu est acheté' : 'Rien d’acheté pour l’instant'}</li>
-              {stock.overBought ? <li className="font-medium text-amber-700 dark:text-amber-300">Acheté au-delà du prévu : {fmt(purchased - (planned ?? 0))} {unit} de surplus</li> : null}
-            </ul>
-          ) : null}
+          {stock ? <StockNotes stock={stock} unit={unit} purchased={purchased} planned={planned ?? 0} /> : null}
         </section>
       ) : null}
 

@@ -23,6 +23,26 @@ export function stepsPct(steps: readonly { done: boolean }[]): number | null {
   return Math.floor((20000 * d + n) / (2 * n)) / 100;
 }
 
+/**
+ * Comment l'avancement d'une ligne se règle :
+ * - `steps` : étapes cochées (le % en découle) ;
+ * - `quantity` : on saisit la quantité utilisée (et achetée), le % est calculé = utilisé ÷ prévu ;
+ * - `manual` : % saisi à la main (main d'œuvre en %, forfait ou quantité prévue ≤ 1, qu'on ne mesure pas en morceaux).
+ */
+export type ProgressMode = 'steps' | 'quantity' | 'manual';
+
+export function progressMode(line: { hasSteps: boolean; isPctLabor: boolean; plannedQty: number }): ProgressMode {
+  if (line.hasSteps) return 'steps';
+  if (line.isPctLabor || !(line.plannedQty > 1)) return 'manual';
+  return 'quantity';
+}
+
+/** % d'une ligne mesurée en quantité : utilisé ÷ prévu, plafonné à 100, 2 décimales (numeric(5,2)). */
+export function pctFromQuantity(planned: number, used: number): number {
+  if (!(planned > 0) || !Number.isFinite(used) || used <= 0) return 0;
+  return clampPct((used / planned) * 100);
+}
+
 export type QuickPctsResult = { ok: true; value: number[] } | { ok: false; error: string };
 
 /** Lit une saisie libre (« 10, 30 60 ; 90 % ») : valeurs uniques triées, 1 à 8, chacune entre 0 et 100. La virgule sépare les valeurs ; une décimale s'écrit avec un point (12.5). */

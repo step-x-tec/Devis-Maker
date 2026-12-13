@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_QUICK_PCTS, effectiveQuickPcts, parseQuickPcts, stepsPct, stockStatus, summarizePhases } from './progress';
+import { DEFAULT_QUICK_PCTS, effectiveQuickPcts, parseQuickPcts, pctFromQuantity, progressMode, stepsPct, stockStatus, summarizePhases } from './progress';
 
 const s = (...d: boolean[]) => d.map((done) => ({ done }));
 
@@ -104,5 +104,27 @@ describe('summarizePhases', () => {
   });
   it('une ligne vers une phase inconnue (supprimée) tombe dans « Sans phase »', () => {
     expect(summarizePhases(phases, [{ phaseId: 'zz', amount: 10, pct: 10 }]).find((p) => p.id === null)?.lines).toBe(1);
+  });
+});
+
+
+describe('avancement calculé depuis les quantités', () => {
+  it('mode : étapes > main d\'œuvre en % ou quantité ≤ 1 (manuel) > quantité', () => {
+    expect(progressMode({ hasSteps: true, isPctLabor: false, plannedQty: 10 })).toBe('steps');
+    expect(progressMode({ hasSteps: false, isPctLabor: true, plannedQty: 1 })).toBe('manual');
+    expect(progressMode({ hasSteps: false, isPctLabor: false, plannedQty: 1 })).toBe('manual');
+    expect(progressMode({ hasSteps: false, isPctLabor: false, plannedQty: 0 })).toBe('manual');
+    expect(progressMode({ hasSteps: false, isPctLabor: false, plannedQty: 10 })).toBe('quantity');
+    expect(progressMode({ hasSteps: false, isPctLabor: false, plannedQty: 1.5 })).toBe('quantity');
+  });
+
+  it('% = utilisé ÷ prévu, plafonné à 100, arrondi à 2 décimales', () => {
+    expect(pctFromQuantity(10, 4)).toBe(40);
+    expect(pctFromQuantity(3, 1)).toBe(33.33);
+    expect(pctFromQuantity(10, 10)).toBe(100);
+    expect(pctFromQuantity(10, 12)).toBe(100);
+    expect(pctFromQuantity(10, 0)).toBe(0);
+    expect(pctFromQuantity(0, 5)).toBe(0);
+    expect(pctFromQuantity(10, Number.NaN)).toBe(0);
   });
 });
