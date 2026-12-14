@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AlertTriangle, CheckCircle2, ChevronRight, FileText, HardHat, Receipt, Send } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronRight, FileText, HardHat, PiggyBank, Receipt, Send } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, LIFT, Progress, cn } from '@devispro/ui';
 import { QUOTE_STATUS_LABEL, formatMoney, formatRelative, usagePercent, type QuoteStatus } from '@devispro/core';
 import { Amount } from '../amount';
@@ -27,8 +27,18 @@ export interface DashboardData {
   pendingTotal: number;
   draftCount: number;
   acceptedTotal: number;
+  /** Devis envoyés depuis plus de 7 jours sans réponse : à relancer. */
+  followUpCount: number;
+  followUpTotal: number;
+  /** Mois en cours : argent reçu des clients, dépenses de chantier saisies. */
+  month: { label: string; collected: number; spent: number };
   projectsActive: number;
-  projects: { id: string; name: string; pct: number; due_on: string | null; late: boolean }[];
+  projectsLate: number;
+  projectsLoss: number;
+  /** Marge à date (hors taxes) des chantiers dont le chiffre est interprétable. */
+  margin: { total: number; pct: number | null; known: number };
+  /** Chantiers qui demandent l'attention d'abord (5 au plus). */
+  projects: { id: string; name: string; pct: number; due_on: string | null; late: boolean; verdict: 'profit' | 'loss' | 'unknown'; margin: number; marginPct: number | null }[];
   recent: { id: string; number: string; title: string; status: QuoteStatus; total: number; currency: string; created_at: string }[];
   plan: { name: string; until: string | null; usage: { label: string; used: number; limit: number | null }[] };
 }
@@ -40,21 +50,47 @@ export function DashboardView({ d }: { d: DashboardData }) {
     <div className="space-y-5">
       <Hero d={d} />
 
-      <section aria-label="À suivre" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <section aria-label="L'essentiel" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile
           href="/devis"
           icon={<Send className="size-4" aria-hidden />}
-          label="Devis en attente"
-          value={String(d.pendingCount)}
-          hint={d.pendingCount > 0 ? formatMoney(d.pendingTotal, cur) + ' en jeu' : d.draftCount > 0 ? `${d.draftCount} brouillon${d.draftCount > 1 ? 's' : ''} à envoyer` : 'Tout est traité'}
+          label="Devis à relancer"
+          value={String(d.followUpCount)}
+          hint={
+            d.followUpCount > 0
+              ? `${formatMoney(d.followUpTotal, cur)} sans réponse depuis plus de 7 jours`
+              : d.pendingCount > 0
+                ? `${d.pendingCount} en attente de réponse (${formatMoney(d.pendingTotal, cur)})`
+                : d.draftCount > 0
+                  ? `${d.draftCount} brouillon${d.draftCount > 1 ? 's' : ''} à envoyer`
+                  : 'Tout est traité'
+          }
+          alert={d.followUpCount > 0}
         />
         <Tile
           href="/chantiers"
           icon={<HardHat className="size-4" aria-hidden />}
           label="Chantiers en cours"
           value={String(d.projectsActive)}
-          hint={d.projectsActive > 0 ? (d.projects.some((p) => p.late) ? `${d.projects.filter((p) => p.late).length} en retard` : 'Aucun retard') : 'Aucun chantier'}
-          alert={d.projects.some((p) => p.late)}
+          hint={d.projectsActive === 0 ? 'Aucun chantier' : d.projectsLate > 0 ? `${d.projectsLate} en retard` : 'Aucun retard'}
+          alert={d.projectsLate > 0}
+        />
+        <Tile
+          href="/rapports"
+          icon={<PiggyBank className="size-4" aria-hidden />}
+          label="Marge des chantiers"
+          amount={d.margin.known > 0 ? { value: d.margin.total, currency: cur } : undefined}
+          value={d.margin.known > 0 ? undefined : '—'}
+          hint={
+            d.margin.known === 0
+              ? 'Notez les dépenses des chantiers pour la voir'
+              : d.projectsLoss > 0
+                ? `${d.projectsLoss} chantier${d.projectsLoss > 1 ? 's' : ''} perdent de l'argent`
+                : `${(d.margin.pct ?? 0).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} % du travail réalisé, hors taxes`
+          }
+          alert={d.projectsLoss > 0}
+          tone={d.margin.known > 0 && d.margin.total >= 0 ? 'success' : undefined}
+          wide
         />
         <Tile href="/devis" icon={<FileText className="size-4" aria-hidden />} label="Devis acceptés" amount={{ value: d.acceptedTotal, currency: cur }} hint="Total des devis acceptés" tone="success" wide />
       </section>
@@ -75,6 +111,11 @@ export function DashboardView({ d }: { d: DashboardData }) {
                       <div className="mt-1.5">
                         <Progress value={p.pct} tone={p.late ? 'danger' : p.pct >= 100 ? 'success' : 'brand'} label={`Avancement : ${p.name}`} />
                       </div>
+                      {p.verdict !== 'unknown' ? (
+                        <p className={cn('mt-1 text-xs font-medium', p.verdict === 'loss' ? 'text-red-700 dark:text-red-300' : 'text-emerald-700 dark:text-emerald-400')}>
+                          {p.verdict === 'loss' ? `Perd de l'argent : ${formatMoney(p.margin, cur)} à ce stade` : `Marge ${formatMoney(p.margin, cur)}${p.marginPct !== null ? ` (${p.marginPct.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %)` : ''}`}
+                        </p>
+                      ) : null}
                       {p.due_on ? (
                         <p className={cn('mt-1 text-xs', p.late ? 'font-medium text-red-700 dark:text-red-300' : 'text-muted')}>
                           {p.late ? 'Échéance dépassée : ' : 'Échéance : '}
@@ -90,6 +131,9 @@ export function DashboardView({ d }: { d: DashboardData }) {
                   Voir les {d.projectsActive} chantiers
                 </Link>
               ) : null}
+              <Link href="/rapports" className="block py-2 text-sm text-brand-700 hover:underline dark:text-brand-300">
+                Rentabilité détaillée dans les rapports
+              </Link>
             </Card>
           ) : null}
 
@@ -193,6 +237,20 @@ function Hero({ d }: { d: DashboardData }) {
                 ? 'Toutes les factures émises sont dans les délais.'
                 : 'Aucune facture émise en attente de paiement.'}
           </p>
+          <dl className="mt-5 grid gap-2 border-t border-slab-line pt-4 text-sm sm:grid-cols-3 sm:gap-3">
+            <div className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
+              <dt className="truncate text-slab-muted" title={d.month.label}>Reçu ce mois</dt>
+              <dd className="mt-0.5 font-semibold text-emerald-300"><Amount value={d.month.collected} currency={cur} /></dd>
+            </div>
+            <div className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
+              <dt className="truncate text-slab-muted">Dépensé ce mois</dt>
+              <dd className="mt-0.5 font-semibold"><Amount value={d.month.spent} currency={cur} /></dd>
+            </div>
+            <div className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
+              <dt className="truncate text-slab-muted">Solde du mois</dt>
+              <dd className={cn('mt-0.5 font-semibold', d.month.collected - d.month.spent < 0 && 'text-red-300')}><Amount value={d.month.collected - d.month.spent} currency={cur} /></dd>
+            </div>
+          </dl>
         </div>
 
         {d.lateInvoices.length > 0 ? (
@@ -232,7 +290,7 @@ function Hero({ d }: { d: DashboardData }) {
 
 function Tile({ href, icon, label, value, amount, hint, alert, tone, wide }: { href: string; icon: React.ReactNode; label: string; value?: string; amount?: { value: number; currency: string }; hint: string; alert?: boolean; tone?: 'success'; wide?: boolean }) {
   return (
-    <Link href={href} className={cn('block min-w-0 border border-line bg-surface p-4 shadow-sm [border-radius:var(--radius-xl)]', wide && 'col-span-2 sm:col-span-1', LIFT)}>
+    <Link href={href} className={cn('block min-w-0 border border-line bg-surface p-4 shadow-sm [border-radius:var(--radius-xl)]', wide && 'col-span-2 lg:col-span-1', LIFT)}>
       <p className="flex items-center gap-1.5 text-sm text-muted">
         {icon}
         {label}

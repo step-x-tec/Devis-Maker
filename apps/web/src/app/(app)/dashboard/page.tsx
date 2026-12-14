@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { PageHeader, Skeleton } from '@devispro/ui';
-import { invoiceState, summarizeBilling, toIsoDate } from '@devispro/core';
+import { invoiceState, profitTotals, resolvePeriod, summarizeBilling, toIsoDate } from '@devispro/core';
 import { getTenantContext } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
-import { loadProjectsProgress } from '@/lib/projects-progress';
+import { loadProjectResults, sumSince } from '@/lib/dashboard-data';
 import { DashboardView, type DashboardData } from '@/components/dashboard/dashboard-view';
 
 export const metadata: Metadata = { title: 'Accueil' };
@@ -37,8 +37,8 @@ function DashboardSkeleton() {
           <Skeleton className="h-4 w-72 max-w-full" />
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {Array.from({ length: 3 }, (_, i) => (
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-[6.25rem]" />
         ))}
       </div>
@@ -56,27 +56,40 @@ async function DashboardData() {
   const tid = ctx.tenant.id;
   const today = toIsoDate();
 
-  const [clientsCount, membersCount, recent, statuses, plan, invoices, activeProjects] = await Promise.all([
+  const month = resolvePeriod('month', today);
+  const [clientsCount, membersCount, recent, statuses, plan, invoices, activeProjects, collectedMonth, spentMonth] = await Promise.all([
     supabase.from('clients').select('*', { count: 'exact', head: true }).eq('tenant_id', tid).is('deleted_at', null),
     supabase.from('memberships').select('*', { count: 'exact', head: true }).eq('tenant_id', tid),
     supabase.from('quotes').select('id, number, title, status, total, currency, created_at').eq('tenant_id', tid).order('created_at', { ascending: false }).limit(5),
-    supabase.from('quotes').select('status, total').eq('tenant_id', tid).limit(1000),
+    supabase.from('quotes').select('status, total, issued_on').eq('tenant_id', tid).limit(1000),
     supabase.from('plans').select('*').eq('code', ctx.plan).single(),
     supabase.from('invoices').select('id, number, label, status, total, paid, due_on').eq('tenant_id', tid).eq('status', 'issued').limit(1000),
-    supabase.from('projects').select('id, name, quote_id, due_on', { count: 'exact' }).eq('tenant_id', tid).eq('status', 'active').order('due_on', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false }).limit(4),
+    supabase.from('projects').select('id, name, status, quote_id, started_on, due_on').eq('tenant_id', tid).eq('status', 'active').order('due_on', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false }).limit(60),
+    sumSince(supabase, 'payments', 'paid_on', 'amount', tid, month.from!),
+    sumSince(supabase, 'project_expenses', 'incurred_on', 'amount', tid, month.from!),
   ]);
 
-  // Avancement des chantiers affichés (4 au plus) : lecture seule, même calcul que la page Chantiers
-  const shown = activeProjects.data ?? [];
-  const quoteIds = shown.map((p) => p.quote_id);
-  const discounts = quoteIds.length > 0 ? ((await supabase.from('quotes').select('id, discount_pct').in('id', quoteIds)).data ?? []) : [];
-  const pctById = await loadProjectsProgress(supabase, shown, discounts);
+  // Chantiers en cours : avancement et marge à date, même calcul que la fiche chantier et la page Rapports
+  const active = activeProjects.data ?? [];
+  const results = await loadProjectResults(supabase, active);
+  const dueById = new Map(active.map((p) => [p.id, p.due_on as string | null]));
+  const rows = results.map((r) => {
+    const due = dueById.get(r.id) ?? null;
+    return { id: r.id, name: r.name, pct: r.progressPct, due_on: due, late: due !== null && due < today, verdict: r.verdict, margin: r.margin, marginPct: r.marginPct };
+  });
+  // Ce qui demande de l'attention d'abord : chantiers qui perdent de l'argent, puis ceux en retard, puis les plus proches de leur échéance
+  const rank = (r: (typeof rows)[number]) => (r.verdict === 'loss' ? 0 : r.late ? 1 : 2);
+  const ordered = [...rows].sort((a, b) => rank(a) - rank(b) || (a.due_on ?? '9999') .localeCompare(b.due_on ?? '9999'));
+  const totals = profitTotals(results);
 
   const all = statuses.data ?? [];
   const issued = (invoices.data ?? []).map((i) => ({ status: i.status, total: Number(i.total), paid: Number(i.paid), due_on: i.due_on }));
   const billing = summarizeBilling(0, issued, today);
   const sent = all.filter((q) => q.status === 'sent');
   const todayMs = Date.parse(`${today}T00:00:00Z`);
+  // Devis envoyés restés sans réponse depuis plus de 7 jours : à relancer
+  const weekAgo = toIsoDate(new Date(todayMs - 7 * 86_400_000));
+  const toFollow = sent.filter((q) => q.issued_on !== null && q.issued_on <= weekAgo);
   const lateInvoices = (invoices.data ?? [])
     .map((i) => ({ id: i.id, number: i.number ?? 'Facture', label: i.label, due_on: i.due_on, total: Number(i.total), paid: Number(i.paid), status: i.status }))
     .filter((i) => invoiceState(i, today) === 'overdue' && i.due_on)
@@ -95,8 +108,14 @@ async function DashboardData() {
     pendingTotal: sent.reduce((s, q) => s + Number(q.total), 0),
     draftCount: all.filter((q) => q.status === 'draft').length,
     acceptedTotal: all.filter((q) => q.status === 'accepted').reduce((s, q) => s + Number(q.total), 0),
-    projectsActive: activeProjects.count ?? shown.length,
-    projects: shown.map((p) => ({ id: p.id, name: p.name, pct: pctById[p.id] ?? 0, due_on: p.due_on, late: p.due_on !== null && p.due_on < today })),
+    followUpCount: toFollow.length,
+    followUpTotal: toFollow.reduce((s, q) => s + Number(q.total), 0),
+    month: { label: month.label, collected: collectedMonth, spent: spentMonth },
+    projectsActive: rows.length,
+    projectsLate: rows.filter((r) => r.late).length,
+    projectsLoss: totals.counts.loss,
+    margin: { total: totals.margin, pct: totals.marginPct, known: rows.length - totals.counts.unknown },
+    projects: ordered.slice(0, 5),
     recent: (recent.data ?? []).map((q) => ({ ...q, total: Number(q.total) })),
     plan: {
       name: plan.data?.name ?? ctx.plan,
