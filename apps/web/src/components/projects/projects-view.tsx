@@ -123,7 +123,9 @@ export function ProjectsView({
             </Button>
           ) : null
         }
-      />
+      >
+        {projects.length >= 8 ? <SearchField value={search} onChange={setSearch} placeholder="Rechercher un chantier (nom, devis, client)…" label="Rechercher un chantier" /> : null}
+      </PageHeader>
 
       {projects.length === 0 ? (
         <EmptyState
@@ -134,11 +136,6 @@ export function ProjectsView({
         />
       ) : (
         <>
-          {projects.length >= 8 ? (
-            <div className="mb-4">
-              <SearchField value={search} onChange={setSearch} placeholder="Rechercher un chantier (nom, devis, client)…" label="Rechercher un chantier" />
-            </div>
-          ) : null}
           {matched.length === 0 ? <p className="py-10 text-center text-sm text-muted">Aucun chantier ne correspond.</p> : null}
           <div className="space-y-6">
             {active.length > 0 ? (

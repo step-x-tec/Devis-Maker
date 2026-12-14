@@ -1,8 +1,8 @@
-import { Check, Copy, Languages, LayoutTemplate, Printer, Share2 } from 'lucide-react';
+import { Check, Copy, Languages, LayoutTemplate, Printer } from 'lucide-react';
 import { Button } from '@devispro/ui';
 import type { TranslationStatus } from '../translation-status';
 
-/** Barre d'actions du devis : impression (FR/EN), traduction, duplication, partage WhatsApp. */
+/** Autres actions du devis (le PDF et WhatsApp sont dans l'en-tête fixe) : version anglaise, duplication, modèle. Elles passent à la ligne : rien n'est caché. */
 export function ActionsBar({
   quoteId,
   canWrite,
@@ -11,7 +11,6 @@ export function ActionsBar({
   onTranslate,
   onDuplicate,
   onSaveTemplate,
-  onShare,
 }: {
   quoteId: string;
   canWrite: boolean;
@@ -20,16 +19,11 @@ export function ActionsBar({
   onTranslate: () => void;
   onDuplicate: () => void;
   onSaveTemplate: () => void;
-  onShare: () => void;
 }) {
   const hasTranslation = translationStatus === 'current' || translationStatus === 'stale';
   return (
-    <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0 [&_button]:whitespace-nowrap">
-      <a href={`/devis/${quoteId}/print`} target="_blank" rel="noopener">
-        <Button variant="secondary" size="sm">
-          <Printer className="size-4" aria-hidden /> PDF / Imprimer
-        </Button>
-      </a>
+    <div className="mb-4 flex flex-wrap items-center gap-2">
+      <span className="mr-1 text-xs font-medium text-muted">Autres actions</span>
       {hasTranslation ? (
         <a href={`/devis/${quoteId}/print?lang=en`} target="_blank" rel="noopener">
           <Button variant="secondary" size="sm">
@@ -52,9 +46,6 @@ export function ActionsBar({
           <LayoutTemplate className="size-4" aria-hidden /> Enregistrer comme modèle
         </Button>
       ) : null}
-      <Button variant="secondary" size="sm" onClick={onShare}>
-        <Share2 className="size-4" aria-hidden /> WhatsApp
-      </Button>
     </div>
   );
 }

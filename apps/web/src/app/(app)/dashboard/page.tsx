@@ -16,6 +16,7 @@ export default async function DashboardPage() {
       <PageHeader
         title={`${new Date().getUTCHours() >= 18 || new Date().getUTCHours() < 4 ? 'Bonsoir' : 'Bonjour'}${ctx.displayName ? ', ' + ctx.displayName : ''}`}
         description={ctx.tenant.name}
+        sticky={false}
       />
       {/* Le squelette s'affiche immédiatement ; les chiffres arrivent dès qu'ils sont prêts (streaming) */}
       <Suspense fallback={<DashboardSkeleton />}>

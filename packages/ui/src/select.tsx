@@ -7,8 +7,9 @@ import { FIELD_BASE } from './primitives';
 
 /* ───────────── Sélecteur (remplace <select>) ─────────────
  * Même écriture que <select> : <Select value onChange>{<option value>…</option>}</Select>, avec `name` pour les formulaires.
- * Affichage maison : liste sous le champ sur ordinateur, « feuille » en bas sur téléphone (pouce), recherche dès 8 choix,
- * clavier complet. La liste est un <dialog> à part : elle reste au-dessus d'une fenêtre ouverte et ne se fait jamais rogner.
+ * Affichage maison : la liste s'ouvre TOUJOURS contre le champ (dessous, ou dessus s'il manque de place), aussi sur téléphone :
+ * on ne cherche jamais où elle est apparue. Si le champ est coincé entre les bords, on le fait d'abord défiler au centre.
+ * Recherche dès 8 choix (le clavier ne s'ouvre pas tout seul sur téléphone : il cacherait la liste), clavier complet. La liste est un <dialog> à part : elle reste au-dessus d'une fenêtre ouverte et ne se fait jamais rogner.
  * Une option de valeur vide est un « libellé » : elle s'affiche dans le champ ; elle n'est listée que pour pouvoir EFFACER un choix.
  */
 
@@ -155,24 +156,36 @@ function Picker({
   const shown = matches.slice(0, MAX_SHOWN);
   const [active, setActive] = React.useState(() => Math.max(0, shown.findIndex((o) => o.value === current)));
 
-  // Ouverture : au-dessus de tout, sous le champ sur grand écran
+  // Ouverture : au-dessus de tout, collée au champ (dessous ; dessus s'il manque de place)
   React.useLayoutEffect(() => {
     const d = dialogRef.current;
     if (!d) return;
     if (!d.open) d.showModal();
-    if (anchor && window.matchMedia('(min-width: 640px)').matches) {
+    if (!anchor) return;
+    const place = () => {
       const r = anchor.getBoundingClientRect();
       const below = window.innerHeight - r.bottom - 12;
       const above = r.top - 12;
-      const up = below < 220 && above > below;
-      const maxH = Math.max(160, Math.min(352, up ? above : below));
-      setStyle({ position: 'fixed', margin: 0, left: Math.min(r.left, window.innerWidth - 16 - Math.max(r.width, 240)), width: Math.max(r.width, 240), maxHeight: maxH, ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) });
+      return { r, below, above };
+    };
+    let m = place();
+    // Champ coincé (ni 240 px dessous ni dessus) : on le ramène au milieu de l'écran avant d'ouvrir la liste
+    if (m.below < 240 && m.above < 240) {
+      anchor.scrollIntoView({ block: 'center' });
+      m = place();
     }
+    const { r, below, above } = m;
+    const up = below < 240 && above > below;
+    const maxH = Math.max(160, Math.min(352, up ? above : below));
+    const w = Math.min(window.innerWidth - 16, Math.max(r.width, 240));
+    setStyle({ position: 'fixed', margin: 0, left: Math.max(8, Math.min(r.left, window.innerWidth - 8 - w)), width: w, maxHeight: maxH, ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) });
   }, [anchor]);
+  // Téléphone / tablette tactile : pas de clavier d'office (il masquerait la liste) ; l'utilisateur touche « Rechercher » s'il le veut
+  const [coarse] = React.useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches);
 
   React.useEffect(() => {
-    if (!searchable) listRef.current?.focus();
-  }, [searchable]);
+    if (!searchable || coarse) listRef.current?.focus({ preventScroll: true });
+  }, [searchable, coarse]);
   React.useEffect(() => {
     listRef.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [active]);
@@ -211,20 +224,21 @@ function Picker({
       }}
       style={style}
       className={cn(
-        'flex flex-col overflow-hidden border border-line bg-surface p-0 text-ink shadow-xl',
-        'max-sm:m-0 max-sm:mt-auto max-sm:max-h-[75dvh] max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:animate-sheet [border-radius:var(--radius-xl)] max-sm:[border-radius:var(--radius-2xl)_var(--radius-2xl)_0_0]',
-        'sm:animate-pop',
+        'flex flex-col overflow-hidden border border-line bg-surface p-0 text-ink shadow-xl [border-radius:var(--radius-xl)]',
+        anchor
+          ? 'animate-pop'
+          : 'max-sm:m-0 max-sm:mt-auto max-sm:max-h-[75dvh] max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:animate-sheet max-sm:[border-radius:var(--radius-2xl)_var(--radius-2xl)_0_0] sm:animate-pop',
       )}
       onKeyDown={onKeyDown}
     >
-      <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 bg-line sm:hidden [border-radius:var(--radius-md)]" />
+      {anchor ? null : <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 bg-line sm:hidden [border-radius:var(--radius-md)]" />}
       {searchable ? (
         <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 focus-within:border-brand-600">
           <Search aria-hidden className="size-4 shrink-0 text-muted" />
           <input
             type="text"
             style={{ outline: "none" }}
-            autoFocus
+            autoFocus={!coarse}
             value={q}
             onChange={(e) => {
               setQ(e.target.value);

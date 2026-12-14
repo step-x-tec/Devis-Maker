@@ -48,13 +48,9 @@ export function ClientsView({ initialData }: { initialData: ClientRow[] }) {
             </Button>
           ) : null
         }
-      />
-
-      {clients.length > 0 ? (
-        <div className="mb-4">
-          <SearchField value={search} onChange={setSearch} placeholder="Rechercher un client (nom, e-mail, téléphone)…" label="Rechercher un client" />
-        </div>
-      ) : null}
+      >
+        {clients.length > 0 ? <SearchField value={search} onChange={setSearch} placeholder="Rechercher un client (nom, e-mail, téléphone)…" label="Rechercher un client" /> : null}
+      </PageHeader>
 
       {clients.length === 0 ? (
         <EmptyState

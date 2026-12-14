@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Amount } from '../amount';
 import { useRouter } from 'next/navigation';
 import { Copy, Plus } from 'lucide-react';
-import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, cn, useToast } from '@devispro/ui';
+import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, cn, useToast } from '@devispro/ui';
 import {
   QUOTE_STATUS_LABEL,
   countryByCode,
@@ -18,6 +18,7 @@ import {
 import { useTenant } from '../tenant-context';
 import { ListMore } from '../list-more';
 import { SearchField } from '../search-field';
+import { ClientPicker } from '../clients/client-picker';
 import { useProgressiveList } from '@/lib/use-progressive-list';
 import { useClients, useCreateQuote, useDuplicateQuote, useQuotes, type ClientRow, type QuoteRow } from '@/lib/queries';
 
@@ -59,6 +60,10 @@ export function QuotesView({
   const [search, setSearch] = React.useState('');
   const deferred = React.useDeferredValue(search);
   const [creating, setCreating] = React.useState(openNew && canWrite);
+  const [newClient, setNewClient] = React.useState('');
+  React.useEffect(() => {
+    if (!creating) setNewClient('');
+  }, [creating]);
   const [titleError, setTitleError] = React.useState<string | null>(null);
 
   const clientName = React.useMemo(() => new Map(clients.map((c) => [c.id, c.name])), [clients]);
@@ -118,12 +123,11 @@ export function QuotesView({
             </Button>
           ) : null
         }
-      />
-
-      {quotes.length > 0 ? (
-        <div className="mb-4 space-y-3">
+      >
+        {quotes.length > 0 ? (
+          <>
           <SearchField value={search} onChange={setSearch} placeholder="Rechercher par titre, numéro ou client…" label="Rechercher un devis" />
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="tablist" aria-label="Filtrer par statut">
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="Filtrer par statut">
             {FILTERS.map((f) => (
               <button
                 key={f.value}
@@ -139,8 +143,9 @@ export function QuotesView({
               </button>
             ))}
           </div>
-        </div>
-      ) : null}
+          </>
+        ) : null}
+      </PageHeader>
 
       {quotes.length === 0 ? (
         <EmptyState
@@ -196,14 +201,7 @@ export function QuotesView({
             <Input id="q-title" name="title" placeholder="Ex. Construction villa R+1" autoFocus required />
           </Field>
           <Field label="Client" htmlFor="q-client">
-            <Select id="q-client" name="client_id" defaultValue="">
-              <option value="">— Sans client pour l'instant —</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
+            <ClientPicker id="q-client" name="client_id" value={newClient} onChange={setNewClient} clients={clients} emptyLabel="— Sans client pour l'instant —" />
           </Field>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setCreating(false)}>

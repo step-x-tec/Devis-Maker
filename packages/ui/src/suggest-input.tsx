@@ -80,6 +80,13 @@ export function SuggestInput({ value, defaultValue, onValueChange, suggestions, 
         onFocus={(e) => {
           setOpen(true);
           onFocus?.(e);
+          // Les suggestions s'affichent sous le champ : s'il est trop bas (clavier compris), on le remonte pour qu'elles soient visibles
+          const el = e.currentTarget;
+          window.setTimeout(() => {
+            if (document.activeElement !== el) return;
+            const vh = window.visualViewport?.height ?? window.innerHeight;
+            if (el.getBoundingClientRect().bottom + 200 > vh) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          }, 250);
         }}
         onBlur={(e) => {
           setOpen(false);

@@ -211,22 +211,46 @@ export function Progress({ value, tone = 'brand', label, size = 'md' }: { value:
   );
 }
 
+/**
+ * En-tête de page : titre, actions et (en dessous) barre d'outils de la liste (recherche, filtres).
+ * Il reste COLLÉ en haut pendant qu'on fait défiler la liste : les actions sont toujours à portée, sans remonter.
+ * Sous la barre du haut du téléphone (3,5 rem) ; en haut de la fenêtre sur ordinateur. Les marges négatives rejoignent
+ * les bords du contenu (`main` : px-4 sm:px-6, py-5 lg:py-8). `sticky={false}` pour une page qui défile en entier (accueil).
+ */
 export function PageHeader({
   title,
   description,
   actions,
+  children,
+  sticky = true,
+  back,
 }: {
   title: string;
   description?: string;
   actions?: React.ReactNode;
+  /** Barre d'outils sous le titre (recherche, filtres) : reste visible avec l'en-tête. */
+  children?: React.ReactNode;
+  sticky?: boolean;
+  /** Lien de retour au-dessus du titre (page de détail). */
+  back?: React.ReactNode;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-start justify-between gap-3 sm:mb-6">
-      <div className="min-w-0">
-        <h1 className="truncate text-[22px] font-bold leading-tight tracking-[-0.02em] sm:text-[28px]">{title}</h1>
-        {description ? <p className="mt-1 text-sm text-muted">{description}</p> : null}
+    <div
+      className={cn(
+        sticky
+          ? 'sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 -mt-5 mb-4 border-b border-line/70 bg-bg/95 px-4 pb-3 pt-4 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0 lg:-mt-8 lg:pt-6'
+          : 'mb-5 sm:mb-6',
+      )}
+    >
+      {back ? <div className="mb-1">{back}</div> : null}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-bold leading-tight tracking-[-0.02em] sm:text-[28px]">{title}</h1>
+          {description ? <p className={cn('mt-0.5 text-sm text-muted', sticky && 'truncate sm:mt-1')}>{description}</p> : null}
+        </div>
+        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      {children ? <div className="mt-3 space-y-2.5">{children}</div> : null}
     </div>
   );
 }

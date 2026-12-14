@@ -72,7 +72,29 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
 
   return (
     <>
-      <PageHeader title="Factures" description="Ce que vos clients vous doivent, et ce qui est déjà encaissé. Les factures se préparent depuis un devis accepté." />
+      <PageHeader title="Factures" description="Ce que vos clients vous doivent, et ce qui est déjà encaissé. Les factures se préparent depuis un devis accepté.">
+        {rows.length > 0 ? (
+          <>
+            <SearchField value={search} onChange={setSearch} placeholder="Rechercher (numéro, client, devis)…" label="Rechercher une facture" />
+            <div role="group" aria-label="Filtrer les factures" className="-mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+              {FILTERS.map(([f, label]) => (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={filter === f}
+                  onClick={() => setFilter(f)}
+                  className={cn(
+                    'h-10 shrink-0 rounded-xl px-3 text-sm font-medium transition-colors',
+                    filter === f ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300' : 'text-muted hover:bg-black/5 dark:hover:bg-white/5',
+                  )}
+                >
+                  {label} <span className="text-xs opacity-70">{counts[f]}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : null}
+      </PageHeader>
 
       {totals.map(([cur, t]) => (
         <div key={cur} className="mb-4 grid gap-2 sm:grid-cols-3 sm:gap-3">
@@ -90,29 +112,6 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
           </Card>
         </div>
       ))}
-
-      {rows.length > 0 ? (
-        <div className="mb-3">
-          <SearchField value={search} onChange={setSearch} placeholder="Rechercher (numéro, client, devis)…" label="Rechercher une facture" />
-        </div>
-      ) : null}
-
-      <div role="group" aria-label="Filtrer les factures" className="mb-4 flex gap-1 overflow-x-auto">
-        {FILTERS.map(([f, label]) => (
-          <button
-            key={f}
-            type="button"
-            aria-pressed={filter === f}
-            onClick={() => setFilter(f)}
-            className={cn(
-              'h-11 shrink-0 rounded-xl px-3 text-sm font-medium transition-colors',
-              filter === f ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300' : 'text-muted hover:bg-black/5 dark:hover:bg-white/5',
-            )}
-          >
-            {label} <span className="text-xs opacity-70">{counts[f]}</span>
-          </button>
-        ))}
-      </div>
 
       {rows.length === 0 ? (
         <EmptyState

@@ -119,39 +119,34 @@ export function CatalogueView({
             </Button>
           ) : null
         }
-      />
-
-      <div className="mb-4 flex gap-2" role="tablist" aria-label="Sections">
-        {(
-          [
-            ['items', 'Bibliothèque', BookOpen],
-            ['labor', "Main d'œuvre", HardHat],
-            ['glossary', 'Glossaire de traduction', Languages],
-          ] as const
-        ).map(([value, label, Icon]) => (
-          <button
-            key={value}
-            role="tab"
-            aria-selected={tab === value}
-            onClick={() => setTab(value)}
-            className={cn(
-              'inline-flex h-9 items-center gap-1.5 rounded-lg border px-4 text-sm font-medium transition-colors',
-              tab === value ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
-            )}
-          >
-            <Icon className="size-4" aria-hidden /> {label}
-          </button>
-        ))}
-      </div>
+      >
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="Sections">
+          {(
+            [
+              ['items', 'Bibliothèque', BookOpen],
+              ['labor', "Main d'œuvre", HardHat],
+              ['glossary', 'Glossaire de traduction', Languages],
+            ] as const
+          ).map(([value, label, Icon]) => (
+            <button
+              key={value}
+              role="tab"
+              aria-selected={tab === value}
+              onClick={() => setTab(value)}
+              className={cn(
+                'inline-flex h-9 items-center gap-1.5 rounded-lg border px-4 text-sm font-medium transition-colors',
+                tab === value ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
+              )}
+            >
+              <Icon className="size-4" aria-hidden /> {label}
+            </button>
+          ))}
+        </div>
+        {tab === 'items' && items.length > 0 ? <SearchField value={search} onChange={setSearch} placeholder="Rechercher un article (nom, catégorie)…" label="Rechercher un article" /> : null}
+      </PageHeader>
 
       {tab === 'items' ? (
         <>
-          {items.length > 0 ? (
-            <div className="mb-4">
-              <SearchField value={search} onChange={setSearch} placeholder="Rechercher un article (nom, catégorie)…" label="Rechercher un article" />
-            </div>
-          ) : null}
-
           {items.length === 0 ? (
             <EmptyState
               art="catalogue"

@@ -4,13 +4,14 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Lock } from 'lucide-react';
-import { Badge, useToast } from '@devispro/ui';
+import { ArrowLeft, Lock, Printer, Share2 } from 'lucide-react';
+import { Badge, Button, PageHeader, useToast } from '@devispro/ui';
 import {
   QUOTE_STATUS_LABEL,
   formatMoney,
   friendlyError,
   type Breakdown,
+  type QuoteStatus,
   type TranslationSource,
 } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -21,6 +22,7 @@ import dynamic from 'next/dynamic';
 import { translationStatus, useSourceHash } from './translation-status';
 
 import { ActionsBar } from './editor/actions-bar';
+import { NextStep } from './editor/next-step';
 import { ProjectLink } from './editor/project-link';
 import { BillingLink, PriceRequestsLink, ProformaLink } from './editor/billing-link';
 import { HeaderCard } from './editor/header-card';
@@ -94,6 +96,7 @@ export function QuoteEditor({
     notes: initialQuote.notes ?? '',
     numbering: numberingOf(initialQuote.numbering),
   });
+  const [statusRequest, setStatusRequest] = React.useState<QuoteStatus | null>(null);
   const [items, setItems] = React.useState<Draft[]>(() => initialItems.map(toDraft));
   // Copies « à jour à l'instant T » lues par les enregistrements différés (évite les valeurs périmées)
   const itemsRef = React.useRef(items);
@@ -233,11 +236,51 @@ export function QuoteEditor({
 
   return (
     <div className="pb-16 lg:pb-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Link href="/devis" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-          <ArrowLeft className="size-4" aria-hidden /> Devis
-        </Link>
-        <SaveIndicator state={saveState} queued={queued} />
+      <PageHeader
+        back={
+          <div className="flex items-center justify-between gap-3">
+            <Link href="/devis" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+              <ArrowLeft className="size-4" aria-hidden /> Devis
+            </Link>
+            <SaveIndicator state={saveState} queued={queued} />
+          </div>
+        }
+        title={head.title.trim() || 'Devis sans titre'}
+        description={`${initialQuote.number} · ${QUOTE_STATUS_LABEL[head.status]}`}
+        actions={
+          <>
+            <Button variant="secondary" size="sm" onClick={shareWhatsApp} aria-label="Partager par WhatsApp">
+              <Share2 className="size-4" aria-hidden /> <span className="hidden sm:inline">WhatsApp</span>
+            </Button>
+            <a href={`/devis/${quoteId}/print`} target="_blank" rel="noopener">
+              <Button size="sm">
+                <Printer className="size-4" aria-hidden /> <span className="sm:hidden">PDF</span><span className="hidden sm:inline">PDF / Imprimer</span>
+              </Button>
+            </a>
+          </>
+        }
+      />
+
+      <NextStep
+        status={head.status}
+        itemCount={items.length}
+        canWrite={canWrite}
+        onSent={() => setField('status', 'sent', true)}
+        onAccepted={() => setStatusRequest('accepted')}
+      >
+        <BillingLink quoteId={quoteId} />
+        <ProjectLink quoteId={quoteId} title={head.title} canWrite={canWrite} projectId={projectId} onStarted={setProjectId} />
+      </NextStep>
+
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Badge tone={locked ? 'success' : 'neutral'}>{QUOTE_STATUS_LABEL[head.status]}</Badge>
+        {locked ? (
+          <span className="inline-flex items-center gap-1 text-xs text-muted">
+            <Lock className="size-3.5" aria-hidden /> Devis accepté : lignes verrouillées
+          </span>
+        ) : null}
+        <ProformaLink quoteId={quoteId} />
+        <PriceRequestsLink quoteId={quoteId} />
       </div>
 
       <ActionsBar
@@ -251,24 +294,9 @@ export function QuoteEditor({
         }}
         onDuplicate={duplicateThisQuote}
         onSaveTemplate={() => setSavingTemplate(true)}
-        onShare={shareWhatsApp}
       />
 
-      <div className="mb-1 flex flex-wrap items-center gap-2">
-        <span className="font-mono text-sm text-muted">{initialQuote.number}</span>
-        <Badge tone={locked ? 'success' : 'neutral'}>{QUOTE_STATUS_LABEL[head.status]}</Badge>
-        {locked ? (
-          <span className="inline-flex items-center gap-1 text-xs text-muted">
-            <Lock className="size-3.5" aria-hidden /> Devis accepté : lignes verrouillées
-          </span>
-        ) : null}
-        <ProformaLink quoteId={quoteId} />
-        <PriceRequestsLink quoteId={quoteId} />
-        {locked ? <BillingLink quoteId={quoteId} /> : null}
-        {locked ? <ProjectLink quoteId={quoteId} title={head.title} canWrite={canWrite} projectId={projectId} onStarted={setProjectId} /> : null}
-      </div>
-
-      <HeaderCard head={head} clients={clients} canWrite={canWrite} editable={editable} locked={locked} hasProject={projectId !== null} onField={setField} onBlur={flushAll} />
+      <HeaderCard head={head} clients={clients} canWrite={canWrite} editable={editable} locked={locked} hasProject={projectId !== null} onField={setField} onBlur={flushAll} statusRequest={statusRequest} onStatusRequestDone={() => setStatusRequest(null)} />
 
       <SectionsCard
         sections={sec.sections}

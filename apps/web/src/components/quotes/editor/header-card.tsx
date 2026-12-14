@@ -3,6 +3,7 @@ import { Card, Field, Input, Select, Textarea } from '@devispro/ui';
 import { QUOTE_STATUS_LABEL, type QuoteStatus } from '@devispro/core';
 import type { ClientRow } from '@/lib/queries';
 import { ConfirmDialog } from '../../confirm-dialog';
+import { ClientPicker } from '../../clients/client-picker';
 import type { Head } from './types';
 
 /** Carte « en-tête » : titre, client, statut, TVA, remise, validité, notes. Présentationnelle : l'état vit dans l'éditeur. */
@@ -15,6 +16,8 @@ export function HeaderCard({
   hasProject,
   onField,
   onBlur,
+  statusRequest,
+  onStatusRequestDone,
 }: {
   head: Head;
   clients: ClientRow[];
@@ -25,6 +28,9 @@ export function HeaderCard({
   hasProject: boolean;
   onField: <K extends keyof Head>(key: K, value: Head[K], immediate?: boolean) => void;
   onBlur: () => void;
+  /** Demande venue d'ailleurs (bouton « Étape suivante ») : passe par la même confirmation que le choix du statut. */
+  statusRequest?: QuoteStatus | null;
+  onStatusRequestDone?: () => void;
 }) {
   // Accepter un devis le verrouille ; le rouvrir demande aussi de réfléchir (le client a pu déjà s'engager dessus)
   const [pendingStatus, setPendingStatus] = React.useState<QuoteStatus | null>(null);
@@ -33,6 +39,12 @@ export function HeaderCard({
     if (next === 'accepted' || head.status === 'accepted') setPendingStatus(next);
     else onField('status', next, true);
   };
+  React.useEffect(() => {
+    if (!statusRequest) return;
+    changeStatus(statusRequest);
+    onStatusRequestDone?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusRequest]);
   return (
     <Card className="mb-4 space-y-3">
       <Field label="Titre" htmlFor="title">
@@ -40,14 +52,7 @@ export function HeaderCard({
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Client" htmlFor="client" className="col-span-2 sm:col-span-1">
-          <Select id="client" value={head.client_id} disabled={!canWrite || locked} onChange={(e) => onField('client_id', e.target.value, true)}>
-            <option value="">— Sans client —</option>
-            {clients.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
+          <ClientPicker id="client" value={head.client_id} clients={clients} disabled={!canWrite || locked} onChange={(v) => onField('client_id', v, true)} />
         </Field>
         <Field label="Statut" htmlFor="status" className="col-span-2 sm:col-span-1" hint={hasProject ? 'Un chantier est lié à ce devis : supprimez-le d’abord pour changer le statut.' : undefined}>
           <Select id="status" value={head.status} disabled={!canWrite || hasProject} onChange={(e) => changeStatus(e.target.value as QuoteStatus)}>
