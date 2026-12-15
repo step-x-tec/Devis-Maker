@@ -1,10 +1,9 @@
-import { ChevronDown, ChevronUp, Copy, HardHat, Percent, Plus, Trash2 } from 'lucide-react';
-import { Button, Card, Input, Select, cn } from '@devispro/ui';
+import { ChevronDown, ChevronUp, Copy, HardHat, MoreHorizontal, Percent, Plus, Trash2 } from 'lucide-react';
+import { Button, Card, Input, Menu, Select, cn, type MenuEntry } from '@devispro/ui';
 import { formatMoney, moveWithinGroup, partitionBySection } from '@devispro/core';
 import type { LaborRateRow } from '@/lib/queries';
 import type { Draft, SectionDraft } from './types';
-import { LotHeading, LotSelect } from './lot-select';
-import { IconButton } from './icon-button';
+import { LotHeading } from './lot-select';
 
 export interface LaborCardProps {
   /** Lignes de main d'œuvre, dans l'ordre. */
@@ -58,85 +57,79 @@ export function LaborCard(p: LaborCardProps) {
         <ul className="divide-y divide-line">
           {part.items.map((d) => {
             const percent = d.pct !== null;
-            const invalid = d.label.trim() === '';
             return (
-              <li key={d.id} className="space-y-2 p-4 sm:py-3">
-                <div className="flex items-center gap-2">
-                  <Input
-                    id={`label-${d.id}`}
-                    aria-label="Désignation de la main d'œuvre"
-                    className={cn('min-w-0 flex-1', invalid && 'border-red-500')}
-                    value={d.label}
-                    autoComplete="off"
+              <li key={d.id} className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2">
+                <Input
+                  id={`label-${d.id}`}
+                  aria-label="Désignation de la main d'œuvre"
+                  placeholder="Désignation (ex. Maçon, Électricien)"
+                  className={cn('!h-10 min-w-0 flex-1 basis-48 sm:!h-9', d.label.trim() === '' && d.label !== '' && 'border-red-500')}
+                  value={d.label}
+                  autoComplete="off"
+                  disabled={!p.editable}
+                  onChange={(e) => p.onEdit(d.id, { label: e.target.value })}
+                  onBlur={p.onBlur}
+                />
+                <div role="group" aria-label="Mode de calcul" className="inline-flex shrink-0 overflow-hidden rounded-lg border border-line text-xs">
+                  <button
+                    type="button"
+                    aria-pressed={!percent}
                     disabled={!p.editable}
-                    onChange={(e) => p.onEdit(d.id, { label: e.target.value })}
-                    onBlur={p.onBlur}
-                  />
-                  <p className="w-28 shrink-0 text-right text-sm font-semibold tabular-nums sm:w-32">{formatMoney(p.amounts.get(d.id) ?? 0, p.currency)}</p>
+                    onClick={() => p.onMode(d.id, 'fixed')}
+                    className={cn('h-9 px-2.5 font-medium', !percent ? 'bg-brand-600 text-white' : 'text-muted hover:bg-black/5 dark:hover:bg-white/10')}
+                  >
+                    Montant
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={percent}
+                    disabled={!p.editable}
+                    onClick={() => p.onMode(d.id, 'percent')}
+                    className={cn('inline-flex h-9 items-center gap-1 border-l border-line px-2.5 font-medium', percent ? 'bg-brand-600 text-white' : 'text-muted hover:bg-black/5 dark:hover:bg-white/10')}
+                  >
+                    <Percent className="size-3" aria-hidden /> Articles
+                  </button>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <div role="group" aria-label="Mode de calcul" className="inline-flex overflow-hidden rounded-lg border border-line text-xs">
-                    <button
-                      type="button"
-                      aria-pressed={!percent}
-                      disabled={!p.editable}
-                      onClick={() => p.onMode(d.id, 'fixed')}
-                      className={cn('h-9 px-3 font-medium sm:h-8', !percent ? 'bg-brand-600 text-white' : 'text-muted hover:bg-black/5 dark:hover:bg-white/10')}
-                    >
-                      Montant fixe
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={percent}
-                      disabled={!p.editable}
-                      onClick={() => p.onMode(d.id, 'percent')}
-                      className={cn('inline-flex h-9 items-center gap-1 border-l border-line px-3 font-medium sm:h-8', percent ? 'bg-brand-600 text-white' : 'text-muted hover:bg-black/5 dark:hover:bg-white/10')}
-                    >
-                      <Percent className="size-3" aria-hidden /> % des articles
-                    </button>
+                {percent ? (
+                  <label className="inline-flex items-center gap-1.5 text-sm">
+                    <Input aria-label="Pourcentage des articles" className="!h-9 !w-16 !px-2" inputMode="decimal" value={d.pct ?? ''} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { pct: e.target.value })} />
+                    <span className="text-muted">% de {formatMoney(p.articlesTotal, p.currency)}</span>
+                  </label>
+                ) : (
+                  <div className="flex items-center gap-1.5 text-sm">
+                    <Input aria-label="Quantité" className="!h-9 !w-16 !px-2" inputMode="decimal" value={d.qty} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { qty: e.target.value })} />
+                    <Input aria-label="Unité" className="!h-9 !w-16 !px-2" value={d.unit} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { unit: e.target.value })} />
+                    <span className="text-muted">×</span>
+                    <Input aria-label="Prix unitaire" className="!h-9 !w-24 !px-2" inputMode="decimal" value={d.unit_price} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { unit_price: e.target.value })} />
                   </div>
+                )}
 
-                  {percent ? (
-                    <label className="inline-flex items-center gap-2 text-sm">
-                      <Input
-                        aria-label="Pourcentage des articles"
-                        className="w-24"
-                        inputMode="decimal"
-                        value={d.pct ?? ''}
-                        disabled={!p.editable}
-                        onChange={(e) => p.onEdit(d.id, { pct: e.target.value })}
-                      />
-                      <span className="text-muted">% de {formatMoney(p.articlesTotal, p.currency)}</span>
-                    </label>
-                  ) : (
-                    <div className="flex items-center gap-2 text-sm">
-                      <Input aria-label="Quantité" className="w-20" inputMode="decimal" value={d.qty} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { qty: e.target.value })} />
-                      <Input aria-label="Unité" className="w-20" value={d.unit} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { unit: e.target.value })} />
-                      <span className="text-muted">×</span>
-                      <Input aria-label="Prix unitaire" className="w-28" inputMode="decimal" value={d.unit_price} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { unit_price: e.target.value })} />
-                    </div>
-                  )}
-
-                  {p.editable ? (
-                    <div className="ml-auto flex gap-0.5">
-                      <IconButton label="Monter la ligne" onClick={() => p.onMove(d.id, -1)} disabled={!moveWithinGroup(p.items, d.id, -1)}>
-                        <ChevronUp className="size-4" />
-                      </IconButton>
-                      <IconButton label="Descendre la ligne" onClick={() => p.onMove(d.id, 1)} disabled={!moveWithinGroup(p.items, d.id, 1)}>
-                        <ChevronDown className="size-4" />
-                      </IconButton>
-                      <IconButton label="Dupliquer la ligne" onClick={() => p.onDuplicate(d.id)}>
-                        <Copy className="size-4" />
-                      </IconButton>
-                      <IconButton label={`Supprimer la ligne ${d.label}`} onClick={() => p.onRemove(d.id)} danger>
-                        <Trash2 className="size-4" />
-                      </IconButton>
-                    </div>
-                  ) : null}
-                </div>
-                <LotSelect sections={p.sections} value={d.section_id} disabled={!p.editable} onChange={(v) => p.onSection(d.id, v)} className="flex items-center gap-2" />
-                {percent && p.articlesTotal === 0 ? <p className="text-xs text-amber-700 dark:text-amber-400">Aucun article pour l'instant : ce pourcentage vaut 0 tant que le total des articles est nul.</p> : null}
+                <p className="ml-auto w-28 shrink-0 text-right text-sm font-semibold tabular-nums">{formatMoney(p.amounts.get(d.id) ?? 0, p.currency)}</p>
+                {p.editable ? (
+                  <Menu
+                    label={`Autres actions pour la ligne ${d.label || ''}`.trim()}
+                    className="grid size-10 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-black/5 hover:text-ink sm:size-8 dark:hover:bg-white/10"
+                    entries={[
+                      ...(p.sections.length > 0
+                        ? ([
+                            { type: 'heading', label: 'Ranger dans le lot' },
+                            { label: 'Sans lot', checked: d.section_id === null, onSelect: () => p.onSection(d.id, null) },
+                            ...p.sections.map((s) => ({ label: s.title.trim() || 'Lot sans titre', checked: d.section_id === s.id, onSelect: () => p.onSection(d.id, s.id) })),
+                            { type: 'separator' },
+                          ] as MenuEntry[])
+                        : []),
+                      { label: 'Monter', icon: <ChevronUp />, onSelect: () => p.onMove(d.id, -1), disabled: !moveWithinGroup(p.items, d.id, -1) },
+                      { label: 'Descendre', icon: <ChevronDown />, onSelect: () => p.onMove(d.id, 1), disabled: !moveWithinGroup(p.items, d.id, 1) },
+                      { label: 'Dupliquer la ligne', icon: <Copy />, onSelect: () => p.onDuplicate(d.id) },
+                      { type: 'separator' },
+                      { label: 'Supprimer la ligne', icon: <Trash2 />, onSelect: () => p.onRemove(d.id), danger: true },
+                    ]}
+                  >
+                    <MoreHorizontal className="size-4" aria-hidden />
+                  </Menu>
+                ) : null}
+                {percent && p.articlesTotal === 0 ? <p className="basis-full text-xs text-amber-700 dark:text-amber-400">Aucun article pour l'instant : ce pourcentage vaut 0 tant que le total des articles est nul.</p> : null}
               </li>
             );
           })}

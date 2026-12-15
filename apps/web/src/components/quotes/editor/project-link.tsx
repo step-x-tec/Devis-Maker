@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { HardHat } from 'lucide-react';
-import { Button, useToast } from '@devispro/ui';
+import { RibbonButton, ribbonItemClass, useToast } from '@devispro/ui';
 import { friendlyError, toIsoDate } from '@devispro/core';
 import { useTenant } from '../../tenant-context';
 import { useStartProject } from '@/lib/project-queries';
@@ -30,16 +30,16 @@ export function ProjectLink({
 
   if (projectId) {
     return (
-      <Link href={`/chantiers/${projectId}`} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500/10 px-2.5 py-1 text-xs font-medium text-brand-700 hover:bg-brand-500/20 dark:text-brand-300">
-        <HardHat className="size-3.5" aria-hidden /> Ouvrir le chantier
+      <Link href={`/chantiers/${projectId}`} className={ribbonItemClass({ primary: true })}>
+        <HardHat aria-hidden /> Ouvrir le chantier
       </Link>
     );
   }
   if (!canWrite) return null;
   return (
-    <Button
-      size="sm"
-      loading={start.isPending}
+    <RibbonButton
+      primary
+      disabled={start.isPending}
       onClick={() =>
         start.mutate(
           { quoteId, name: title.trim().slice(0, 200) || 'Chantier', startedOn: toIsoDate() },
@@ -53,7 +53,7 @@ export function ProjectLink({
         )
       }
     >
-      <HardHat className="size-4" aria-hidden /> Démarrer le chantier
-    </Button>
+      <HardHat aria-hidden /> Démarrer le chantier
+    </RibbonButton>
   );
 }

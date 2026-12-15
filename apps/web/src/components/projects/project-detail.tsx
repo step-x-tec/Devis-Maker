@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, CalendarDays, ClipboardList, FileText, Pencil, Trash2 } from 'lucide-react';
-import { Badge, Button, Dialog, Field, Input, PageHeader, Select, Textarea, cn, useToast } from '@devispro/ui';
+import { Badge, Button, Dialog, Field, Input, PageHeader, RibbonButton, RibbonGroup, Select, Textarea, cn, ribbonItemClass, useToast } from '@devispro/ui';
 import { CONFIRM_WORDS, PROJECT_STATUSES, PROJECT_STATUS_LABEL, formatDate, friendlyError, projectSchema, summarizeProject, type ProjectStatus } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { ConfirmDialog } from '../confirm-dialog';
@@ -70,6 +70,7 @@ export function ProjectDetail({
   const update = useUpdateProject(tenantId, projectId);
   const remove = useDeleteProject(tenantId);
   const [tab, setTab] = React.useState<Tab>('progress');
+  const [toolbar, setToolbar] = React.useState<HTMLElement | null>(null);
   const [editing, setEditing] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
@@ -113,65 +114,100 @@ export function ProjectDetail({
 
   return (
     <div className="pb-6">
-      <Link href="/chantiers" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-        <ArrowLeft className="size-4" aria-hidden /> Chantiers
-      </Link>
-
       <PageHeader
+        lead={
+          <Link href="/chantiers" aria-label="Retour aux chantiers" title="Retour aux chantiers" className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-black/5 hover:text-ink dark:hover:bg-white/10">
+            <ArrowLeft className="size-5" aria-hidden />
+          </Link>
+        }
         title={project.name}
-        description={undefined}
+        description={
+          <span className="flex items-center gap-x-3">
+            {canWrite ? (
+              <Select aria-label="Statut du chantier" value={project.status} onChange={(e) => update.mutate({ status: e.target.value as ProjectStatus })} className="!h-8 !w-auto shrink-0 !py-0 text-sm">
+                {PROJECT_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {PROJECT_STATUS_LABEL[s]}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <Badge tone={STATUS_TONE[project.status]}>{PROJECT_STATUS_LABEL[project.status]}</Badge>
+            )}
+            <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
+              <CalendarDays className="size-4 shrink-0" aria-hidden /> <span className="truncate">Début {formatDate(project.started_on)}{project.due_on ? ` · échéance ${formatDate(project.due_on)}` : ''}</span>
+            </span>
+          </span>
+        }
         actions={
-          canWrite ? (
-            <>
-              <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
-                <Pencil className="size-4" aria-hidden /> Modifier
-              </Button>
-              {canDelete ? (
-                <button
-                  type="button"
+          <div role="toolbar" aria-label="Actions du chantier" className="flex items-center">
+            <RibbonGroup>
+              {canWrite ? (
+                <RibbonButton onClick={() => setEditing(true)} aria-label="Modifier le chantier" title="Modifier le chantier">
+                  <Pencil aria-hidden /> <span className="hidden md:inline">Modifier</span>
+                </RibbonButton>
+              ) : null}
+              <Link href={`/chantiers/${project.id}/rapport`} aria-label="Rapport de chantier" title="Rapport de chantier" className={ribbonItemClass()}>
+                <ClipboardList aria-hidden /> <span className="hidden md:inline">Rapport</span>
+              </Link>
+              <Link href={`/devis/${quote.id}`} aria-label={`Voir le devis ${quote.number}`} title={`Devis ${quote.number} · ${quote.title}`} className={ribbonItemClass()}>
+                <FileText aria-hidden /> <span className="hidden md:inline">Devis {quote.number}</span>
+              </Link>
+              {canWrite && canDelete ? (
+                <RibbonButton
+                  danger
+                  aria-label="Supprimer le chantier"
+                  title="Supprimer le chantier"
                   onClick={() => {
                     setDeleteError(null);
                     setDeleting(true);
                   }}
-                  aria-label="Supprimer le chantier"
-                  className="grid size-11 place-items-center rounded-lg text-red-600 hover:bg-red-500/10 sm:size-9"
                 >
-                  <Trash2 className="size-4" />
-                </button>
+                  <Trash2 aria-hidden />
+                </RibbonButton>
               ) : null}
-            </>
-          ) : null
+            </RibbonGroup>
+          </div>
         }
-      />
-
-      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
-        {canWrite ? (
-          <Select
-            aria-label="Statut du chantier"
-            value={project.status}
-            onChange={(e) => update.mutate({ status: e.target.value as ProjectStatus })}
-            className="h-9 w-auto"
+      >
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
+          <div
+            className="flex min-w-0 shrink-0 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            role="tablist"
+            aria-label="Sections du chantier"
+            onKeyDown={(e) => {
+              // Flèches gauche/droite : passer d'un onglet à l'autre (clavier et lecteurs d'écran)
+              if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+              e.preventDefault();
+              const i = TABS.findIndex(([v]) => v === tab);
+              const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]![0];
+              setTab(next);
+              document.getElementById(`tab-${next}`)?.focus();
+            }}
           >
-            {PROJECT_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {PROJECT_STATUS_LABEL[s]}
-              </option>
+            {TABS.map(([value, label]) => (
+              <button
+                key={value}
+                id={`tab-${value}`}
+                role="tab"
+                aria-selected={tab === value}
+                aria-controls={`panel-${value}`}
+                tabIndex={tab === value ? 0 : -1}
+                onClick={() => setTab(value)}
+                className={cn(
+                  'inline-flex h-9 shrink-0 items-center rounded-lg border px-3 text-sm font-medium transition-colors',
+                  tab === value ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
+                )}
+              >
+                {label}
+              </button>
             ))}
-          </Select>
-        ) : (
-          <Badge tone={STATUS_TONE[project.status]}>{PROJECT_STATUS_LABEL[project.status]}</Badge>
-        )}
-        <span className="inline-flex items-center gap-1.5">
-          <CalendarDays className="size-4" aria-hidden /> Début {formatDate(project.started_on)}
-          {project.due_on ? <> · échéance {formatDate(project.due_on)}</> : null}
-        </span>
-        <Link href={`/devis/${quote.id}`} className="inline-flex items-center gap-1.5 hover:text-ink">
-          <FileText className="size-4" aria-hidden /> {quote.number} · {quote.title}
-        </Link>
-        <Link href={`/chantiers/${project.id}/rapport`} className="inline-flex items-center gap-1.5 font-medium text-brand-700 hover:underline dark:text-brand-300">
-          <ClipboardList className="size-4" aria-hidden /> Rapport de chantier
-        </Link>
-      </div>
+          </div>
+          {/* Outils de l'onglet (recherche, filtres, ajout) : posés ici par l'onglet, donc toujours visibles pendant qu'on défile la liste */}
+          <div ref={setToolbar} className="flex min-w-0 flex-1 items-center gap-2 empty:hidden" />
+        </div>
+      </PageHeader>
+
       {project.notes ? <p className="mb-4 whitespace-pre-line rounded-xl bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">{project.notes}</p> : null}
 
       {canWrite && project.status === 'active' && allDone ? (
@@ -185,44 +221,11 @@ export function ProjectDetail({
 
       <SaveNotice />
 
-      <div
-        className="mb-4 flex gap-2"
-        role="tablist"
-        aria-label="Sections du chantier"
-        onKeyDown={(e) => {
-          // Flèches gauche/droite : passer d'un onglet à l'autre (clavier et lecteurs d'écran)
-          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-          e.preventDefault();
-          const i = TABS.findIndex(([v]) => v === tab);
-          const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]![0];
-          setTab(next);
-          document.getElementById(`tab-${next}`)?.focus();
-        }}
-      >
-        {TABS.map(([value, label]) => (
-          <button
-            key={value}
-            id={`tab-${value}`}
-            role="tab"
-            aria-selected={tab === value}
-            aria-controls={`panel-${value}`}
-            tabIndex={tab === value ? 0 : -1}
-            onClick={() => setTab(value)}
-            className={cn(
-              'inline-flex h-10 items-center rounded-lg border px-4 text-sm font-medium transition-colors',
-              tab === value ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'progress' ? (
-          <ProgressPanel project={project} items={items} initialProgress={initialProgress} initialPhases={initialPhases} initialSteps={initialSteps} />
+          <ProgressPanel toolbar={toolbar} project={project} items={items} initialProgress={initialProgress} initialPhases={initialPhases} initialSteps={initialSteps} />
         ) : tab === 'expenses' ? (
-          <ExpensesPanel projectId={projectId} initialExpenses={initialExpenses} initialRates={initialRates} />
+          <ExpensesPanel toolbar={toolbar} projectId={projectId} initialExpenses={initialExpenses} initialRates={initialRates} />
         ) : tab === 'received' ? (
           <ReceivedPanel quote={quote} initialInvoices={initialInvoices} initialPayments={initialPayments} />
         ) : (

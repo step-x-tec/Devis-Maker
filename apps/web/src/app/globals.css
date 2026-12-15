@@ -13,3 +13,9 @@
     }
   }
 }
+
+/* Un champ qui prend le focus (nouvelle ligne, saisie) ne doit pas se retrouver sous l'en-tête fixe ni sous la barre du bas. */
+main :is(input, select, textarea, button, [tabindex]) {
+  scroll-margin-top: 11rem;
+  scroll-margin-bottom: 7rem;
+}

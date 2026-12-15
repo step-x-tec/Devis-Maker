@@ -61,23 +61,23 @@ export function ReceivedPanel({
       {live.length === 0 ? (
         <EmptyState art="invoices" title="Aucun paiement reçu pour l’instant" description="Quand le client vous paie (acompte, main d’œuvre, solde), notez-le ici : il apparaît aussitôt dans le bilan et les rapports." />
       ) : (
-        <ul className="space-y-2">
-          {live.map((p) => (
-            <li key={p.id}>
-              <Card className="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
+        <Card className="p-0 sm:p-0">
+          <ul className="divide-y divide-line">
+            {live.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2">
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{labelOf.get(p.invoice_id) ?? 'Paiement'}</p>
-                  <p className="text-xs text-muted">
+                  <p className="truncate text-sm font-medium">{labelOf.get(p.invoice_id) ?? 'Paiement'}</p>
+                  <p className="truncate text-xs text-muted">
                     {formatDate(p.paid_on)} · {PAYMENT_METHOD_LABEL[p.method as keyof typeof PAYMENT_METHOD_LABEL] ?? p.method}
                     {p.provider ? ` · ${p.provider}` : ''}
                     {p.reference ? ` · ${p.reference}` : ''}
                   </p>
                 </div>
                 <Badge tone="success">{formatMoney(Number(p.amount), currency)}</Badge>
-              </Card>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
 
       <p className="text-sm">

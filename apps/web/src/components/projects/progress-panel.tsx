@@ -3,13 +3,15 @@
 import * as React from 'react';
 import dynamic from 'next/dynamic';
 import { Layers, SlidersHorizontal } from 'lucide-react';
-import { Button, Progress } from '@devispro/ui';
-import { clampPct, computeLineAmounts, effectiveQuickPcts, orderLines, summarizePhases } from '@devispro/core';
+import { Button, Progress, Select } from '@devispro/ui';
+import { clampPct, computeLineAmounts, effectiveQuickPcts, makeMatcher, orderLines, summarizePhases } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { useProgress, useSetProgress, useUpdateProject, type ProgressRow, type ProjectRow } from '@/lib/project-queries';
 import { usePhases, useStepActions, useSteps, useUpdateProgressFields, type PhaseRow, type StepRow } from '@/lib/progress-queries';
 import type { QuoteItemRow } from '@/lib/queries';
 import { ProgressLine } from './progress-line';
+import { SearchField } from '../search-field';
+import { ToolbarSlot } from './toolbar-slot';
 
 // Fenêtres ouvertes rarement : chargées à la demande pour garder la page légère
 const PhasesDialog = dynamic(() => import('./phases-dialog').then((m) => m.PhasesDialog));
@@ -20,12 +22,15 @@ const QuickPctsDialog = dynamic(() => import('./quick-pcts-dialog').then((m) => 
  * fournitures achetées / utilisées, notes et dates. Tout s'enregistre instantanément.
  */
 export function ProgressPanel({
+  toolbar,
   project,
   items,
   initialProgress,
   initialPhases,
   initialSteps,
 }: {
+  /** Emplacement des outils dans l'en-tête fixe. */
+  toolbar: HTMLElement | null;
   project: ProjectRow;
   items: QuoteItemRow[];
   initialProgress: ProgressRow[];
@@ -43,6 +48,9 @@ export function ProgressPanel({
   const updateProject = useUpdateProject(tenantId, projectId);
   const [phasesOpen, setPhasesOpen] = React.useState(false);
   const [pctsOpen, setPctsOpen] = React.useState(false);
+  const [search, setSearch] = React.useState('');
+  const [filter, setFilter] = React.useState<'all' | 'todo' | 'doing' | 'done'>('all');
+  const deferredSearch = React.useDeferredValue(search);
 
   const rowByItem = React.useMemo(() => new Map(progress.map((p) => [p.item_id, p])), [progress]);
   const stepsByItem = React.useMemo(() => {
@@ -59,6 +67,18 @@ export function ProgressPanel({
     return new Map(items.map((i, idx) => [i.id, amounts[idx]!]));
   }, [items]);
 
+  // Recherche (sans accents ni majuscules) et filtre d'état : les lignes cachées gardent leur place dans les totaux de phase
+  const visible = React.useMemo(() => {
+    const match = makeMatcher(deferredSearch);
+    return ordered.filter((it) => {
+      const pct = Number(rowByItem.get(it.id)?.pct ?? 0);
+      if (filter === 'todo' && pct > 0) return false;
+      if (filter === 'doing' && (pct <= 0 || pct >= 100)) return false;
+      if (filter === 'done' && pct < 100) return false;
+      return match(it.label, it.unit);
+    });
+  }, [ordered, rowByItem, deferredSearch, filter]);
+
   const groups = React.useMemo(() => {
     const summaries = summarizePhases(
       phases,
@@ -66,12 +86,12 @@ export function ProgressPanel({
     );
     return summaries.map((g) => ({
       ...g,
-      items: ordered.filter((it) => {
+      items: visible.filter((it) => {
         const pid = rowByItem.get(it.id)?.phase_id ?? null;
         return g.id === null ? pid === null || !phases.some((p) => p.id === pid) : pid === g.id;
       }),
     }));
-  }, [phases, ordered, rowByItem, amountById]);
+  }, [phases, ordered, visible, rowByItem, amountById]);
 
   if (items.length === 0) return <p className="py-10 text-center text-sm text-muted">Ce devis n'a aucune ligne.</p>;
 
@@ -97,25 +117,41 @@ export function ProgressPanel({
     );
   };
 
+  const filtering = deferredSearch.trim() !== '' || filter !== 'all';
   return (
-    <div className="space-y-4">
-      {canWrite ? (
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={() => setPhasesOpen(true)}>
-            <Layers className="size-4" aria-hidden /> Phases{phases.length > 0 ? ` (${phases.length})` : ''}
-          </Button>
-          <Button size="sm" variant="secondary" onClick={() => setPctsOpen(true)}>
-            <SlidersHorizontal className="size-4" aria-hidden /> Boutons de %
-          </Button>
-        </div>
+    <div className="space-y-3">
+      <ToolbarSlot slot={toolbar}>
+        <SearchField className="min-w-0 flex-1" value={search} onChange={setSearch} placeholder="Chercher une ligne du chantier…" label="Chercher une ligne du chantier" />
+        <Select aria-label="Afficher" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="!h-10 !w-auto shrink-0">
+          <option value="all">Toutes</option>
+          <option value="todo">À faire</option>
+          <option value="doing">En cours</option>
+          <option value="done">Terminées</option>
+        </Select>
+        {canWrite ? (
+          <>
+            <Button size="sm" variant="secondary" className="!h-10 shrink-0 !px-2.5" onClick={() => setPhasesOpen(true)} aria-label="Phases" title="Phases du chantier">
+              <Layers className="size-4" aria-hidden /> <span className="hidden lg:inline">Phases{phases.length > 0 ? ` (${phases.length})` : ''}</span>
+            </Button>
+            <Button size="sm" variant="secondary" className="!h-10 shrink-0 !px-2.5" onClick={() => setPctsOpen(true)} aria-label="Boutons de pourcentage" title="Boutons de pourcentage">
+              <SlidersHorizontal className="size-4" aria-hidden /> <span className="hidden lg:inline">Boutons de %</span>
+            </Button>
+          </>
+        ) : null}
+      </ToolbarSlot>
+      {filtering ? (
+        <p className="text-xs text-muted">
+          {visible.length} ligne{visible.length > 1 ? 's' : ''} sur {ordered.length}
+          {visible.length === 0 ? ' : aucune ne correspond.' : ''}
+        </p>
       ) : null}
 
       {phases.length === 0 ? (
-        <ul className="space-y-2.5">{ordered.map(renderLine)}</ul>
+        <ul className="space-y-2">{visible.map(renderLine)}</ul>
       ) : (
         <div className="space-y-6">
-          {groups.map((g) => (
-            <section key={g.id ?? 'none'} aria-label={g.name} className="space-y-2.5">
+          {groups.filter((g) => !filtering || g.items.length > 0).map((g) => (
+            <section key={g.id ?? 'none'} aria-label={g.name} className="space-y-2">
               <header className="border-l-4 border-l-brand-600 bg-black/[0.03] px-3 py-2 dark:bg-white/[0.04]">
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="truncate text-sm font-semibold">{g.name}</h3>
@@ -128,7 +164,7 @@ export function ProgressPanel({
                   <Progress value={g.pct} label={`Avancement de la phase ${g.name}`} />
                 </div>
               </header>
-              {g.items.length > 0 ? <ul className="space-y-2.5">{g.items.map(renderLine)}</ul> : <p className="px-1 text-xs text-muted">Aucune ligne dans cette phase. Rangez-en depuis leurs « Détails ».</p>}
+              {g.items.length > 0 ? <ul className="space-y-2">{g.items.map(renderLine)}</ul> : <p className="px-1 text-xs text-muted">Aucune ligne dans cette phase. Rangez-en depuis leurs « Détails ».</p>}
             </section>
           ))}
         </div>

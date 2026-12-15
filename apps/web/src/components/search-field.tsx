@@ -4,9 +4,9 @@ import { Search, X } from 'lucide-react';
 import { Input } from '@devispro/ui';
 
 /** Champ de recherche commun aux listes : loupe, bouton « effacer », police 16 px (pas de zoom sur iPhone). */
-export function SearchField({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder: string; label: string }) {
+export function SearchField({ value, onChange, placeholder, label, className }: { value: string; onChange: (v: string) => void; placeholder: string; label: string; className?: string }) {
   return (
-    <div className="relative">
+    <div className={`relative ${className ?? ''}`}>
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
       <Input type="text" inputMode="search" enterKeyHint="search" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label} className="pl-9 pr-10" />
       {value ? (

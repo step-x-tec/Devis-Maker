@@ -4,8 +4,8 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Lock, Printer, Share2 } from 'lucide-react';
-import { Badge, Button, PageHeader, useToast } from '@devispro/ui';
+import { ArrowLeft } from 'lucide-react';
+import { PageHeader, useToast } from '@devispro/ui';
 import {
   QUOTE_STATUS_LABEL,
   formatMoney,
@@ -21,10 +21,8 @@ import { useOutbox, writeOrThrow } from '@/lib/outbox';
 import dynamic from 'next/dynamic';
 import { translationStatus, useSourceHash } from './translation-status';
 
-import { ActionsBar } from './editor/actions-bar';
+import { EditorRibbon } from './editor/editor-ribbon';
 import { NextStep } from './editor/next-step';
-import { ProjectLink } from './editor/project-link';
-import { BillingLink, PriceRequestsLink, ProformaLink } from './editor/billing-link';
 import { HeaderCard } from './editor/header-card';
 import { LinesCard } from './editor/lines-card';
 import { LaborCard } from './editor/labor-card';
@@ -237,64 +235,38 @@ export function QuoteEditor({
   return (
     <div className="pb-16 lg:pb-6">
       <PageHeader
-        back={
-          <div className="flex items-center justify-between gap-3">
-            <Link href="/devis" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-              <ArrowLeft className="size-4" aria-hidden /> Devis
-            </Link>
-            <SaveIndicator state={saveState} queued={queued} />
-          </div>
+        lead={
+          <Link href="/devis" aria-label="Retour aux devis" title="Retour aux devis" className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-black/5 hover:text-ink dark:hover:bg-white/10">
+            <ArrowLeft className="size-5" aria-hidden />
+          </Link>
         }
         title={head.title.trim() || 'Devis sans titre'}
-        description={`${initialQuote.number} · ${QUOTE_STATUS_LABEL[head.status]}`}
-        actions={
-          <>
-            <Button variant="secondary" size="sm" onClick={shareWhatsApp} aria-label="Partager par WhatsApp">
-              <Share2 className="size-4" aria-hidden /> <span className="hidden sm:inline">WhatsApp</span>
-            </Button>
-            <a href={`/devis/${quoteId}/print`} target="_blank" rel="noopener">
-              <Button size="sm">
-                <Printer className="size-4" aria-hidden /> <span className="sm:hidden">PDF</span><span className="hidden sm:inline">PDF / Imprimer</span>
-              </Button>
-            </a>
-          </>
-        }
-      />
-
-      <NextStep
-        status={head.status}
-        itemCount={items.length}
-        canWrite={canWrite}
-        onSent={() => setField('status', 'sent', true)}
-        onAccepted={() => setStatusRequest('accepted')}
+        description={`${initialQuote.number} · ${QUOTE_STATUS_LABEL[head.status]}${locked ? ' · lignes verrouillées' : ''}`}
+        actions={<SaveIndicator state={saveState} queued={queued} />}
       >
-        <BillingLink quoteId={quoteId} />
-        <ProjectLink quoteId={quoteId} title={head.title} canWrite={canWrite} projectId={projectId} onStarted={setProjectId} />
-      </NextStep>
+        <EditorRibbon
+          quoteId={quoteId}
+          title={head.title}
+          status={head.status}
+          itemCount={items.length}
+          canWrite={canWrite}
+          translationStatus={trStatus}
+          duplicating={duplicateQuote.isPending}
+          projectId={projectId}
+          onStarted={setProjectId}
+          onShare={shareWhatsApp}
+          onTranslate={() => {
+            setTranslateLoaded(true);
+            setTranslating(true);
+          }}
+          onDuplicate={duplicateThisQuote}
+          onSaveTemplate={() => setSavingTemplate(true)}
+          onSent={() => setField('status', 'sent', true)}
+          onAccepted={() => setStatusRequest('accepted')}
+        />
+      </PageHeader>
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Badge tone={locked ? 'success' : 'neutral'}>{QUOTE_STATUS_LABEL[head.status]}</Badge>
-        {locked ? (
-          <span className="inline-flex items-center gap-1 text-xs text-muted">
-            <Lock className="size-3.5" aria-hidden /> Devis accepté : lignes verrouillées
-          </span>
-        ) : null}
-        <ProformaLink quoteId={quoteId} />
-        <PriceRequestsLink quoteId={quoteId} />
-      </div>
-
-      <ActionsBar
-        quoteId={quoteId}
-        canWrite={canWrite}
-        translationStatus={trStatus}
-        duplicating={duplicateQuote.isPending}
-        onTranslate={() => {
-          setTranslateLoaded(true);
-          setTranslating(true);
-        }}
-        onDuplicate={duplicateThisQuote}
-        onSaveTemplate={() => setSavingTemplate(true)}
-      />
+      <NextStep status={head.status} itemCount={items.length} />
 
       <HeaderCard head={head} clients={clients} canWrite={canWrite} editable={editable} locked={locked} hasProject={projectId !== null} onField={setField} onBlur={flushAll} statusRequest={statusRequest} onStatusRequestDone={() => setStatusRequest(null)} />
 

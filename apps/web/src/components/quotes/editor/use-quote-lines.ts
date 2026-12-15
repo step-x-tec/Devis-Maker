@@ -89,7 +89,7 @@ export function useQuoteLines({
 
   /** Nouvelle ligne : dans le lot demandé, sinon dans le même lot que la dernière ligne du même type (on remplit un lot à la suite). */
   function addItem(sectionId?: string | null) {
-    addDraft({ label: 'Nouvelle ligne', unit: 'u', qty: '1', unit_price: '0', kind: 'article', pct: null }, sectionId);
+    addDraft({ label: '', unit: 'u', qty: '1', unit_price: '0', kind: 'article', pct: null }, sectionId);
   }
 
   function addDraft(init: Pick<Draft, 'label' | 'unit' | 'qty' | 'unit_price' | 'kind' | 'pct'>, sectionId?: string | null) {

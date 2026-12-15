@@ -87,7 +87,7 @@ export function ProjectsView({
     return (
       <li key={p.id}>
         <Link href={`/chantiers/${p.id}`} className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
-          <Card interactive className="space-y-3 hover:border-brand-500/50">
+          <Card interactive className="space-y-2 p-3 hover:border-brand-500/50 sm:p-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate font-semibold">{p.name}</p>
@@ -140,14 +140,14 @@ export function ProjectsView({
           <div className="space-y-6">
             {active.length > 0 ? (
               <div>
-                <ul className="space-y-3">{activeList.shown.map(card)}</ul>
+                <ul className="space-y-2">{activeList.shown.map(card)}</ul>
                 <ListMore hasMore={activeList.hasMore} remaining={activeList.remaining} sentinelRef={activeList.sentinelRef} onMore={activeList.more} />
               </div>
             ) : null}
             {done.length > 0 ? (
               <section aria-label="Chantiers terminés">
                 <h2 className="mb-2 text-sm font-semibold text-muted">Terminés</h2>
-                <ul className="space-y-3">{doneList.shown.map(card)}</ul>
+                <ul className="space-y-2">{doneList.shown.map(card)}</ul>
                 <ListMore hasMore={doneList.hasMore} remaining={doneList.remaining} sentinelRef={doneList.sentinelRef} onMore={doneList.more} />
               </section>
             ) : null}

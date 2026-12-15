@@ -159,38 +159,42 @@ export function QuotesView({
       ) : (
         <>
         {deferred.trim() || filter !== 'all' ? <p className="mb-2 text-xs text-muted">{visible.length.toLocaleString('fr-FR')} résultat{visible.length > 1 ? 's' : ''}</p> : null}
-        <ul className="space-y-2.5">
-          {list.shown.map((q) => (
-            <li key={q.id} className="relative">
-              <Link href={`/devis/${q.id}`} prefetch className="block min-w-0">
-                <Card interactive className="space-y-1.5 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="line-clamp-2 min-w-0 break-words font-semibold">{q.title}</p>
-                    <Badge tone={STATUS_TONE[q.status]} className="shrink-0">
+        <Card className="p-0 sm:p-0">
+          <ul className="divide-y divide-line">
+            {list.shown.map((q) => (
+              <li key={q.id} className="flex items-center transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
+                <Link href={`/devis/${q.id}`} prefetch className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{q.title}</p>
+                    <p className="truncate text-xs text-muted">
+                      <span className="font-mono">{q.number}</span> · {q.client_id ? (clientName.get(q.client_id) ?? 'Client') : 'Sans client'} · {formatDate(q.issued_on)}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-3">
+                    <p className="text-sm font-semibold tabular-nums">
+                      <Amount value={Number(q.total)} currency={q.currency} />
+                    </p>
+                    <Badge tone={STATUS_TONE[q.status]} className="sm:w-20 sm:justify-center">
                       {QUOTE_STATUS_LABEL[q.status]}
                     </Badge>
                   </div>
-                  <p className="truncate text-xs text-muted">
-                    <span className="font-mono">{q.number}</span> · {q.client_id ? (clientName.get(q.client_id) ?? 'Client') : 'Sans client'} · {formatDate(q.issued_on)}
-                  </p>
-                  <p className="text-lg font-semibold"><Amount value={Number(q.total)} currency={q.currency} /></p>
-                </Card>
-              </Link>
-              {canWrite ? (
-                <button
-                  type="button"
-                  onClick={() => duplicateQuote(q)}
-                  disabled={duplicate.isPending}
-                  aria-label={`Dupliquer ${q.title}`}
-                  title="Dupliquer en brouillon"
-                  className="absolute bottom-1 right-1 grid size-11 place-items-center rounded-xl text-muted transition-colors hover:text-ink active:bg-black/5 disabled:opacity-50"
-                >
-                  <Copy className={cn('size-4', duplicatingId === q.id && 'animate-pulse')} aria-hidden />
-                </button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+                </Link>
+                {canWrite ? (
+                  <button
+                    type="button"
+                    onClick={() => duplicateQuote(q)}
+                    disabled={duplicate.isPending}
+                    aria-label={`Dupliquer ${q.title}`}
+                    title="Dupliquer en brouillon"
+                    className="mr-1 grid size-10 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:text-ink active:bg-black/5 disabled:opacity-50 sm:size-9"
+                  >
+                    <Copy className={cn('size-4', duplicatingId === q.id && 'animate-pulse')} aria-hidden />
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Card>
         <ListMore hasMore={list.hasMore} remaining={list.remaining} sentinelRef={list.sentinelRef} onMore={list.more} />
         </>
       )}

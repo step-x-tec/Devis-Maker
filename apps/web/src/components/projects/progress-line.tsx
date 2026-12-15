@@ -59,23 +59,49 @@ export function ProgressLine({
   const byQuantity = mode === 'quantity';
   const stock = byQuantity && !isLabor && planned !== null ? stockStatus(planned, bought, used) : null;
 
+  const detailsToggle = (
+    <button
+      type="button"
+      onClick={() => setOpen((o) => !o)}
+      aria-expanded={open}
+      aria-controls={panelId}
+      className="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-left text-sm font-medium text-brand-700 hover:bg-black/5 dark:text-brand-300 dark:hover:bg-white/10"
+    >
+      <ChevronDown aria-hidden className={cn('size-4 shrink-0 transition-transform', open && 'rotate-180')} />
+      <span>Détails</span>
+      <span className="flex min-w-0 items-center gap-x-2 text-xs font-normal text-muted">
+        {steps.length > 0 ? (
+          <span>
+            {doneSteps}/{steps.length} étape{steps.length > 1 ? 's' : ''}
+          </span>
+        ) : null}
+        {showSupplies && !byQuantity && (bought > 0 || used > 0) ? (
+          <span>
+            {item.client_supplied ? 'reçu' : 'acheté'} {num(bought)} · utilisé {num(used)} {item.unit}
+          </span>
+        ) : null}
+        {row.note ? <StickyNote aria-label="Note enregistrée" className="size-3.5" /> : null}
+        {row.done_on ? <span>fait le {new Date(`${row.done_on}T00:00:00`).toLocaleDateString('fr-FR')}</span> : null}
+      </span>
+    </button>
+  );
+
   return (
-    <Card className="space-y-3 p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+    <Card className="space-y-1.5 p-3 sm:p-3">
+      {/* Désignation, quantités (si le % se calcule seul) et avancement sur une même ligne dès que la place le permet */}
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
+        <div className="order-1 min-w-0 flex-1 basis-40">
           <p className="font-medium leading-snug">{item.label}</p>
           <p className="mt-0.5 text-xs text-muted">
             {isLabor ? "Main d'œuvre · " : ''}
             {item.pct != null ? `${Number(item.pct).toLocaleString('fr-FR')} % des articles` : `${num(Number(item.qty))} ${item.unit}`} · {formatMoney(amount, currency)}
           </p>
+          <div className="mt-1.5">
+            <Progress value={pct} label={`Avancement : ${item.label}`} />
+          </div>
         </div>
-        <p className={cn('shrink-0 text-lg font-semibold tabular-nums', pct >= 100 && 'text-emerald-600 dark:text-emerald-400')}>{pct.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %</p>
-      </div>
-      <Progress value={pct} label={`Avancement : ${item.label}`} />
-
-      {byQuantity ? (
-        <div className="space-y-2">
-          <div className="grid grid-cols-2 gap-3">
+        {byQuantity ? (
+          <div className="order-3 grid basis-full grid-cols-2 gap-2 sm:order-2 sm:w-72 sm:basis-auto">
             {isLabor ? null : (
               <QtyField
                 id={`${panelId}-bought`}
@@ -93,10 +119,14 @@ export function ProgressLine({
               onCommit={(n) => onFields(item.id, { qty_used: n, pct: pctFromQuantity(Number(item.qty), n) }, isLabor ? 'Quantité faite' : 'Quantité utilisée')}
             />
           </div>
-          <p className="text-xs text-muted">
-            Prévu au devis : {num(Number(item.qty))} {item.unit}. L’avancement se calcule tout seul : {isLabor ? 'fait' : 'utilisé'} ÷ prévu.
-          </p>
-          {stock && planned !== null ? <StockNotes stock={stock} unit={item.unit} purchased={bought} planned={planned} /> : null}
+        ) : null}
+        <p className={cn('order-2 w-16 shrink-0 pb-1 text-right text-base font-semibold tabular-nums sm:order-3', pct >= 100 && 'text-emerald-600 dark:text-emerald-400')}>{pct.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %</p>
+      </div>
+
+      {byQuantity ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {stock && planned !== null ? <StockNotes lead={`Prévu : ${num(planned)} ${item.unit} · % = ${isLabor ? 'fait' : 'utilisé'} ÷ prévu`} stock={stock} unit={item.unit} purchased={bought} planned={planned} /> : <p className="text-xs text-muted">Prévu : {num(Number(item.qty))} {item.unit} · % = {isLabor ? 'fait' : 'utilisé'} ÷ prévu</p>}
+          {detailsToggle}
         </div>
       ) : null}
 
@@ -110,14 +140,14 @@ export function ProgressLine({
               aria-pressed={pct === step}
               aria-label={step === 100 ? `${item.label} : terminé (100 %)` : `${item.label} : ${step} %`}
               className={cn(
-                'h-10 min-w-12 rounded-lg border px-3 text-sm font-medium tabular-nums transition-colors',
+                'h-9 min-w-11 rounded-lg border px-2.5 text-sm font-medium tabular-nums transition-colors',
                 pct === step ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-surface text-ink hover:bg-black/5 dark:hover:bg-white/5',
               )}
             >
               {step === 100 ? 'Fait' : `${step} %`}
             </button>
           ))}
-          <label className="ml-auto inline-flex items-center gap-1.5 text-xs text-muted">
+          <label className="ml-1 inline-flex items-center gap-1.5 text-xs text-muted">
             Autre
             <input
               // `key` : l'affichage suit la valeur enregistrée quand on utilise les boutons
@@ -136,42 +166,19 @@ export function ProgressLine({
                 if (clampPct(n) !== pct) onSetPct(item.id, n);
                 else e.currentTarget.value = String(pct);
               }}
-              className="h-10 w-16 rounded-lg border border-line bg-surface px-2 text-center text-base text-ink focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 sm:text-sm"
+              className="h-9 w-14 rounded-lg border border-line bg-surface px-2 text-center text-base text-ink focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 sm:text-sm"
             />
             %
           </label>
+          {detailsToggle}
         </div>
       ) : null}
+      {!byQuantity && !(canWrite && mode === 'manual') ? <div className="flex">{detailsToggle}</div> : null}
       {fromSteps ? (
         <p className="text-xs text-muted">
           Calculé d’après les étapes : {doneSteps}/{steps.length} faite{doneSteps > 1 ? 's' : ''}.
         </p>
       ) : null}
-
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-controls={panelId}
-        className="-mx-1 flex min-h-11 w-[calc(100%+0.5rem)] items-center gap-2 px-1 text-left text-sm font-medium text-brand-700 hover:underline dark:text-brand-300"
-      >
-        <ChevronDown aria-hidden className={cn('size-4 shrink-0 transition-transform', open && 'rotate-180')} />
-        <span>Détails</span>
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs font-normal text-muted">
-          {steps.length > 0 ? (
-            <span>
-              {doneSteps}/{steps.length} étape{steps.length > 1 ? 's' : ''}
-            </span>
-          ) : null}
-          {showSupplies && !byQuantity && (bought > 0 || used > 0) ? (
-            <span>
-              {item.client_supplied ? 'reçu du client' : 'acheté'} {num(bought)} · utilisé {num(used)} {item.unit}
-            </span>
-          ) : null}
-          {row.note ? <StickyNote aria-label="Note enregistrée" className="size-3.5" /> : null}
-          {row.done_on ? <span>fait le {new Date(`${row.done_on}T00:00:00`).toLocaleDateString('fr-FR')}</span> : null}
-        </span>
-      </button>
 
       {open ? (
         <div id={panelId} className="space-y-5 border-t border-line pt-4">

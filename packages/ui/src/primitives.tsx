@@ -223,34 +223,34 @@ export function PageHeader({
   actions,
   children,
   sticky = true,
-  back,
+  lead,
 }: {
   title: string;
-  description?: string;
+  description?: React.ReactNode;
   actions?: React.ReactNode;
   /** Barre d'outils sous le titre (recherche, filtres) : reste visible avec l'en-tête. */
   children?: React.ReactNode;
   sticky?: boolean;
-  /** Lien de retour au-dessus du titre (page de détail). */
-  back?: React.ReactNode;
+  /** Élément avant le titre (flèche de retour d'une page de détail). */
+  lead?: React.ReactNode;
 }) {
   return (
     <div
       className={cn(
         sticky
-          ? 'sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 -mt-5 mb-4 border-b border-line/70 bg-bg/95 px-4 pb-3 pt-4 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0 lg:-mt-8 lg:pt-6'
+          ? 'sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 -mt-5 mb-4 border-b border-line/70 bg-bg/95 px-4 pb-2 pt-3 backdrop-blur sm:-mx-6 sm:px-6 sm:pb-3 sm:pt-4 lg:top-0 lg:-mt-8 lg:pt-5'
           : 'mb-5 sm:mb-6',
       )}
     >
-      {back ? <div className="mb-1">{back}</div> : null}
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold leading-tight tracking-[-0.02em] sm:text-[28px]">{title}</h1>
-          {description ? <p className={cn('mt-0.5 text-sm text-muted', sticky && 'truncate sm:mt-1')}>{description}</p> : null}
+      <div className="flex items-center justify-between gap-3">
+        {lead}
+        <div className="min-w-0 flex-1">
+          <h1 className={cn('truncate text-xl font-bold leading-tight tracking-[-0.02em]', sticky ? 'sm:text-2xl' : 'sm:text-[28px]')}>{title}</h1>
+          {description ? <div className={cn('mt-0.5 text-sm text-muted', sticky && 'truncate sm:mt-1')}>{description}</div> : null}
         </div>
         {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
       </div>
-      {children ? <div className="mt-3 space-y-2.5">{children}</div> : null}
+      {children ? <div className="mt-2 space-y-2 sm:mt-3">{children}</div> : null}
     </div>
   );
 }

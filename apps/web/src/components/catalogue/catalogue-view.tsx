@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { BookOpen, HardHat, Languages, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, cn, useToast } from '@devispro/ui';
+import { Button, Card, Dialog, EmptyState, Field, Input, PageHeader, cn, useToast } from '@devispro/ui';
 import { catalogItemSchema, formatMoney, friendlyError, glossaryTermSchema, makeMatcher } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { ConfirmDialog } from '../confirm-dialog';
@@ -134,7 +134,7 @@ export function CatalogueView({
               aria-selected={tab === value}
               onClick={() => setTab(value)}
               className={cn(
-                'inline-flex h-9 items-center gap-1.5 rounded-lg border px-4 text-sm font-medium transition-colors',
+                'inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-sm font-medium transition-colors',
                 tab === value ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
               )}
             >
@@ -159,32 +159,40 @@ export function CatalogueView({
           ) : (
             <>
             {deferred.trim() ? <p className="mb-2 text-xs text-muted">{filtered.length.toLocaleString('fr-FR')} résultat{filtered.length > 1 ? 's' : ''}</p> : null}
-            <ul className="space-y-2.5">
-              {list.shown.map((i) => (
-                <li key={i.id}>
-                  <Card className="flex items-center justify-between gap-3 p-4">
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">{i.label}</p>
+            <Card className="p-0 sm:p-0">
+              <ul className="divide-y divide-line">
+                {list.shown.map((i) => (
+                  <li key={i.id} className="flex items-center gap-3 px-3 py-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{i.label}</p>
                       <p className="truncate text-xs text-muted">
-                        {formatMoney(Number(i.unit_price), currency)} / {i.unit}
-                        {i.label_en ? <> · 🇬🇧 {i.label_en}</> : null}
+                        <span className="sm:hidden">
+                          {formatMoney(Number(i.unit_price), currency)} / {i.unit}
+                          {i.category || i.label_en ? ' · ' : ''}
+                        </span>
+                        {i.category ? <>{i.category}</> : null}
+                        {i.category && i.label_en ? ' · ' : null}
+                        {i.label_en ? <>🇬🇧 {i.label_en}</> : null}
+                        {!i.category && !i.label_en ? <span className="hidden sm:inline">{i.unit}</span> : null}
                       </p>
-                      {i.category ? <Badge className="mt-1.5">{i.category}</Badge> : null}
                     </div>
+                    <p className="hidden shrink-0 text-right text-sm font-semibold tabular-nums sm:block">
+                      {formatMoney(Number(i.unit_price), currency)} <span className="text-xs font-normal text-muted">/ {i.unit}</span>
+                    </p>
                     {canWrite ? (
-                      <div className="flex shrink-0 gap-1">
-                        <button type="button" onClick={() => setEditing(i)} aria-label={`Modifier ${i.label}`} className="grid size-10 place-items-center rounded-lg text-muted hover:bg-black/5 hover:text-ink dark:hover:bg-white/5">
+                      <div className="flex shrink-0">
+                        <button type="button" onClick={() => setEditing(i)} aria-label={`Modifier ${i.label}`} className="grid size-10 place-items-center rounded-lg text-muted hover:bg-black/5 hover:text-ink sm:size-8 dark:hover:bg-white/5">
                           <Pencil className="size-4" />
                         </button>
-                        <button type="button" onClick={() => setDeleting(i)} aria-label={`Supprimer ${i.label}`} className="grid size-10 place-items-center rounded-lg text-red-500 hover:bg-red-500/10">
+                        <button type="button" onClick={() => setDeleting(i)} aria-label={`Supprimer ${i.label}`} className="grid size-10 place-items-center rounded-lg text-red-500 hover:bg-red-500/10 sm:size-8">
                           <Trash2 className="size-4" />
                         </button>
                       </div>
                     ) : null}
-                  </Card>
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+            </Card>
             <ListMore hasMore={list.hasMore} remaining={list.remaining} sentinelRef={list.sentinelRef} onMore={list.more} />
             </>
           )}
@@ -214,22 +222,22 @@ export function CatalogueView({
           {glossary.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted">Aucun terme personnalisé : le glossaire BTP intégré (≈ 370 termes) est utilisé.</p>
           ) : (
-            <ul className="space-y-2">
-              {glossary.map((g) => (
-                <li key={g.id}>
-                  <Card className="flex items-center justify-between gap-3 px-4 py-3">
+            <Card className="p-0 sm:p-0">
+              <ul className="divide-y divide-line">
+                {glossary.map((g) => (
+                  <li key={g.id} className="flex items-center justify-between gap-3 px-3 py-1.5">
                     <p className="min-w-0 truncate text-sm">
                       <span className="font-medium">{g.source}</span> <span className="text-muted">→</span> {g.target}
                     </p>
                     {canWrite ? (
-                      <button type="button" onClick={() => setDeletingTerm(g)} aria-label={`Supprimer le terme ${g.source}`} className="grid size-11 shrink-0 place-items-center rounded-lg text-red-600 hover:bg-red-500/10 sm:size-9">
+                      <button type="button" onClick={() => setDeletingTerm(g)} aria-label={`Supprimer le terme ${g.source}`} className="grid size-10 shrink-0 place-items-center rounded-lg text-red-600 hover:bg-red-500/10 sm:size-8">
                         <Trash2 className="size-4" />
                       </button>
                     ) : null}
-                  </Card>
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
         </>
       )}

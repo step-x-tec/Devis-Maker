@@ -17,6 +17,7 @@ export function QtyField({ id, label, value, disabled, onCommit }: { id: string;
         key={value}
         type="text"
         inputMode="decimal"
+        className="!h-9"
         defaultValue={String(value)}
         disabled={disabled}
         onFocus={(e) => e.currentTarget.select()}
@@ -38,9 +39,10 @@ export function QtyField({ id, label, value, disabled, onCommit }: { id: string;
 }
 
 /** Ce que disent les quantités : stock sur place, reste à acheter, surplus. Calculé, jamais saisi. */
-export function StockNotes({ stock, unit, purchased, planned }: { stock: StockStatus; unit: string; purchased: number; planned: number }) {
+export function StockNotes({ stock, unit, purchased, planned, lead }: { stock: StockStatus; unit: string; purchased: number; planned: number; lead?: string }) {
   return (
-    <ul className="space-y-0.5 text-xs" aria-live="polite">
+    <ul className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs" aria-live="polite">
+      {lead ? <li className="text-muted">{lead}</li> : null}
       <li className={cn('text-muted', stock.inStock < 0 && 'font-medium text-red-700 dark:text-red-300')}>
         {stock.inStock < 0 ? `Utilisé en trop : ${fmt(-stock.inStock)} ${unit} de plus que l’acheté` : `En stock sur le chantier : ${fmt(stock.inStock)} ${unit}`}
       </li>

@@ -1,13 +1,13 @@
-import { BookmarkCheck, BookmarkPlus, Calculator, ChevronDown, ChevronUp, Copy, Plus, Trash2 } from 'lucide-react';
-import { Button, Card, Input, SuggestInput, cn, type Suggestion } from '@devispro/ui';
+import { BookmarkCheck, BookmarkPlus, Calculator, ChevronDown, ChevronUp, Copy, HandCoins, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
+import { Button, Card, Input, Menu, SuggestInput, cn, type MenuEntry, type Suggestion } from '@devispro/ui';
 import { computeTotals, formatMoney, moveWithinGroup, partitionBySection } from '@devispro/core';
 import type { Draft, SectionDraft } from './types';
-import { LotHeading, LotSelect } from './lot-select';
+import { LotHeading } from './lot-select';
 import { num } from './types';
 import { IconButton } from './icon-button';
 
 // Colonnes (désignation, qté, unité, prix, total, actions) — classes écrites en entier pour que Tailwind les détecte
-const ROW_GRID = 'sm:grid-cols-[1fr_4.5rem_4.5rem_7rem_7.5rem_10.5rem]';
+const ROW_GRID = 'sm:grid-cols-[1fr_4rem_4rem_6.5rem_7.5rem_4.75rem]';
 
 export interface LinesCardProps {
   items: Draft[];
@@ -34,13 +34,52 @@ export interface LinesCardProps {
   onOpenDetail: (id: string) => void;
 }
 
+/** Actions secondaires d'une ligne : rangées dans le menu « ⋯ » pour que chaque ligne ne tienne que sur une ligne d'écran. */
+function lineMenu(p: LinesCardProps, d: Draft): MenuEntry[] {
+  const name = d.label.trim() || 'cette ligne';
+  const out: MenuEntry[] = [];
+  if (p.canWrite) {
+    out.push(
+      p.inLibrary(d)
+        ? { label: 'Déjà dans vos articles', icon: <BookmarkCheck />, onSelect: () => {}, disabled: true }
+        : { label: 'Enregistrer dans mes articles', icon: <BookmarkPlus />, onSelect: () => p.onSaveToLibrary(d), disabled: !d.label.trim() },
+    );
+  }
+  if (p.editable) {
+    out.push({
+      label: 'Fourni par le client',
+      hint: 'hors total',
+      icon: <HandCoins />,
+      checked: d.client_supplied,
+      onSelect: () => {
+        p.onEdit(d.id, { client_supplied: !d.client_supplied });
+        p.onBlur();
+      },
+    });
+    if (p.sections.length > 0) {
+      out.push({ type: 'separator' }, { type: 'heading', label: 'Ranger dans le lot' });
+      out.push({ label: 'Sans lot', checked: d.section_id === null, onSelect: () => p.onSection(d.id, null) });
+      for (const s of p.sections) out.push({ label: s.title.trim() || 'Lot sans titre', checked: d.section_id === s.id, onSelect: () => p.onSection(d.id, s.id) });
+    }
+    out.push(
+      { type: 'separator' },
+      { label: 'Monter', icon: <ChevronUp />, onSelect: () => p.onMove(d.id, -1), disabled: !moveWithinGroup(p.items, d.id, -1) },
+      { label: 'Descendre', icon: <ChevronDown />, onSelect: () => p.onMove(d.id, 1), disabled: !moveWithinGroup(p.items, d.id, 1) },
+      { label: 'Dupliquer la ligne', icon: <Copy />, onSelect: () => p.onDuplicate(d.id) },
+      { type: 'separator' },
+      { label: `Supprimer ${name}`, icon: <Trash2 />, onSelect: () => p.onRemove(d.id), danger: true },
+    );
+  }
+  return out;
+}
+
 /** Tableau des lignes du devis : présentationnel, toute la logique est dans l'éditeur. */
 export function LinesCard(p: LinesCardProps) {
   const parts = partitionBySection(p.sections, p.items);
   const grouped = p.sections.length > 0;
   return (
     <Card className="mb-4 p-0 sm:p-0">
-      <div className="hidden grid-cols-[1fr_4.5rem_4.5rem_7rem_7.5rem_10.5rem] gap-2 border-b border-line px-4 py-2.5 text-xs font-medium text-muted sm:grid">
+      <div className="hidden grid-cols-[1fr_4rem_4rem_6.5rem_7.5rem_4.75rem] gap-2 border-b border-line px-3 py-2 text-xs font-medium text-muted sm:grid">
         <span>Désignation</span>
         <span>Qté</span>
         <span>Unité</span>
@@ -58,16 +97,17 @@ export function LinesCard(p: LinesCardProps) {
               {part.items.length === 0 ? <p className="px-4 py-3 text-xs text-muted">Aucune ligne dans ce lot.</p> : null}
         <ul className="divide-y divide-line">
           {part.items.map((d) => {
-            const invalid = d.label.trim() === '';
             const lineTotal = computeTotals([{ qty: num(d.qty), unit_price: num(d.unit_price), client_supplied: d.client_supplied }], 0, 0).subtotal;
+            // Rouge seulement si la ligne a un prix mais pas de désignation : une ligne tout juste ajoutée n'est pas une erreur
+            const invalid = d.label.trim() === '' && num(d.qty) * num(d.unit_price) !== 0;
             return (
-              <li key={d.id} className={cn('grid grid-cols-3 gap-2 p-4 sm:items-center sm:py-2.5', ROW_GRID)}>
+              <li key={d.id} className={cn('grid grid-cols-[1fr_auto] items-start gap-x-2 gap-y-1 px-3 py-2 sm:items-center', ROW_GRID)}>
                 {p.editable ? (
                   <SuggestInput
                     id={`label-${d.id}`}
                     aria-label="Désignation"
-                    wrapperClassName="col-span-3 sm:col-span-1"
-                    className={cn(invalid && 'border-red-500')}
+                    placeholder="Désignation (tapez pour chercher dans vos articles)"
+                    className={cn('!h-10 sm:!h-9', invalid && 'border-red-500')}
                     value={d.label}
                     suggestions={p.catalogSuggestions ?? []}
                     onValueChange={(v) => p.onLabelChange(d, v)}
@@ -75,77 +115,41 @@ export function LinesCard(p: LinesCardProps) {
                   />
                 ) : (
                   // Verrouillé : on lit la désignation en entier (une saisie désactivée la coupe sur téléphone)
-                  <p className="col-span-3 break-words text-sm font-medium sm:col-span-1">{d.label}</p>
+                  <p className="break-words py-1 text-sm font-medium">{d.label}</p>
                 )}
-                <label className="block">
-                  <span className="mb-0.5 block text-[11px] text-muted sm:hidden">Qté</span>
-                  <Input aria-label="Quantité" inputMode="decimal" value={d.qty} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { qty: e.target.value })} />
-                </label>
-                <label className="block">
-                  <span className="mb-0.5 block text-[11px] text-muted sm:hidden">Unité</span>
-                  <Input aria-label="Unité" value={d.unit} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { unit: e.target.value })} />
-                </label>
-                <label className="block">
-                  <span className="mb-0.5 block text-[11px] text-muted sm:hidden">Prix unitaire</span>
-                  <Input aria-label="Prix unitaire" inputMode="decimal" value={d.unit_price} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, d.breakdown ? { unit_price: e.target.value, breakdown: null } : { unit_price: e.target.value })} />
-                </label>
-                {d.client_supplied ? (
-                  <p className="col-span-3 text-right text-sm font-medium text-muted sm:col-span-1">Fourni par le client</p>
-                ) : (
-                  <p className="col-span-3 text-right text-sm font-semibold tabular-nums sm:col-span-1">{formatMoney(lineTotal, p.currency)}</p>
-                )}
-                <div className="col-span-3 flex justify-end gap-0.5 sm:col-span-1">
+                <div className="col-span-2 grid grid-cols-[3.25rem_3.25rem_minmax(0,1fr)_auto] items-end gap-1.5 sm:contents">
+                  <label className="block">
+                    <span className="block text-[10px] leading-4 text-muted sm:hidden">Qté</span>
+                    <Input className="!h-9 !px-2" aria-label="Quantité" inputMode="decimal" value={d.qty} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { qty: e.target.value })} />
+                  </label>
+                  <label className="block">
+                    <span className="block text-[10px] leading-4 text-muted sm:hidden">Unité</span>
+                    <Input className="!h-9 !px-2" aria-label="Unité" value={d.unit} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { unit: e.target.value })} />
+                  </label>
+                  <label className="block">
+                    <span className="block text-[10px] leading-4 text-muted sm:hidden">Prix</span>
+                    <Input className="!h-9 !px-2" aria-label="Prix unitaire" inputMode="decimal" value={d.unit_price} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, d.breakdown ? { unit_price: e.target.value, breakdown: null } : { unit_price: e.target.value })} />
+                  </label>
+                  {d.client_supplied ? (
+                    <p className="pb-2 text-right text-xs font-medium leading-tight text-muted sm:min-w-24 sm:pb-0 sm:text-sm">Fourni client</p>
+                  ) : (
+                    <p className="pb-2 text-right text-[13px] font-semibold tabular-nums sm:min-w-24 sm:pb-0 sm:text-sm">{formatMoney(lineTotal, p.currency)}</p>
+                  )}
+                </div>
+                <div className="col-start-2 row-start-1 flex items-center justify-end sm:order-last sm:col-start-auto sm:row-start-auto">
                   {p.editable || d.breakdown ? (
                     <IconButton label={d.breakdown ? `Voir le détail du prix de ${d.label}` : `Détailler le prix de ${d.label}`} onClick={() => p.onOpenDetail(d.id)}>
                       <Calculator className={cn('size-4', d.breakdown && 'text-brand-600')} />
                     </IconButton>
                   ) : null}
-                  {p.canWrite ? (
-                    p.inLibrary(d) ? (
-                      <span className="grid size-10 place-items-center text-emerald-600 sm:size-8" title="Déjà dans la bibliothèque">
-                        <BookmarkCheck className="size-4" aria-label="Déjà dans la bibliothèque" />
-                      </span>
-                    ) : (
-                      <IconButton label={`Enregistrer « ${d.label} » dans la bibliothèque`} onClick={() => p.onSaveToLibrary(d)} disabled={!d.label.trim()}>
-                        <BookmarkPlus className="size-4" />
-                      </IconButton>
-                    )
-                  ) : null}
-                  {p.editable ? (
-                    <>
-                      <IconButton label="Monter la ligne" onClick={() => p.onMove(d.id, -1)} disabled={!moveWithinGroup(p.items, d.id, -1)}>
-                        <ChevronUp className="size-4" />
-                      </IconButton>
-                      <IconButton label="Descendre la ligne" onClick={() => p.onMove(d.id, 1)} disabled={!moveWithinGroup(p.items, d.id, 1)}>
-                        <ChevronDown className="size-4" />
-                      </IconButton>
-                      <IconButton label="Dupliquer la ligne" onClick={() => p.onDuplicate(d.id)}>
-                        <Copy className="size-4" />
-                      </IconButton>
-                      <IconButton label={`Supprimer la ligne ${d.label}`} onClick={() => p.onRemove(d.id)} danger>
-                        <Trash2 className="size-4" />
-                      </IconButton>
-                    </>
-                  ) : null}
+                  <Menu
+                    label={`Autres actions pour la ligne ${d.label || ''}`.trim()}
+                    className="grid size-10 place-items-center rounded-lg text-muted transition-colors hover:bg-black/5 hover:text-ink sm:size-8 dark:hover:bg-white/10"
+                    entries={lineMenu(p, d)}
+                  >
+                    <MoreHorizontal className="size-4" aria-hidden />
+                  </Menu>
                 </div>
-                {p.editable || d.client_supplied ? (
-                  <label className="col-span-3 flex items-center gap-2 text-xs text-muted sm:col-span-6">
-                    <input
-                      type="checkbox"
-                      className="size-4 accent-brand-600"
-                      checked={d.client_supplied}
-                      disabled={!p.editable}
-                      onChange={(e) => {
-                        p.onEdit(d.id, { client_supplied: e.target.checked });
-                        p.onBlur();
-                      }}
-                    />
-                    <span>
-                      Fourni par le client <span className="hidden sm:inline">(la ligne reste au devis mais n’entre pas dans le total à payer)</span>
-                    </span>
-                  </label>
-                ) : null}
-                <LotSelect sections={p.sections} value={d.section_id} disabled={!p.editable} onChange={(v) => p.onSection(d.id, v)} />
               </li>
             );
           })}

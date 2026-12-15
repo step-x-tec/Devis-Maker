@@ -128,37 +128,37 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
         <p className="py-10 text-center text-sm text-muted">{deferred.trim() ? `Aucune facture ne correspond à « ${deferred.trim()} ».` : 'Rien dans cette catégorie.'}</p>
       ) : (
         <>
-        <ul className="space-y-2">
+        <Card className="p-0 sm:p-0">
+        <ul className="divide-y divide-line">
           {list.shown.map(({ inv, state }) => {
             const q = quoteInfo[inv.quote_id];
             const cur = q?.currency ?? tenantCurrency;
             return (
               <li key={inv.id}>
-                <Link href={`/devis/${inv.quote_id}/facturation`} className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
-                  <Card interactive className="flex flex-wrap items-center justify-between gap-3 p-4 hover:border-brand-500/50">
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">
-                        {inv.number ? `${inv.number} · ` : ''}
-                        {inv.label}
-                      </p>
-                      <p className="truncate text-xs text-muted">
-                        {q ? `${q.number}${q.client ? ` · ${q.client}` : ''}` : 'Devis'}
-                        {inv.due_on ? ` · échéance ${formatDate(inv.due_on)}` : ''}
-                      </p>
+                <Link href={`/devis/${inv.quote_id}/facturation`} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:hover:bg-white/[0.04]">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">
+                      {inv.number ? `${inv.number} · ` : ''}
+                      {inv.label}
+                    </p>
+                    <p className="truncate text-xs text-muted">
+                      {q ? `${q.number}${q.client ? ` · ${q.client}` : ''}` : 'Devis'}
+                      {inv.due_on ? ` · échéance ${formatDate(inv.due_on)}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-3">
+                    <div className="text-right">
+                      <p className="text-sm font-semibold"><Amount value={inv.total} currency={cur} /></p>
+                      {inv.status === 'issued' && inv.paid > 0 ? <p className="text-xs text-muted tabular-nums">payé {formatMoney(inv.paid, cur)}</p> : null}
                     </div>
-                    <div className="flex items-center gap-3">
-                      <div className="text-right">
-                        <p className="font-semibold"><Amount value={inv.total} currency={cur} /></p>
-                        {inv.status === 'issued' && inv.paid > 0 ? <p className="text-xs text-muted tabular-nums">payé {formatMoney(inv.paid, cur)}</p> : null}
-                      </div>
-                      <Badge tone={STATE_TONE[state]}>{INVOICE_STATE_LABEL[state]}</Badge>
-                    </div>
-                  </Card>
+                    <Badge tone={STATE_TONE[state]}>{INVOICE_STATE_LABEL[state]}</Badge>
+                  </div>
                 </Link>
               </li>
             );
           })}
         </ul>
+        </Card>
         <ListMore hasMore={list.hasMore} remaining={list.remaining} sentinelRef={list.sentinelRef} onMore={list.more} />
         </>
       )}
