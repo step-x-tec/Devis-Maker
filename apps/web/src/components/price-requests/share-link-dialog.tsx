@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Copy, Mail, MessageCircle } from 'lucide-react';
+import { Copy, Link2, Mail, MessageCircle, X } from 'lucide-react';
 import { Button, Dialog, useToast } from '@devispro/ui';
 import { formatDate, priceRequestLink, priceRequestMessage } from '@devispro/core';
 
@@ -33,7 +33,7 @@ export function ShareLinkDialog({ info, companyName, onClose }: { info: ShareInf
   const actionClass = 'inline-flex h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-medium hover:bg-black/5 sm:h-9 dark:hover:bg-white/5';
 
   return (
-    <Dialog open={info !== null} onClose={onClose} title="Lien à envoyer au fournisseur">
+    <Dialog open={info !== null} onClose={onClose} icon={Link2} title="Lien à envoyer au fournisseur">
       {info ? (
         <div className="space-y-4">
           <p className="text-sm text-muted">
@@ -55,7 +55,7 @@ export function ShareLinkDialog({ info, companyName, onClose }: { info: ShareInf
             Ce lien ne sera plus affichable après fermeture de cette fenêtre. Si vous le perdez, utilisez « Nouveau lien » : l'ancien cessera de fonctionner. Valable jusqu'au {formatDate(info.expiresAt)}.
           </p>
           <div className="flex justify-end">
-            <Button variant="secondary" onClick={onClose}>
+            <Button icon={X} variant="secondary" onClick={onClose}>
               Fermer
             </Button>
           </div>

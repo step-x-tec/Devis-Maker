@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus } from 'lucide-react';
+import { FileText, HardHat, Play, Plus, X } from 'lucide-react';
 import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Progress, Select } from '@devispro/ui';
 import { PROJECT_STATUS_LABEL, formatDate, friendlyError, makeMatcher, toIsoDate } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -13,6 +13,7 @@ import { useProgressiveList } from '@/lib/use-progressive-list';
 import { ListMore } from '../list-more';
 import { SearchField } from '../search-field';
 import { useQuotes, type QuoteRow } from '@/lib/queries';
+import { PROJECT_STATUS_ICON } from '@/lib/icons';
 
 export function ProjectsView({
   initialProjects,
@@ -97,7 +98,7 @@ export function ProjectsView({
                   {p.due_on ? ` · échéance ${formatDate(p.due_on)}` : ''}
                 </p>
               </div>
-              <Badge tone={STATUS_TONE[p.status]}>{PROJECT_STATUS_LABEL[p.status]}</Badge>
+              <Badge tone={STATUS_TONE[p.status]} icon={PROJECT_STATUS_ICON[p.status]}>{PROJECT_STATUS_LABEL[p.status]}</Badge>
             </div>
             <div className="flex items-center gap-3">
               <div className="flex-1">
@@ -114,6 +115,7 @@ export function ProjectsView({
   return (
     <>
       <PageHeader
+        icon={HardHat}
         title="Chantiers"
         description={projects.length ? `${projects.filter((p) => p.status !== 'done').length} en cours · ${projects.filter((p) => p.status === 'done').length} terminé${projects.filter((p) => p.status === 'done').length > 1 ? 's' : ''}` : 'Suivez l’avancement et vos dépenses jusqu’à la fin'}
         actions={
@@ -132,7 +134,7 @@ export function ProjectsView({
           art="site"
           title="Aucun chantier pour l'instant"
           description="Quand un client accepte un devis, démarrez le chantier : vous suivez l'avancement ligne par ligne, notez vos dépenses et voyez votre marge réelle."
-          action={canWrite ? <Button onClick={openDialog}>Démarrer un chantier</Button> : undefined}
+          action={canWrite ? <Button icon={HardHat} onClick={openDialog}>Démarrer un chantier</Button> : undefined}
         />
       ) : (
         <>
@@ -155,16 +157,16 @@ export function ProjectsView({
         </>
       )}
 
-      <Dialog open={starting} onClose={() => setStarting(false)} title="Démarrer un chantier">
+      <Dialog open={starting} onClose={() => setStarting(false)} icon={HardHat} title="Démarrer un chantier">
         {available.length === 0 ? (
           <div className="space-y-4">
             <p className="text-sm text-muted">Aucun devis accepté en attente de chantier. Passez un devis au statut « Accepté », puis revenez ici.</p>
             <div className="flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setStarting(false)}>
+              <Button icon={X} variant="secondary" onClick={() => setStarting(false)}>
                 Fermer
               </Button>
               <Link href="/devis">
-                <Button>Voir mes devis</Button>
+                <Button icon={FileText}>Voir mes devis</Button>
               </Link>
             </div>
           </div>
@@ -184,10 +186,10 @@ export function ProjectsView({
             </Field>
             <p className="text-xs text-muted">Une fois le chantier démarré, le devis reste verrouillé tant que le chantier existe.</p>
             <div className="flex justify-end gap-2 pt-1">
-              <Button variant="secondary" onClick={() => setStarting(false)}>
+              <Button icon={X} variant="secondary" onClick={() => setStarting(false)}>
                 Annuler
               </Button>
-              <Button type="submit" loading={start.isPending}>
+              <Button icon={Play} type="submit" loading={start.isPending}>
                 Démarrer
               </Button>
             </div>

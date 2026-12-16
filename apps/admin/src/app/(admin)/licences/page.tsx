@@ -1,3 +1,4 @@
+import { KeyRound } from 'lucide-react';
 import type { Metadata } from 'next';
 import { PageHeader } from '@devispro/ui';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -19,7 +20,7 @@ export default async function LicencesPage() {
   const names: Record<string, string> = Object.fromEntries((tenants.data ?? []).map((t) => [t.id, t.name]));
   return (
     <>
-      <PageHeader title="Licences" description="Les clés sont stockées hachées : le clair n'est affiché qu'une seule fois, à la génération." />
+      <PageHeader icon={KeyRound} title="Licences" description="Les clés sont stockées hachées : le clair n'est affiché qu'une seule fois, à la génération." />
       <LicencesView initial={keys.data ?? []} tenantNames={names} />
     </>
   );

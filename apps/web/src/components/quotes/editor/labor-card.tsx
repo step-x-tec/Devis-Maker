@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Copy, HardHat, MoreHorizontal, Percent, Plus, Trash2 } from 'lucide-react';
+import { Banknote, ChevronDown, ChevronUp, Copy, HardHat, MoreHorizontal, Percent, Plus, Trash2 } from 'lucide-react';
 import { Button, Card, Input, Menu, Select, cn, type MenuEntry } from '@devispro/ui';
 import { formatMoney, moveWithinGroup, partitionBySection } from '@devispro/core';
 import type { LaborRateRow } from '@/lib/queries';
@@ -76,9 +76,9 @@ export function LaborCard(p: LaborCardProps) {
                     aria-pressed={!percent}
                     disabled={!p.editable}
                     onClick={() => p.onMode(d.id, 'fixed')}
-                    className={cn('h-9 px-2.5 font-medium', !percent ? 'bg-brand-600 text-white' : 'text-muted hover:bg-black/5 dark:hover:bg-white/10')}
+                    className={cn('inline-flex h-9 items-center gap-1 px-2.5 font-medium', !percent ? 'bg-brand-600 text-white' : 'text-muted hover:bg-black/5 dark:hover:bg-white/10')}
                   >
-                    Montant
+                    <Banknote className="size-3" aria-hidden /> Montant
                   </button>
                   <button
                     type="button"

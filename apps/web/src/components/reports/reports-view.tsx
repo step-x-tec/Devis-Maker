@@ -1,5 +1,6 @@
 'use client';
 
+import { BarChart3, Boxes, HardHat, Scale, TrendingUp, Trophy } from 'lucide-react';
 import * as React from 'react';
 import { PageHeader } from '@devispro/ui';
 import {
@@ -27,11 +28,11 @@ import { TopsTab } from './tops-tab';
 
 type Tab = 'bilan' | 'profit' | 'labor' | 'materials' | 'tops';
 const TABS = [
-  ['bilan', 'Bilan'],
-  ['profit', 'Rentabilité'],
-  ['labor', "Main d'œuvre"],
-  ['materials', 'Matériaux'],
-  ['tops', 'Classements'],
+  ['bilan', 'Bilan', Scale],
+  ['profit', 'Rentabilité', TrendingUp],
+  ['labor', "Main d'œuvre", HardHat],
+  ['materials', 'Matériaux', Boxes],
+  ['tops', 'Classements', Trophy],
 ] as const;
 /** Onglets qui dépendent de la période choisie (la rentabilité et les matériaux couvrent toute la vie d'un chantier). */
 const USES_PERIOD: ReadonlySet<Tab> = new Set(['bilan', 'labor', 'tops']);
@@ -53,7 +54,7 @@ export function ReportsView({ data }: { data: ReportData }) {
 
   return (
     <>
-      <PageHeader title="Rapports" description="Où en est votre activité : ce qui rapporte, ce qui coûte, ce qui reste à faire." />
+      <PageHeader icon={BarChart3} title="Rapports" description="Où en est votre activité : ce qui rapporte, ce qui coûte, ce qui reste à faire." />
       <Segmented label="Choisir un rapport" value={tab} onChange={setTab} options={TABS} className="mb-1" />
       {USES_PERIOD.has(tab) ? (
         <Segmented label="Choisir la période" value={periodId} onChange={setPeriodId} options={PERIOD_IDS.map((id) => [id, PERIOD_SHORT_LABEL[id]] as const)} className="mb-4" />

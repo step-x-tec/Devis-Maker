@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Layers, Plus, Trash2, X } from 'lucide-react';
 import { Button, Dialog, Input } from '@devispro/ui';
 import { useAddPhase, useDeletePhase, useRenamePhase, type PhaseRow } from '@/lib/progress-queries';
 import { useTenant } from '../tenant-context';
@@ -31,7 +31,7 @@ export function PhasesDialog({ open, projectId, phases, onClose }: { open: boole
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title="Phases du chantier">
+    <Dialog open={open} onClose={onClose} icon={Layers} title="Phases du chantier">
       <div className="space-y-3">
         <p className="text-sm text-muted">Regroupez les lignes par grande étape du chantier. L’avancement de chaque phase est calculé selon la valeur de ses lignes.</p>
         {phases.length > 0 ? (
@@ -77,7 +77,7 @@ export function PhasesDialog({ open, projectId, phases, onClose }: { open: boole
           </p>
         ) : null}
         <div className="flex justify-end pt-1">
-          <Button variant="secondary" onClick={onClose}>
+          <Button icon={X} variant="secondary" onClick={onClose}>
             Fermer
           </Button>
         </div>

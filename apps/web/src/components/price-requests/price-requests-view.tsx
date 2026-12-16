@@ -3,7 +3,7 @@
 import * as React from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowLeft, Plus, Send } from 'lucide-react';
+import { ArrowLeft, Plus, Send, Tags } from 'lucide-react';
 import { Button, Card, EmptyState, PageHeader } from '@devispro/ui';
 import { useTenant } from '../tenant-context';
 import {
@@ -67,7 +67,7 @@ export function PriceRequestsView({
       <Link href={`/devis/${quote.id}`} className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden /> Retour au devis
       </Link>
-      <PageHeader title={`Demandes de prix · ${quote.number}`} description={quote.title} />
+      <PageHeader icon={Tags} title={`Demandes de prix · ${quote.number}`} description={quote.title} />
 
       <Card className="mb-4 space-y-1 p-4 text-sm text-muted">
         <p>

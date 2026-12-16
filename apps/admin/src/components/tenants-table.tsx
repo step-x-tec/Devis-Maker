@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Search } from 'lucide-react';
+import { Check, CirclePause, CirclePlay, Layers, Search, X } from 'lucide-react';
 import { Badge, Button, Card, Dialog, Field, Input, Select, useToast } from '@devispro/ui';
 import { formatDate, friendlyError } from '@devispro/core';
 import type { AdminTenantRow } from '@devispro/db';
@@ -90,11 +90,11 @@ export function TenantsTable({ rows }: { rows: AdminTenantRow[] }) {
                 <td className="px-4 py-3 text-muted">{formatDate(t.created_at)}</td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-1.5">
-                    <Button size="sm" variant="secondary" onClick={() => setAction({ kind: 'grant', tenant: t })}>Plan</Button>
+                    <Button icon={Layers} size="sm" variant="secondary" onClick={() => setAction({ kind: 'grant', tenant: t })}>Plan</Button>
                     {t.suspended_at ? (
-                      <Button size="sm" variant="secondary" onClick={() => setAction({ kind: 'reinstate', tenant: t })}>Réactiver</Button>
+                      <Button icon={CirclePlay} size="sm" variant="secondary" onClick={() => setAction({ kind: 'reinstate', tenant: t })}>Réactiver</Button>
                     ) : (
-                      <Button size="sm" variant="ghost" onClick={() => setAction({ kind: 'suspend', tenant: t })}>Suspendre</Button>
+                      <Button icon={CirclePause} size="sm" variant="ghost" onClick={() => setAction({ kind: 'suspend', tenant: t })}>Suspendre</Button>
                     )}
                   </div>
                 </td>
@@ -133,8 +133,8 @@ export function TenantsTable({ rows }: { rows: AdminTenantRow[] }) {
             <Input id="g-reason" name="reason" required={action?.kind === 'grant'} />
           </Field>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="secondary" onClick={() => setAction(null)}>Annuler</Button>
-            <Button type="submit" variant={action?.kind === 'suspend' ? 'danger' : 'primary'} loading={busy}>Confirmer</Button>
+            <Button icon={X} variant="secondary" onClick={() => setAction(null)}>Annuler</Button>
+            <Button icon={Check} type="submit" variant={action?.kind === 'suspend' ? 'danger' : 'primary'} loading={busy}>Confirmer</Button>
           </div>
         </form>
       </Dialog>

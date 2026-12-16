@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { ArrowLeft, FileCheck2, Plus } from 'lucide-react';
 import { Button, Card, EmptyState, PageHeader } from '@devispro/ui';
 import { friendlyError } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -58,6 +58,7 @@ export function ProformaView({ quote, initial }: { quote: ProformaQuote; initial
         <ArrowLeft className="size-4" aria-hidden /> Retour au devis
       </Link>
       <PageHeader
+        icon={FileCheck2}
         title={`Pro forma · ${quote.number}`}
         description={`${quote.title}${quote.clientName ? ` · ${quote.clientName}` : ''}`}
       />

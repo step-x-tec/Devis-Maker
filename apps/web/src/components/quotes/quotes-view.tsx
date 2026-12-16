@@ -4,8 +4,8 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Amount } from '../amount';
 import { useRouter } from 'next/navigation';
-import { Copy, Plus } from 'lucide-react';
-import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, cn, useToast } from '@devispro/ui';
+import { Copy, FilePlus2, FileText, List, Plus, X, type LucideIcon } from 'lucide-react';
+import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, TabButton, cn, useToast } from '@devispro/ui';
 import {
   QUOTE_STATUS_LABEL,
   countryByCode,
@@ -21,6 +21,7 @@ import { SearchField } from '../search-field';
 import { ClientPicker } from '../clients/client-picker';
 import { useProgressiveList } from '@/lib/use-progressive-list';
 import { useClients, useCreateQuote, useDuplicateQuote, useQuotes, type ClientRow, type QuoteRow } from '@/lib/queries';
+import { QUOTE_STATUS_ICON } from '@/lib/icons';
 
 export const STATUS_TONE: Record<QuoteStatus, 'neutral' | 'info' | 'success' | 'danger' | 'warning'> = {
   draft: 'neutral',
@@ -30,12 +31,12 @@ export const STATUS_TONE: Record<QuoteStatus, 'neutral' | 'info' | 'success' | '
   expired: 'warning',
 };
 
-const FILTERS: Array<{ value: QuoteStatus | 'all'; label: string }> = [
-  { value: 'all', label: 'Tous' },
-  { value: 'draft', label: 'Brouillons' },
-  { value: 'sent', label: 'Envoyés' },
-  { value: 'accepted', label: 'Acceptés' },
-  { value: 'rejected', label: 'Refusés' },
+const FILTERS: Array<{ value: QuoteStatus | 'all'; label: string; icon: LucideIcon }> = [
+  { value: 'all', label: 'Tous', icon: List },
+  { value: 'draft', label: 'Brouillons', icon: QUOTE_STATUS_ICON.draft },
+  { value: 'sent', label: 'Envoyés', icon: QUOTE_STATUS_ICON.sent },
+  { value: 'accepted', label: 'Acceptés', icon: QUOTE_STATUS_ICON.accepted },
+  { value: 'rejected', label: 'Refusés', icon: QUOTE_STATUS_ICON.rejected },
 ];
 
 export function QuotesView({
@@ -114,6 +115,7 @@ export function QuotesView({
   return (
     <>
       <PageHeader
+        icon={FileText}
         title="Devis"
         description={`${quotes.length} devis`}
         actions={
@@ -129,18 +131,9 @@ export function QuotesView({
           <SearchField value={search} onChange={setSearch} placeholder="Rechercher par titre, numéro ou client…" label="Rechercher un devis" />
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="Filtrer par statut">
             {FILTERS.map((f) => (
-              <button
-                key={f.value}
-                role="tab"
-                aria-selected={filter === f.value}
-                onClick={() => setFilter(f.value)}
-                className={cn(
-                  'h-10 shrink-0 rounded-lg border px-4 text-sm font-medium transition-colors',
-                  filter === f.value ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
-                )}
-              >
+              <TabButton key={f.value} selected={filter === f.value} icon={f.icon} onClick={() => setFilter(f.value)}>
                 {f.label}
-              </button>
+              </TabButton>
             ))}
           </div>
           </>
@@ -152,7 +145,7 @@ export function QuotesView({
           art="quotes"
           title="Aucun devis"
           description="Créez votre premier devis : titre, client, puis ajoutez vos lignes."
-          action={canWrite ? <Button onClick={() => setCreating(true)}>Créer un devis</Button> : undefined}
+          action={canWrite ? <Button icon={FilePlus2} onClick={() => setCreating(true)}>Créer un devis</Button> : undefined}
         />
       ) : visible.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted">Aucun devis ne correspond.</p>
@@ -174,7 +167,7 @@ export function QuotesView({
                     <p className="text-sm font-semibold tabular-nums">
                       <Amount value={Number(q.total)} currency={q.currency} />
                     </p>
-                    <Badge tone={STATUS_TONE[q.status]} className="sm:w-20 sm:justify-center">
+                    <Badge tone={STATUS_TONE[q.status]} icon={QUOTE_STATUS_ICON[q.status]} className="sm:w-24">
                       {QUOTE_STATUS_LABEL[q.status]}
                     </Badge>
                   </div>
@@ -199,7 +192,7 @@ export function QuotesView({
         </>
       )}
 
-      <Dialog open={creating} onClose={() => setCreating(false)} title="Nouveau devis">
+      <Dialog open={creating} onClose={() => setCreating(false)} icon={FilePlus2} title="Nouveau devis">
         <form onSubmit={submit} noValidate className="space-y-3">
           <Field label="Titre du devis" htmlFor="q-title" error={titleError}>
             <Input id="q-title" name="title" placeholder="Ex. Construction villa R+1" autoFocus required />
@@ -208,10 +201,10 @@ export function QuotesView({
             <ClientPicker id="q-client" name="client_id" value={newClient} onChange={setNewClient} clients={clients} emptyLabel="— Sans client pour l'instant —" />
           </Field>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => setCreating(false)}>
+            <Button icon={X} variant="secondary" onClick={() => setCreating(false)}>
               Annuler
             </Button>
-            <Button type="submit" loading={create.isPending}>
+            <Button icon={Plus} type="submit" loading={create.isPending}>
               Créer
             </Button>
           </div>

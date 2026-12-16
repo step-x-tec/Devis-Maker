@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Download, Printer } from 'lucide-react';
+import { Download, Printer, Save } from 'lucide-react';
 import { Button, Card, Field, Input, Select, useToast } from '@devispro/ui';
 import { COUNTRIES, countryByCode, friendlyError, onboardingSchema } from '@devispro/core';
 import { supabaseBrowser } from '@/lib/supabase/client';
@@ -111,7 +111,7 @@ export function SettingsView({
             </Select>
           </Field>
           {canEditTenant ? (
-            <Button type="submit" loading={busy === 'tenant'}>
+            <Button icon={Save} type="submit" loading={busy === 'tenant'}>
               Enregistrer
             </Button>
           ) : (
@@ -137,7 +137,7 @@ export function SettingsView({
           <Field label="Téléphone" htmlFor="p-phone">
             <Input id="p-phone" name="phone" type="tel" inputMode="tel" defaultValue={profile.phone} autoComplete="tel" />
           </Field>
-          <Button type="submit" loading={busy === 'profile'}>
+          <Button icon={Save} type="submit" loading={busy === 'profile'}>
             Enregistrer
           </Button>
         </form>

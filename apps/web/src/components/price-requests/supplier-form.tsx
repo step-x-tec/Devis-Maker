@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, MessageSquarePlus, Send } from 'lucide-react';
 import { Button, Field, Input } from '@devispro/ui';
 import { buildRfqAnswer, formatDate, formatMoney, friendlyError, parseSupplierPrice, type RfqOpenView } from '@devispro/core';
 import { supabaseBrowser } from '@/lib/supabase/client';
@@ -122,7 +122,8 @@ export function SupplierForm({ token, view }: { token: string; view: RfqOpenView
               ) : openNote.has(l.id) || notes[l.id] ? (
                 <Input aria-label={`Note sur « ${l.label} »`} placeholder="Marque, délai, conditionnement…" maxLength={300} value={notes[l.id] ?? ''} onChange={(e) => setNotes((s) => ({ ...s, [l.id]: e.target.value }))} className="mt-2" />
               ) : (
-                <button type="button" onClick={() => setOpenNote((s) => new Set(s).add(l.id))} className="mt-1 text-xs text-brand-700 underline dark:text-brand-300">
+                <button type="button" onClick={() => setOpenNote((s) => new Set(s).add(l.id))} className="mt-1 inline-flex items-center gap-1.5 text-xs text-brand-700 underline dark:text-brand-300">
+                  <MessageSquarePlus className="size-3.5" aria-hidden />
                   Ajouter une note (marque, délai…)
                 </button>
               )}
@@ -157,7 +158,7 @@ export function SupplierForm({ token, view }: { token: string; view: RfqOpenView
       ) : null}
       {!sent ? (
         <div className="space-y-2">
-          <Button type="submit" loading={sending} className="w-full">
+          <Button icon={Send} type="submit" loading={sending} className="w-full">
             Envoyer mes prix
           </Button>
           <p className="text-center text-xs text-muted">Vous ne pourrez plus modifier votre réponse après l'envoi.</p>

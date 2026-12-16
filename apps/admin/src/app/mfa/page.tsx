@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck } from 'lucide-react';
+import { LogOut, ShieldCheck } from 'lucide-react';
 import { Button, Field, Input, Spinner } from '@devispro/ui';
 import { friendlyError } from '@devispro/core';
 import { supabaseBrowser } from '@/lib/supabase/client';
@@ -99,14 +99,17 @@ export default function MfaPage() {
             <Field label="Code" htmlFor="code">
               <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} className="text-center font-mono text-lg tracking-widest" autoFocus />
             </Field>
-            <Button type="submit" loading={busy} className="w-full">
+            <Button icon={ShieldCheck} type="submit" loading={busy} className="w-full">
               Vérifier
             </Button>
           </form>
         )}
         {mode.kind === 'loading' && error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
         <form action="/signout" method="post">
-          <button className="w-full text-center text-xs text-muted underline">Se déconnecter</button>
+          <button className="inline-flex w-full items-center justify-center gap-1.5 text-xs text-muted underline">
+            <LogOut className="size-3.5" aria-hidden />
+            Se déconnecter
+          </button>
         </form>
       </div>
     </main>

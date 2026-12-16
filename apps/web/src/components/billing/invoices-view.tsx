@@ -1,8 +1,9 @@
 'use client';
 
+import { BadgeCheck, CalendarClock, CircleDollarSign, FileText, Receipt, TriangleAlert, type LucideIcon } from 'lucide-react';
 import * as React from 'react';
 import Link from 'next/link';
-import { Badge, Card, EmptyState, PageHeader, cn, buttonClass } from '@devispro/ui';
+import { Badge, Card, EmptyState, IconTile, PageHeader, buttonClass, cn } from '@devispro/ui';
 import { Amount } from '../amount';
 import { INVOICE_STATE_LABEL, formatDate, formatMoney, invoiceState, makeMatcher, toIsoDate, type InvoiceState } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -11,6 +12,7 @@ import { STATE_TONE } from './state-tone';
 import { ListMore } from '../list-more';
 import { SearchField } from '../search-field';
 import { useProgressiveList } from '@/lib/use-progressive-list';
+import { INVOICE_STATE_ICON } from '@/lib/icons';
 
 export interface QuoteInfo {
   number: string;
@@ -20,11 +22,11 @@ export interface QuoteInfo {
 }
 
 type Filter = 'collect' | 'overdue' | 'paid' | 'planned';
-const FILTERS: Array<[Filter, string]> = [
-  ['collect', 'À encaisser'],
-  ['overdue', 'En retard'],
-  ['paid', 'Payées'],
-  ['planned', 'À émettre'],
+const FILTERS: Array<[Filter, string, LucideIcon]> = [
+  ['collect', 'À encaisser', CircleDollarSign],
+  ['overdue', 'En retard', TriangleAlert],
+  ['paid', 'Payées', BadgeCheck],
+  ['planned', 'À émettre', CalendarClock],
 ];
 const matches = (f: Filter, s: InvoiceState) =>
   f === 'collect' ? s === 'unpaid' || s === 'partial' || s === 'overdue' : f === 'overdue' ? s === 'overdue' : f === 'paid' ? s === 'paid' : s === 'planned';
@@ -72,22 +74,23 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
 
   return (
     <>
-      <PageHeader title="Factures" description="Ce que vos clients vous doivent, et ce qui est déjà encaissé. Les factures se préparent depuis un devis accepté.">
+      <PageHeader icon={Receipt} title="Factures" description="Ce que vos clients vous doivent, et ce qui est déjà encaissé. Les factures se préparent depuis un devis accepté.">
         {rows.length > 0 ? (
           <>
             <SearchField value={search} onChange={setSearch} placeholder="Rechercher (numéro, client, devis)…" label="Rechercher une facture" />
             <div role="group" aria-label="Filtrer les factures" className="-mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-              {FILTERS.map(([f, label]) => (
+              {FILTERS.map(([f, label, Icon]) => (
                 <button
                   key={f}
                   type="button"
                   aria-pressed={filter === f}
                   onClick={() => setFilter(f)}
                   className={cn(
-                    'h-10 shrink-0 rounded-xl px-3 text-sm font-medium transition-colors',
+                    'inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors',
                     filter === f ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300' : 'text-muted hover:bg-black/5 dark:hover:bg-white/5',
                   )}
                 >
+                  <Icon className="size-4 shrink-0" aria-hidden />
                   {label} <span className="text-xs opacity-70">{counts[f]}</span>
                 </button>
               ))}
@@ -99,15 +102,15 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
       {totals.map(([cur, t]) => (
         <div key={cur} className="mb-4 grid gap-2 sm:grid-cols-3 sm:gap-3">
           <Card className="flex items-baseline justify-between gap-3 p-3 sm:block sm:space-y-1 sm:p-4">
-            <p className="text-xs text-muted">À encaisser</p>
+            <p className="flex items-center gap-1.5 text-xs text-muted"><CircleDollarSign className="size-3.5" aria-hidden />À encaisser</p>
             <p className="text-base font-semibold tabular-nums sm:text-lg"><Amount value={Number(t.collect) / 100} currency={cur} /></p>
           </Card>
           <Card className="flex items-baseline justify-between gap-3 p-3 sm:block sm:space-y-1 sm:p-4">
-            <p className="text-xs text-muted">En retard</p>
+            <p className="flex items-center gap-1.5 text-xs text-muted"><TriangleAlert className="size-3.5" aria-hidden />En retard</p>
             <p className={cn('text-base font-semibold tabular-nums sm:text-lg', t.overdue > 0n && 'text-red-600 dark:text-red-400')}><Amount value={Number(t.overdue) / 100} currency={cur} /></p>
           </Card>
           <Card className="flex items-baseline justify-between gap-3 p-3 sm:block sm:space-y-1 sm:p-4">
-            <p className="text-xs text-muted">Déjà encaissé</p>
+            <p className="flex items-center gap-1.5 text-xs text-muted"><BadgeCheck className="size-3.5" aria-hidden />Déjà encaissé</p>
             <p className="text-base font-semibold tabular-nums text-emerald-600 sm:text-lg dark:text-emerald-400"><Amount value={Number(t.paid) / 100} currency={cur} /></p>
           </Card>
         </div>
@@ -120,7 +123,7 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
           description="Ouvrez un devis accepté et choisissez « Facturation » : prévoyez l'acompte et le solde, émettez les factures, enregistrez les paiements reçus."
           action={
             <Link href="/devis" className={buttonClass()}>
-              Voir mes devis
+              <FileText className="size-4" aria-hidden /> Voir mes devis
             </Link>
           }
         />
@@ -136,6 +139,7 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
             return (
               <li key={inv.id}>
                 <Link href={`/devis/${inv.quote_id}/facturation`} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:hover:bg-white/[0.04]">
+                  <IconTile icon={Receipt} tone="neutral" size="sm" className="max-sm:hidden" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">
                       {inv.number ? `${inv.number} · ` : ''}
@@ -151,7 +155,7 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
                       <p className="text-sm font-semibold"><Amount value={inv.total} currency={cur} /></p>
                       {inv.status === 'issued' && inv.paid > 0 ? <p className="text-xs text-muted tabular-nums">payé {formatMoney(inv.paid, cur)}</p> : null}
                     </div>
-                    <Badge tone={STATE_TONE[state]}>{INVOICE_STATE_LABEL[state]}</Badge>
+                    <Badge tone={STATE_TONE[state]} icon={INVOICE_STATE_ICON[state]}>{INVOICE_STATE_LABEL[state]}</Badge>
                   </div>
                 </Link>
               </li>

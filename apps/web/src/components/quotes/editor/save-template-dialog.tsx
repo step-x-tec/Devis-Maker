@@ -1,5 +1,6 @@
 'use client';
 
+import { LayoutTemplate, Save, X } from 'lucide-react';
 import * as React from 'react';
 import { Button, Dialog, Field, Input } from '@devispro/ui';
 import { templateSaveSchema } from '@devispro/core';
@@ -30,7 +31,7 @@ export function SaveTemplateDialog({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title="Enregistrer comme modèle">
+    <Dialog open={open} onClose={onClose} icon={LayoutTemplate} title="Enregistrer comme modèle">
       <form key={String(open)} onSubmit={submit} noValidate className="space-y-3">
         <p className="text-xs text-muted">Lignes, sous-détails de prix et conditions sont conservés ; le client, les dates et le numéro ne le sont pas.</p>
         <Field label="Nom du modèle" htmlFor="tpl-name" error={error}>
@@ -40,10 +41,10 @@ export function SaveTemplateDialog({
           <Input id="tpl-trade" name="trade" maxLength={40} placeholder="Électricité, Gros œuvre…" />
         </Field>
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="secondary" onClick={onClose}>
+          <Button icon={X} variant="secondary" onClick={onClose}>
             Annuler
           </Button>
-          <Button type="submit" loading={pending}>
+          <Button icon={Save} type="submit" loading={pending}>
             Enregistrer
           </Button>
         </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { KeyRound } from 'lucide-react';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Field, Input, useToast } from '@devispro/ui';
@@ -54,7 +55,7 @@ export function RedeemForm() {
       <Field label="Clé de licence" htmlFor="key" error={error} className="flex-1">
         <Input id="key" name="key" placeholder="DPRO-XXXX-XXXX-XXXX-XXXX-XXXX" autoComplete="off" spellCheck={false} className="font-mono uppercase" />
       </Field>
-      <Button type="submit" loading={loading} className="sm:mt-[1.65rem]">
+      <Button icon={KeyRound} type="submit" loading={loading} className="sm:mt-[1.65rem]">
         Activer
       </Button>
       <ConfirmDialog

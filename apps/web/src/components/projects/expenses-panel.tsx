@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2, Wallet } from 'lucide-react';
 import { Badge, Button, Card, Dialog, EmptyState } from '@devispro/ui';
 import { COMPONENT_KIND_LABELS, formatDate, formatMoney, makeMatcher, type ExpenseInput } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -11,6 +11,7 @@ import { SearchField } from '../search-field';
 import { ToolbarSlot } from './toolbar-slot';
 import { useCreateExpense, useDeleteExpense, useExpenses, useUpdateExpense, type ExpenseRow } from '@/lib/project-queries';
 import { useLaborRates, type LaborRateRow } from '@/lib/queries';
+import { KIND_ICON } from '@/lib/icons';
 
 const KIND_TONE = { material: 'info', labor: 'brand', equipment: 'warning', other: 'neutral' } as const;
 
@@ -71,7 +72,7 @@ export function ExpensesPanel({ toolbar, projectId, initialExpenses, initialRate
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{e.label}</p>
                       <p className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-muted">
-                        <Badge tone={KIND_TONE[e.kind]}>{COMPONENT_KIND_LABELS[e.kind]}</Badge>
+                        <Badge tone={KIND_TONE[e.kind]} icon={KIND_ICON[e.kind]}>{COMPONENT_KIND_LABELS[e.kind]}</Badge>
                         <span>{formatDate(e.incurred_on)}</span>
                         {e.qty !== null ? <span>{`${Number(e.qty).toLocaleString('fr-FR')} ${e.unit ?? ''}`.trim()}</span> : null}
                         {e.supplier ? <span className="truncate">{e.supplier}</span> : null}
@@ -96,7 +97,7 @@ export function ExpensesPanel({ toolbar, projectId, initialExpenses, initialRate
         </>
       )}
 
-      <Dialog open={adding} onClose={() => setAdding(false)} title="Ajouter une dépense">
+      <Dialog open={adding} onClose={() => setAdding(false)} icon={Wallet} title="Ajouter une dépense">
         {adding ? (
           <ExpenseForm
             rates={rates}
@@ -111,7 +112,7 @@ export function ExpensesPanel({ toolbar, projectId, initialExpenses, initialRate
         ) : null}
       </Dialog>
 
-      <Dialog open={editing !== null} onClose={() => setEditing(null)} title="Modifier la dépense">
+      <Dialog open={editing !== null} onClose={() => setEditing(null)} icon={Pencil} title="Modifier la dépense">
         {editing ? (
           <ExpenseForm
             key={editing.id}

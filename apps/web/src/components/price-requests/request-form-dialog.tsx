@@ -1,5 +1,6 @@
 'use client';
 
+import { Link2, Square, SquareCheckBig, Tags, X } from 'lucide-react';
 import * as React from 'react';
 import { Button, Dialog, Field, Input, Select, useToast } from '@devispro/ui';
 import { MAX_REQUEST_LINES, defaultRequestLineIds, formatMoney, friendlyError, parseMarkup } from '@devispro/core';
@@ -106,7 +107,7 @@ export function RequestFormDialog({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title="Nouvelle demande de prix" className="max-w-2xl">
+    <Dialog open={open} onClose={onClose} icon={Tags} title="Nouvelle demande de prix" className="max-w-2xl">
       <form onSubmit={submit} className="space-y-4" noValidate>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Fournisseur" htmlFor="rq-supplier" error={errors.supplier}>
@@ -129,10 +130,12 @@ export function RequestFormDialog({
           ) : (
             <>
               <div className="flex gap-3 text-xs">
-                <button type="button" className="text-brand-700 underline dark:text-brand-300" onClick={() => setPicked(new Set(articles.slice(0, MAX_REQUEST_LINES).map((a) => a.id)))}>
+                <button type="button" className="inline-flex items-center gap-1.5 text-brand-700 underline dark:text-brand-300" onClick={() => setPicked(new Set(articles.slice(0, MAX_REQUEST_LINES).map((a) => a.id)))}>
+                  <SquareCheckBig className="size-3.5" aria-hidden />
                   Tout cocher
                 </button>
-                <button type="button" className="text-brand-700 underline dark:text-brand-300" onClick={() => setPicked(new Set())}>
+                <button type="button" className="inline-flex items-center gap-1.5 text-brand-700 underline dark:text-brand-300" onClick={() => setPicked(new Set())}>
+                  <Square className="size-3.5" aria-hidden />
                   Tout décocher
                 </button>
               </div>
@@ -189,10 +192,10 @@ export function RequestFormDialog({
           </p>
         ) : null}
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>
+          <Button icon={X} variant="secondary" onClick={onClose}>
             Annuler
           </Button>
-          <Button type="submit" loading={create.isPending} disabled={articles.length === 0}>
+          <Button icon={Link2} type="submit" loading={create.isPending} disabled={articles.length === 0}>
             Créer et obtenir le lien
           </Button>
         </div>

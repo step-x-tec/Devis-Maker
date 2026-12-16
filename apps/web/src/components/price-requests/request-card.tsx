@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Link2, Trash2 } from 'lucide-react';
+import { CheckCheck, Link2, Link2Off, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Input, useToast } from '@devispro/ui';
 import {
   PRICE_REQUEST_STATE_LABEL,
@@ -23,6 +23,7 @@ import {
 } from '@/lib/price-request-queries';
 import { ConfirmDialog } from '../confirm-dialog';
 import type { ShareInfo } from './share-link-dialog';
+import { PRICE_REQUEST_STATE_ICON } from '@/lib/icons';
 
 type Confirm = 'apply' | 'revoke' | 'rotate' | 'delete' | null;
 
@@ -108,7 +109,7 @@ export function RequestCard({
             {state === 'expired' ? ` · expiré le ${formatDate(request.expires_at)}` : ''}
           </p>
         </div>
-        <Badge tone={TONE[state]}>{PRICE_REQUEST_STATE_LABEL[state]}</Badge>
+        <Badge tone={TONE[state]} icon={PRICE_REQUEST_STATE_ICON[state]}>{PRICE_REQUEST_STATE_LABEL[state]}</Badge>
       </div>
 
       {showTable ? (
@@ -165,7 +166,7 @@ export function RequestCard({
       {canWrite ? (
         <div className="flex flex-wrap gap-2">
           {state === 'submitted' ? (
-            <Button size="sm" onClick={() => setConfirm('apply')} disabled={priced.length === 0}>
+            <Button icon={CheckCheck} size="sm" onClick={() => setConfirm('apply')} disabled={priced.length === 0}>
               Appliquer les prix au devis
             </Button>
           ) : null}
@@ -175,7 +176,7 @@ export function RequestCard({
             </Button>
           ) : null}
           {state === 'open' ? (
-            <Button size="sm" variant="ghost" onClick={() => setConfirm('revoke')}>
+            <Button icon={Link2Off} size="sm" variant="ghost" onClick={() => setConfirm('revoke')}>
               Révoquer le lien
             </Button>
           ) : null}

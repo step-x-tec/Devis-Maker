@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Mail, Pencil, Phone, Plus, Trash2 } from 'lucide-react';
+import { Mail, Pencil, Phone, Plus, Save, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Textarea, useToast } from '@devispro/ui';
 import { clientSchema, friendlyError, makeMatcher } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -39,6 +39,7 @@ export function ClientsView({ initialData }: { initialData: ClientRow[] }) {
   return (
     <>
       <PageHeader
+        icon={Users}
         title="Clients"
         description={`${clients.length} client${clients.length > 1 ? 's' : ''}`}
         actions={
@@ -57,7 +58,7 @@ export function ClientsView({ initialData }: { initialData: ClientRow[] }) {
           art="people"
           title="Aucun client"
           description="Ajoutez vos clients pour les retrouver à chaque nouveau devis."
-          action={canWrite ? <Button onClick={() => setEditing('new')}>Ajouter un client</Button> : undefined}
+          action={canWrite ? <Button icon={UserPlus} onClick={() => setEditing('new')}>Ajouter un client</Button> : undefined}
         />
       ) : filtered.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted">Aucun résultat pour « {deferred} ».</p>
@@ -153,7 +154,7 @@ function ClientDialog({
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
   return (
-    <Dialog open={value !== null} onClose={onClose} title={existing ? 'Modifier le client' : 'Nouveau client'}>
+    <Dialog open={value !== null} onClose={onClose} title={existing ? 'Modifier le client' : 'Nouveau client'} icon={existing ? Pencil : UserPlus}>
       <form
         key={existing?.id ?? 'new'}
         noValidate
@@ -193,10 +194,10 @@ function ClientDialog({
           <Textarea id="c-notes" name="notes" rows={3} defaultValue={existing?.notes ?? ''} />
         </Field>
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="secondary" onClick={onClose}>
+          <Button icon={X} variant="secondary" onClick={onClose}>
             Annuler
           </Button>
-          <Button type="submit">{existing ? 'Enregistrer' : 'Ajouter'}</Button>
+          <Button type="submit" icon={existing ? Save : UserPlus}>{existing ? 'Enregistrer' : 'Ajouter'}</Button>
         </div>
       </form>
     </Dialog>

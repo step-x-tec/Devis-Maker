@@ -1,0 +1,65 @@
+import {
+  Ban,
+  BadgeCheck,
+  CalendarClock,
+  CheckCheck,
+  CircleCheck,
+  CircleDollarSign,
+  CircleX,
+  Clock,
+  Ellipsis,
+  FileCheck2,
+  FilePen,
+  Flag,
+  Hammer,
+  Hourglass,
+  Inbox,
+  Link2Off,
+  CirclePause,
+  Play,
+  Send,
+  TriangleAlert,
+  HardHat,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react';
+import type { ComponentKind, InvoiceState, ProformaStatus, ProjectStatus, QuoteStatus, ThreadStatus } from '@devispro/core';
+
+/**
+ * Icônes des états et des natures, au même endroit que leurs couleurs : un état = toujours la même icône, partout.
+ * (L'icône double la couleur : l'état se lit aussi sans distinguer les teintes.)
+ * Règle générale des icônes : voir « Icônes » dans CLAUDE.md.
+ */
+export const QUOTE_STATUS_ICON: Record<QuoteStatus, LucideIcon> = {
+  draft: FilePen,
+  sent: Send,
+  accepted: CircleCheck,
+  rejected: CircleX,
+  expired: Clock,
+};
+
+export const PROJECT_STATUS_ICON: Record<ProjectStatus, LucideIcon> = { active: Play, paused: CirclePause, done: Flag };
+
+export const INVOICE_STATE_ICON: Record<InvoiceState, LucideIcon> = {
+  planned: CalendarClock,
+  void: Ban,
+  unpaid: CircleDollarSign,
+  partial: Hourglass,
+  paid: BadgeCheck,
+  overdue: TriangleAlert,
+};
+
+export const PROFORMA_STATUS_ICON: Record<ProformaStatus, LucideIcon> = { draft: FilePen, issued: FileCheck2, converted: CheckCheck, void: Ban };
+
+export const PRICE_REQUEST_STATE_ICON: Record<'open' | 'expired' | 'submitted' | 'applied' | 'revoked', LucideIcon> = {
+  open: Hourglass,
+  expired: Clock,
+  submitted: Inbox,
+  applied: CheckCheck,
+  revoked: Link2Off,
+};
+
+export const THREAD_STATUS_ICON: Record<ThreadStatus, LucideIcon> = { open: Inbox, pending: Hourglass, closed: CheckCheck };
+
+/** Nature d'une dépense ou d'une composante de prix. */
+export const KIND_ICON: Record<ComponentKind, LucideIcon> = { material: Hammer, labor: HardHat, equipment: Wrench, other: Ellipsis };

@@ -1,5 +1,6 @@
 'use client';
 
+import { Banknote, Save, X } from 'lucide-react';
 import * as React from 'react';
 import { Button, Dialog, Field, Input, Select, SuggestInput, useToast } from '@devispro/ui';
 import {
@@ -92,7 +93,7 @@ export function ReceivePaymentDialog({
 
   const withProvider = method === 'mobile_money' || method === 'bank_transfer';
   return (
-    <Dialog open={open} onClose={onClose} title="J’ai reçu un paiement">
+    <Dialog open={open} onClose={onClose} icon={Banknote} title="J’ai reçu un paiement">
       <form onSubmit={submit} className="space-y-4" noValidate>
         <p className="text-sm text-muted">
           Notez l’argent reçu du client. Une facture payée est créée pour ce montant et reste visible dans la facturation du devis. Il reste{' '}
@@ -136,10 +137,10 @@ export function ReceivePaymentDialog({
           </p>
         ) : null}
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>
+          <Button icon={X} variant="secondary" onClick={onClose}>
             Annuler
           </Button>
-          <Button type="submit" loading={receive.isPending}>
+          <Button icon={Save} type="submit" loading={receive.isPending}>
             Enregistrer le paiement
           </Button>
         </div>

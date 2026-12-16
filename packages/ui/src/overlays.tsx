@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { CheckCircle2, Info, TriangleAlert, X } from 'lucide-react';
+import { CheckCircle2, Info, TriangleAlert, X, type LucideIcon } from 'lucide-react';
 import { cn } from './cn';
 
 /* ───────────── Dialog (élément <dialog> natif : accessible, piège le focus, Échap intégré) ───────────── */
@@ -9,12 +9,15 @@ export function Dialog({
   open,
   onClose,
   title,
+  icon: TitleIcon,
   children,
   className,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Icône devant le titre : indique d'un coup d'œil de quoi parle la fenêtre. */
+  icon?: LucideIcon;
   children: React.ReactNode;
   className?: string;
 }) {
@@ -50,7 +53,10 @@ export function Dialog({
         <div className="p-5 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <div aria-hidden className="mx-auto -mt-2 mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">{title.replace(/ ([?!:;»])/g, '\u00A0$1')}</h2>
+            <h2 className="flex min-w-0 items-center gap-2.5 text-lg font-semibold">
+              {TitleIcon ? <TitleIcon className="size-5 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden /> : null}
+              <span className="min-w-0">{title.replace(/ ([?!:;»])/g, '\u00A0$1')}</span>
+            </h2>
             <button
               type="button"
               onClick={onClose}

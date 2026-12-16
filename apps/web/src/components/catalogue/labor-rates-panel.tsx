@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { Button, Card, Dialog, EmptyState, Field, Input, Select, SuggestInput, useToast } from '@devispro/ui';
+import { HardHat, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
+import { Button, Card, Dialog, EmptyState, Field, IconTile, Input, Select, SuggestInput, useToast } from '@devispro/ui';
 import { formatMoney, friendlyError, laborRateSchema } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { ConfirmDialog } from '../confirm-dialog';
@@ -86,7 +86,7 @@ export function LaborRatesPanel({ initialRates }: { initialRates: LaborRateRow[]
             canWrite ? (
               <div className="flex flex-wrap justify-center gap-2">
                 {COMMON_TRADES.slice(0, 5).map((t) => (
-                  <Button key={t} variant="secondary" onClick={() => open(t)}>
+                  <Button key={t} variant="secondary" icon={Plus} onClick={() => open(t)}>
                     {t}
                   </Button>
                 ))}
@@ -98,8 +98,9 @@ export function LaborRatesPanel({ initialRates }: { initialRates: LaborRateRow[]
         <ul className="space-y-2.5">
           {rates.map((r) => (
             <li key={r.id}>
-              <Card className="flex items-center justify-between gap-3 p-4">
-                <div className="min-w-0">
+              <Card className="flex items-center gap-3 p-4">
+                <IconTile icon={HardHat} tone="neutral" size="sm" />
+                <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{r.trade}</p>
                   <p className="text-xs text-muted">
                     {formatMoney(Number(r.rate), currency)} / {UNIT_LABEL[r.unit]}
@@ -121,7 +122,7 @@ export function LaborRatesPanel({ initialRates }: { initialRates: LaborRateRow[]
         </ul>
       )}
 
-      <Dialog open={editing !== null} onClose={close} title={editingRate ? 'Modifier le taux' : 'Nouveau taux de main d\'œuvre'}>
+      <Dialog open={editing !== null} onClose={close} icon={HardHat} title={editingRate ? 'Modifier le taux' : 'Nouveau taux de main d\'œuvre'}>
         <form key={editingRate?.id ?? `new-${preset}`} onSubmit={submit} noValidate className="space-y-3">
           <Field label="Métier" htmlFor="l-trade" error={errors.trade}>
             <SuggestInput id="l-trade" name="trade" defaultValue={editingRate?.trade ?? preset} maxLength={80} autoFocus required minChars={0} suggestions={TRADE_SUGGESTIONS} placeholder="Maçon, Électricien…" />
@@ -138,10 +139,10 @@ export function LaborRatesPanel({ initialRates }: { initialRates: LaborRateRow[]
             </Field>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={close}>
+            <Button icon={X} variant="secondary" onClick={close}>
               Annuler
             </Button>
-            <Button type="submit" loading={create.isPending || update.isPending}>
+            <Button icon={Save} type="submit" loading={create.isPending || update.isPending}>
               Enregistrer
             </Button>
           </div>

@@ -1,11 +1,12 @@
 'use client';
 
 import * as React from 'react';
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { Button, Field, Input, Select, cn } from '@devispro/ui';
 import { COMPONENT_KINDS, COMPONENT_KIND_LABELS, expenseSchema, lineAmount, toIsoDate, type ComponentKind, type ExpenseInput } from '@devispro/core';
 import type { ExpenseRow } from '@/lib/project-queries';
 import type { LaborRateRow } from '@/lib/queries';
+import { KIND_ICON } from '@/lib/icons';
 
 interface Draft {
   kind: ComponentKind;
@@ -112,10 +113,11 @@ export function ExpenseForm({
             aria-pressed={d.kind === k}
             onClick={() => patch({ kind: k, rateId: k === 'labor' ? d.rateId : '' })}
             className={cn(
-              'h-10 rounded-lg border px-4 text-sm font-medium transition-colors',
+              'inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors',
               d.kind === k ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
             )}
           >
+            {React.createElement(KIND_ICON[k], { className: 'size-4 shrink-0', 'aria-hidden': true })}
             {COMPONENT_KIND_LABELS[k]}
           </button>
         ))}
@@ -188,7 +190,7 @@ export function ExpenseForm({
 
       <div className="flex justify-end gap-2">
         {onCancel ? (
-          <Button variant="secondary" onClick={onCancel}>
+          <Button icon={X} variant="secondary" onClick={onCancel}>
             Annuler
           </Button>
         ) : null}

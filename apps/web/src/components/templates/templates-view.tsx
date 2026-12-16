@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { FilePlus2, LayoutTemplate, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, useToast } from '@devispro/ui';
 import { countryByCode, friendlyError, parseBreakdown } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -64,6 +64,7 @@ export function TemplatesView({
   return (
     <>
       <PageHeader
+        icon={LayoutTemplate}
         title="Modèles"
         description="Vos devis types : enregistrez un devis déjà élaboré, puis démarrez le suivant en un clic."
         actions={
@@ -97,12 +98,15 @@ export function TemplatesView({
                 <Card className="flex h-full flex-col justify-between gap-3 border-l-4 border-l-brand-600 p-4">
                   <div className="min-w-0">
                     {t.trade ? <Badge>{t.trade}</Badge> : null}
-                    <p className="mt-1.5 truncate font-medium">{t.name}</p>
+                    <p className="mt-1.5 flex items-center gap-2 truncate font-medium">
+                      <LayoutTemplate className="size-4 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden />
+                      <span className="truncate">{t.name}</span>
+                    </p>
                     <p className="mt-0.5 text-xs text-muted">{n === undefined ? ' ' : n === 0 ? 'Aucune ligne' : `${n} ligne${n > 1 ? 's' : ''}`}</p>
                   </div>
                   {canWrite ? (
                     <div className="flex items-center gap-1.5">
-                      <Button className="flex-1" onClick={() => setChoice(t)} disabled={n === 0}>
+                      <Button icon={FilePlus2} className="flex-1" onClick={() => setChoice(t)} disabled={n === 0}>
                         Utiliser
                       </Button>
                       <Button variant="secondary" onClick={() => setEditingId(t.id)} aria-label={`Modifier ${t.name}`}>
@@ -123,7 +127,7 @@ export function TemplatesView({
       <NewTemplateDialog open={creating} initialQuotes={initialQuotes} onClose={() => setCreating(false)} onCreatedEmpty={setEditingId} />
       <TemplateEditor template={editing} onClose={() => setEditingId(null)} />
 
-      <Dialog open={choice !== null} onClose={() => !busy && setChoice(null)} title="Nouveau devis depuis un modèle">
+      <Dialog open={choice !== null} onClose={() => !busy && setChoice(null)} icon={FilePlus2} title="Nouveau devis depuis un modèle">
         <form key={defaultName} onSubmit={submit} noValidate className="space-y-3">
           <Field label="Titre du devis" htmlFor="t-title" error={titleError}>
             <Input id="t-title" name="title" defaultValue={defaultName} maxLength={200} autoFocus required />
@@ -139,10 +143,10 @@ export function TemplatesView({
             </Select>
           </Field>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => setChoice(null)} disabled={busy}>
+            <Button icon={X} variant="secondary" onClick={() => setChoice(null)} disabled={busy}>
               Annuler
             </Button>
-            <Button type="submit" loading={busy}>
+            <Button icon={FilePlus2} type="submit" loading={busy}>
               Créer le devis
             </Button>
           </div>

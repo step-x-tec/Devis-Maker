@@ -1,7 +1,8 @@
 'use client';
 
+import { FilePlus2, FileText, LayoutTemplate, X } from 'lucide-react';
 import * as React from 'react';
-import { Button, Dialog, Field, Input, Select, cn, useToast } from '@devispro/ui';
+import { Button, Dialog, Field, Input, Select, TabButton, cn, useToast } from '@devispro/ui';
 import { QUOTE_STATUS_LABEL, friendlyError, templateSaveSchema } from '@devispro/core';
 import { useQuotes, type QuoteRow } from '@/lib/queries';
 import { useCreateEmptyTemplate, useSaveQuoteAsTemplate } from '@/lib/template-queries';
@@ -83,25 +84,18 @@ export function NewTemplateDialog({
   }
 
   return (
-    <Dialog open={open} onClose={() => !pending && onClose()} title="Nouveau modèle">
+    <Dialog open={open} onClose={() => !pending && onClose()} title="Nouveau modèle" icon={LayoutTemplate}>
       <form onSubmit={submit} noValidate className="space-y-3">
         <div role="tablist" aria-label="Origine du modèle" className="grid grid-cols-2 gap-2">
           {(
             [
-              ['quote', 'Depuis un devis'],
-              ['empty', 'Modèle vide'],
+              ['quote', 'Depuis un devis', FileText],
+              ['empty', 'Modèle vide', FilePlus2],
             ] as const
-          ).map(([m, label]) => (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={mode === m}
-              onClick={() => setMode(m)}
-              className={cn('h-11 border px-3 text-sm font-medium', mode === m ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink')}
-            >
+          ).map(([m, label, icon]) => (
+            <TabButton key={m} selected={mode === m} icon={icon} onClick={() => setMode(m)} className="h-11 justify-center">
               {label}
-            </button>
+            </TabButton>
           ))}
         </div>
 
@@ -150,10 +144,10 @@ export function NewTemplateDialog({
           </p>
         ) : null}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={onClose} disabled={pending}>
+          <Button icon={X} variant="secondary" onClick={onClose} disabled={pending}>
             Annuler
           </Button>
-          <Button type="submit" loading={pending}>
+          <Button type="submit" icon={LayoutTemplate} loading={pending}>
             {mode === 'quote' ? 'Créer le modèle' : 'Créer et modifier'}
           </Button>
         </div>

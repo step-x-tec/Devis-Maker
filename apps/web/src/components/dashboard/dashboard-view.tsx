@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { AlertTriangle, CheckCircle2, ChevronRight, FileText, HardHat, PiggyBank, Receipt, Send } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronRight, FilePlus2, FileText, HardHat, PiggyBank, Receipt, Send } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, LIFT, Progress, cn } from '@devispro/ui';
 import { QUOTE_STATUS_LABEL, formatMoney, formatRelative, usagePercent, type QuoteStatus } from '@devispro/core';
 import { Amount } from '../amount';
 import { CountUp } from './count-up';
+import { QUOTE_STATUS_ICON } from '@/lib/icons';
 
 const STATUS_TONE: Record<QuoteStatus, 'neutral' | 'info' | 'success' | 'danger' | 'warning'> = {
   draft: 'neutral',
@@ -152,7 +153,7 @@ export function DashboardView({ d }: { d: DashboardData }) {
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
                         <Amount value={q.total} currency={q.currency} className="text-sm font-semibold" />
-                        <Badge tone={STATUS_TONE[q.status]}>{QUOTE_STATUS_LABEL[q.status]}</Badge>
+                        <Badge tone={STATUS_TONE[q.status]} icon={QUOTE_STATUS_ICON[q.status]}>{QUOTE_STATUS_LABEL[q.status]}</Badge>
                       </div>
                     </Link>
                   </li>
@@ -166,7 +167,7 @@ export function DashboardView({ d }: { d: DashboardData }) {
                 action={
                   d.canWrite ? (
                     <Link href="/devis?nouveau=1">
-                      <Button>Créer un devis</Button>
+                      <Button icon={FilePlus2}>Créer un devis</Button>
                     </Link>
                   ) : undefined
                 }

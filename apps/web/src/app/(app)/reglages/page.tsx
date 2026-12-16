@@ -1,3 +1,4 @@
+import { Settings } from 'lucide-react';
 import type { Metadata } from 'next';
 import { PageHeader } from '@devispro/ui';
 import { getTenantContext } from '@/lib/session';
@@ -12,7 +13,7 @@ export default async function SettingsPage() {
   const { data: profile } = await supabase.from('profiles').select('*').eq('user_id', ctx.userId).maybeSingle();
   return (
     <>
-      <PageHeader title="Réglages" description={ctx.email} />
+      <PageHeader icon={Settings} title="Réglages" description={ctx.email} />
       <SettingsView
         tenant={{ name: ctx.tenant.name, country: ctx.tenant.country, currency: ctx.tenant.currency }}
         profile={{ display_name: profile?.display_name ?? '', phone: profile?.phone ?? '' }}

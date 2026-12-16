@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Banknote, Printer, Trash2 } from 'lucide-react';
+import { Ban, Banknote, FileCheck2, Printer, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Progress, cn, useToast } from '@devispro/ui';
 import { CONFIRM_WORDS, INVOICE_MODE_LABEL, INVOICE_STATE_LABEL, PAYMENT_METHOD_LABEL, formatDate, formatMoney, friendlyError, invoiceState, type PaymentMethod } from '@devispro/core';
 import type { InvoiceRow, PaymentRow } from '@/lib/billing-queries';
@@ -10,6 +10,7 @@ import { useDeleteInvoice, useDeletePayment, useSetInvoiceStatus, useUpdateInvoi
 import { useTenant } from '../tenant-context';
 import { ConfirmDialog } from '../confirm-dialog';
 import { STATE_TONE } from './state-tone';
+import { INVOICE_STATE_ICON } from '@/lib/icons';
 
 type Confirm = 'issue' | 'void' | 'delete' | null;
 
@@ -82,7 +83,7 @@ export function InvoiceCard({
             {invoice.issued_on ? ` · émise le ${formatDate(invoice.issued_on)}` : ''}
           </p>
         </div>
-        <Badge tone={STATE_TONE[state]}>{INVOICE_STATE_LABEL[state]}</Badge>
+        <Badge tone={STATE_TONE[state]} icon={INVOICE_STATE_ICON[state]}>{INVOICE_STATE_LABEL[state]}</Badge>
       </div>
 
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
@@ -155,7 +156,7 @@ export function InvoiceCard({
         {planned && canWrite ? (
           <>
             {invoice.total > 0 ? (
-              <Button size="sm" onClick={() => setConfirm('issue')}>
+              <Button icon={FileCheck2} size="sm" onClick={() => setConfirm('issue')}>
                 Émettre la facture
               </Button>
             ) : (
@@ -177,7 +178,7 @@ export function InvoiceCard({
               </Button>
             ) : null}
             {canWrite && invoice.paid === 0 ? (
-              <Button size="sm" variant="ghost" onClick={() => setConfirm('void')}>
+              <Button icon={Ban} size="sm" variant="ghost" onClick={() => setConfirm('void')}>
                 Annuler la facture
               </Button>
             ) : null}

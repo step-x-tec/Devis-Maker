@@ -1,5 +1,6 @@
 'use client';
 
+import { Banknote, Save, X } from 'lucide-react';
 import * as React from 'react';
 import { Button, Dialog, Field, Input, Select, SuggestInput, useToast } from '@devispro/ui';
 import {
@@ -94,7 +95,7 @@ export function PaymentDialog({
   }
 
   return (
-    <Dialog open={invoice !== null} onClose={onClose} title={invoice ? `Encaisser · ${invoice.number ?? invoice.label}` : 'Encaisser'}>
+    <Dialog open={invoice !== null} onClose={onClose} icon={Banknote} title={invoice ? `Encaisser · ${invoice.number ?? invoice.label}` : 'Encaisser'}>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <p className="text-sm text-muted">
           Reste à payer : <strong className="tabular-nums text-ink">{formatMoney(remaining, currency)}</strong>. L'enregistrement est manuel : DevisPro ne débite rien.
@@ -134,10 +135,10 @@ export function PaymentDialog({
           </p>
         ) : null}
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>
+          <Button icon={X} variant="secondary" onClick={onClose}>
             Annuler
           </Button>
-          <Button type="submit" loading={add.isPending}>
+          <Button icon={Save} type="submit" loading={add.isPending}>
             Enregistrer le paiement
           </Button>
         </div>

@@ -1,5 +1,7 @@
-import { CloudOff, FileText, HardHat } from 'lucide-react';
-import { LogoMark } from '@devispro/ui';
+import { Banknote, Building2, Calculator, ClipboardList, CloudOff, FileText, Hammer, HardHat, Layers, PencilRuler, Receipt, Ruler, Wrench } from 'lucide-react';
+import { IconBackdrop, LogoMark } from '@devispro/ui';
+
+const BACKDROP = [HardHat, Ruler, Hammer, Calculator, FileText, Receipt, Building2, PencilRuler, Wrench, Banknote, Layers, ClipboardList];
 
 const POINTS = [
   { icon: FileText, text: 'Devis, pro forma et factures prêts à imprimer' },
@@ -11,7 +13,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
       {/* Panneau de marque (ordinateur) : la signature du produit avant même la connexion */}
-      <aside className="slab no-print hidden flex-col justify-between lg:flex">
+      <aside className="slab no-print relative isolate hidden flex-col justify-between overflow-hidden lg:flex">
+        <IconBackdrop icons={BACKDROP} />
         <div aria-hidden className="hazard h-2" />
         <div className="px-14 py-12">
           <div className="flex items-center gap-3">
@@ -39,7 +42,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
       </aside>
 
-      <main className="mx-auto grid min-h-dvh w-full max-w-md content-center gap-6 px-4 py-10 lg:max-w-none lg:px-12">
+      <main className="relative isolate mx-auto grid min-h-dvh w-full max-w-md content-center gap-6 overflow-hidden px-4 py-10 lg:max-w-none lg:px-12">
+        <IconBackdrop icons={BACKDROP} cols={5} className="text-ink lg:hidden" />
         <div className="mx-auto w-full max-w-md space-y-6">
           <div className="flex items-center gap-3 lg:hidden">
             <LogoMark className="size-11" />

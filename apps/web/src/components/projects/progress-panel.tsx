@@ -131,10 +131,10 @@ export function ProgressPanel({
         {canWrite ? (
           <>
             <Button size="sm" variant="secondary" className="!h-10 shrink-0 !px-2.5" onClick={() => setPhasesOpen(true)} aria-label="Phases" title="Phases du chantier">
-              <Layers className="size-4" aria-hidden /> <span className="hidden lg:inline">Phases{phases.length > 0 ? ` (${phases.length})` : ''}</span>
+              <Layers className="size-4" aria-hidden /> <span className="hidden 2xl:inline">Phases{phases.length > 0 ? ` (${phases.length})` : ''}</span>
             </Button>
             <Button size="sm" variant="secondary" className="!h-10 shrink-0 !px-2.5" onClick={() => setPctsOpen(true)} aria-label="Boutons de pourcentage" title="Boutons de pourcentage">
-              <SlidersHorizontal className="size-4" aria-hidden /> <span className="hidden lg:inline">Boutons de %</span>
+              <SlidersHorizontal className="size-4" aria-hidden /> <span className="hidden 2xl:inline">Boutons de %</span>
             </Button>
           </>
         ) : null}

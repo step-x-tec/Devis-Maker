@@ -1,3 +1,4 @@
+import { type LucideIcon } from 'lucide-react';
 import * as React from 'react';
 import { Card, cn } from '@devispro/ui';
 import { Amount } from '../amount';
@@ -12,23 +13,24 @@ export function Segmented<T extends string>({
 }: {
   value: T;
   onChange: (v: T) => void;
-  options: readonly (readonly [T, string])[];
+  options: readonly (readonly [T, string, LucideIcon?])[];
   label: string;
   className?: string;
 }) {
   return (
     <div role="group" aria-label={label} className={cn('flex gap-1 overflow-x-auto', className)}>
-      {options.map(([id, text]) => (
+      {options.map(([id, text, Icon]) => (
         <button
           key={id}
           type="button"
           aria-pressed={value === id}
           onClick={() => onChange(id)}
           className={cn(
-            'h-11 shrink-0 rounded-xl px-3 text-sm font-medium transition-colors',
+            'inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors',
             value === id ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300' : 'text-muted hover:bg-black/5 dark:hover:bg-white/5',
           )}
         >
+          {Icon ? <Icon className="size-4 shrink-0" aria-hidden /> : null}
           {text}
         </button>
       ))}

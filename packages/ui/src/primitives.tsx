@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, type LucideIcon } from 'lucide-react';
 import { cn } from './cn';
 import { Illustration, type IllustrationName } from './illustrations';
 
@@ -27,6 +27,8 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
+  /** Icône devant le texte (remplacée par le sablier pendant l'envoi). Décorative : le texte du bouton reste le nom accessible. */
+  icon?: LucideIcon;
 }
 
 const BUTTON_BASE =
@@ -38,7 +40,7 @@ export function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'primary', size = 'md', loading, disabled, className, children, type = 'button', ...rest },
+  { variant = 'primary', size = 'md', loading, disabled, className, children, type = 'button', icon: Icon, ...rest },
   ref,
 ) {
   return (
@@ -50,7 +52,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
       className={buttonClass(variant, size, className)}
       {...rest}
     >
-      {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+      {loading ? <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden /> : Icon ? <Icon className="size-4 shrink-0" aria-hidden /> : null}
       {children}
     </button>
   );
@@ -65,6 +67,16 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     return <input ref={ref} className={cn(FIELD_BASE, 'h-11', className)} {...rest} />;
   },
 );
+
+/** Champ avec une icône à gauche (e-mail, mot de passe, téléphone…). L'`Input` à l'intérieur reçoit déjà la marge. */
+export function InputIcon({ icon: Icon, children, className }: { icon: LucideIcon; children: React.ReactElement<{ className?: string }>; className?: string }) {
+  return (
+    <div className={cn('relative', className)}>
+      <Icon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+      {React.cloneElement(children, { className: cn('pl-9', children.props.className) })}
+    </div>
+  );
+}
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
   function Textarea({ className, ...rest }, ref) {
@@ -130,19 +142,64 @@ const TONE: Record<Tone, string> = {
   info: 'bg-sky-600/10 text-sky-800 ring-sky-700/25 dark:text-sky-300 dark:ring-sky-400/30',
   brand: 'bg-brand-600/10 text-brand-800 ring-brand-700/25 dark:text-brand-300 dark:ring-brand-400/30',
 };
-export function Badge({ tone = 'neutral', className, ...rest }: React.HTMLAttributes<HTMLSpanElement> & { tone?: Tone }) {
+export function Badge({ tone = 'neutral', icon: Icon, className, children, ...rest }: React.HTMLAttributes<HTMLSpanElement> & { tone?: Tone; icon?: LucideIcon }) {
   return (
     <span
       className={cn(
-        // Étiquette en minuscules (plus lisible) précédée d'un repère carré de la couleur de l'état
-        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset before:size-1.5 before:rounded-[1px] before:bg-current before:content-[""]',
+        // Étiquette en minuscules (plus lisible), précédée de l'icône de l'état (ou, à défaut, d'un repère carré de sa couleur)
+        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset',
+        !Icon && 'before:size-1.5 before:rounded-[1px] before:bg-current before:content-[""]',
         TONE[tone],
         className,
       )}
       {...rest}
-    />
+    >
+      {Icon ? <Icon className="size-3.5 shrink-0" aria-hidden /> : null}
+      {children}
+    </span>
   );
 }
+
+/** Plaque d'icône : repère visuel d'une page, d'une ligne de liste ou d'un état. Décorative (aria-hidden). */
+export function IconTile({ icon: Icon, tone = 'brand', size = 'md', className }: { icon: LucideIcon; tone?: Tone | 'slab'; size?: 'sm' | 'md' | 'lg'; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'grid shrink-0 place-items-center rounded-lg ring-1 ring-inset',
+        size === 'sm' ? 'size-8' : size === 'lg' ? 'size-12' : 'size-10',
+        tone === 'slab' ? 'bg-slab text-brand-300 ring-white/10' : TONE[tone],
+        className,
+      )}
+    >
+      <Icon className={size === 'sm' ? 'size-4' : size === 'lg' ? 'size-6' : 'size-5'} />
+    </span>
+  );
+}
+
+/** Onglet / filtre en forme de bouton, avec icône facultative. Le parent pose `role="tablist"`. */
+export const TabButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement> & { selected: boolean; icon?: LucideIcon }>(function TabButton(
+  { selected, icon: Icon, className, children, type = 'button', ...rest },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      role="tab"
+      aria-selected={selected}
+      className={cn(
+        'inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition-colors sm:h-9',
+        selected ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
+        className,
+      )}
+      {...rest}
+    >
+      {Icon ? <Icon className="size-4 shrink-0" aria-hidden /> : null}
+      {children}
+    </button>
+  );
+});
 
 /** Pastille de l'entreprise : initiale sur une plaque anthracite (repère visuel stable, sans image à charger). */
 export function Monogram({ name, className }: { name: string; className?: string }) {
@@ -224,6 +281,7 @@ export function PageHeader({
   children,
   sticky = true,
   lead,
+  icon,
 }: {
   title: string;
   description?: React.ReactNode;
@@ -233,6 +291,8 @@ export function PageHeader({
   sticky?: boolean;
   /** Élément avant le titre (flèche de retour d'une page de détail). */
   lead?: React.ReactNode;
+  /** Icône de la page, sur une plaque à gauche du titre : on reconnaît l'écran d'un coup d'œil. */
+  icon?: LucideIcon;
 }) {
   return (
     <div
@@ -244,6 +304,7 @@ export function PageHeader({
     >
       <div className="flex items-center justify-between gap-3">
         {lead}
+        {icon ? <IconTile icon={icon} size="md" className="max-sm:hidden" /> : null}
         <div className="min-w-0 flex-1">
           <h1 className={cn('truncate text-xl font-bold leading-tight tracking-[-0.02em]', sticky ? 'sm:text-2xl' : 'sm:text-[28px]')}>{title}</h1>
           {description ? <div className={cn('mt-0.5 text-sm text-muted', sticky && 'truncate sm:mt-1')}>{description}</div> : null}

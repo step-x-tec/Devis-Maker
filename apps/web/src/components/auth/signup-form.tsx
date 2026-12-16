@@ -3,8 +3,8 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { MailCheck } from 'lucide-react';
-import { Button, Field, Input } from '@devispro/ui';
+import { Lock, Mail, MailCheck, UserPlus } from 'lucide-react';
+import { Button, Field, Input, InputIcon } from '@devispro/ui';
 import { friendlyError, signupSchema } from '@devispro/core';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { GoogleButton } from './google-button';
@@ -73,7 +73,7 @@ export function SignupForm() {
           </p>
         ) : null}
         <Field label="E-mail" htmlFor="email" error={fieldErrors.email}>
-          <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required />
+          <InputIcon icon={Mail}><Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required /></InputIcon>
         </Field>
         <Field
           label="Mot de passe"
@@ -81,9 +81,9 @@ export function SignupForm() {
           error={fieldErrors.password}
           hint="10 caractères minimum, avec majuscule, minuscule et chiffre."
         >
-          <Input id="password" name="password" type="password" autoComplete="new-password" required />
+          <InputIcon icon={Lock}><Input id="password" name="password" type="password" autoComplete="new-password" required /></InputIcon>
         </Field>
-        <Button type="submit" loading={loading} className="w-full">
+        <Button icon={UserPlus} type="submit" loading={loading} className="w-full">
           Créer mon compte
         </Button>
       </form>

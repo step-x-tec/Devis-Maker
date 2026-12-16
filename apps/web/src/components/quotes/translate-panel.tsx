@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, Languages, Loader2, Printer, Sparkles } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Languages, Loader2, Printer, Save, Sparkles } from 'lucide-react';
 import { Badge, Button, Dialog, Input, Textarea, cn, useToast } from '@devispro/ui';
 import {
   FLAG_LABEL,
@@ -32,7 +32,7 @@ interface Props {
 
 export function TranslatePanel(props: Props) {
   return (
-    <Dialog open={props.open} onClose={props.onClose} title="Traduction en anglais" className="w-[min(96vw,56rem)] max-h-[92dvh] overflow-y-auto">
+    <Dialog open={props.open} onClose={props.onClose} icon={Languages} title="Traduction en anglais" className="w-[min(96vw,56rem)] max-h-[92dvh] overflow-y-auto">
       <PanelBody {...props} />
     </Dialog>
   );
@@ -292,7 +292,7 @@ function PanelBody({ quoteId, source, hash, beforeRun, onClose }: Props) {
               </a>
             </div>
             {canWrite ? (
-              <Button onClick={save} loading={saving} disabled={!hash}>
+              <Button icon={Save} onClick={save} loading={saving} disabled={!hash}>
                 Enregistrer (relue)
               </Button>
             ) : null}

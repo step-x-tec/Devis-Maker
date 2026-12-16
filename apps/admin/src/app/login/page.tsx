@@ -2,8 +2,8 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck } from 'lucide-react';
-import { Button, Field, Input } from '@devispro/ui';
+import { ArrowRight, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { Button, Field, Input, InputIcon } from '@devispro/ui';
 import { friendlyError, loginSchema } from '@devispro/core';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
@@ -47,12 +47,12 @@ export default function AdminLogin() {
           </p>
         ) : null}
         <Field label="E-mail" htmlFor="email">
-          <Input id="email" name="email" type="email" autoComplete="username" required />
+          <InputIcon icon={Mail}><Input id="email" name="email" type="email" autoComplete="username" required /></InputIcon>
         </Field>
         <Field label="Mot de passe" htmlFor="password">
-          <Input id="password" name="password" type="password" autoComplete="current-password" required />
+          <InputIcon icon={Lock}><Input id="password" name="password" type="password" autoComplete="current-password" required /></InputIcon>
         </Field>
-        <Button type="submit" loading={loading} className="w-full">
+        <Button icon={ArrowRight} type="submit" loading={loading} className="w-full">
           Continuer
         </Button>
         <p className="text-xs text-muted">Accès réservé à l'équipe. Une vérification en deux étapes est obligatoire.</p>

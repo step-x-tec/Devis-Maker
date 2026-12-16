@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { BookOpen, HardHat, Languages, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Button, Card, Dialog, EmptyState, Field, Input, PageHeader, cn, useToast } from '@devispro/ui';
+import { BookOpen, HardHat, Languages, Package, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
+import { Button, Card, Dialog, EmptyState, Field, IconTile, Input, PageHeader, cn, useToast } from '@devispro/ui';
 import { catalogItemSchema, formatMoney, friendlyError, glossaryTermSchema, makeMatcher } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { ConfirmDialog } from '../confirm-dialog';
@@ -104,6 +104,7 @@ export function CatalogueView({
   return (
     <>
       <PageHeader
+        icon={BookOpen}
         title="Articles"
         description={
           tab === 'items'
@@ -152,7 +153,7 @@ export function CatalogueView({
               art="catalogue"
               title="Bibliothèque vide"
               description="Enregistrez vos fournitures et prestations habituelles avec leur prix : elles se retrouvent en quelques lettres dans chaque devis. Vous pouvez aussi enregistrer une ligne directement depuis un devis."
-              action={canWrite ? <Button onClick={() => setEditing('new')}>Ajouter un article</Button> : undefined}
+              action={canWrite ? <Button icon={Plus} onClick={() => setEditing('new')}>Ajouter un article</Button> : undefined}
             />
           ) : filtered.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted">Aucun article ne correspond.</p>
@@ -163,6 +164,7 @@ export function CatalogueView({
               <ul className="divide-y divide-line">
                 {list.shown.map((i) => (
                   <li key={i.id} className="flex items-center gap-3 px-3 py-2">
+                    <IconTile icon={Package} tone="neutral" size="sm" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{i.label}</p>
                       <p className="truncate text-xs text-muted">
@@ -226,7 +228,8 @@ export function CatalogueView({
               <ul className="divide-y divide-line">
                 {glossary.map((g) => (
                   <li key={g.id} className="flex items-center justify-between gap-3 px-3 py-1.5">
-                    <p className="min-w-0 truncate text-sm">
+                    <p className="flex min-w-0 items-center gap-2 truncate text-sm">
+                      <Languages className="size-4 shrink-0 text-muted" aria-hidden />
                       <span className="font-medium">{g.source}</span> <span className="text-muted">→</span> {g.target}
                     </p>
                     {canWrite ? (
@@ -242,7 +245,7 @@ export function CatalogueView({
         </>
       )}
 
-      <Dialog open={editing !== null} onClose={() => { setEditing(null); setErrors({}); }} title={editingItem ? "Modifier l'article" : 'Nouvel article'}>
+      <Dialog open={editing !== null} onClose={() => { setEditing(null); setErrors({}); }} icon={Package} title={editingItem ? "Modifier l'article" : 'Nouvel article'}>
         <form key={editingItem?.id ?? 'new'} onSubmit={submitItem} noValidate className="space-y-3">
           <Field label="Désignation" htmlFor="c-label" error={errors.label}>
             <Input id="c-label" name="label" defaultValue={editingItem?.label ?? ''} maxLength={300} autoFocus required />
@@ -262,10 +265,10 @@ export function CatalogueView({
             <Input id="c-en" name="label_en" defaultValue={editingItem?.label_en ?? ''} maxLength={300} placeholder="Utilisée telle quelle lors de la traduction d'un devis" />
           </Field>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => { setEditing(null); setErrors({}); }}>
+            <Button icon={X} variant="secondary" onClick={() => { setEditing(null); setErrors({}); }}>
               Annuler
             </Button>
-            <Button type="submit" loading={create.isPending || update.isPending}>
+            <Button icon={Save} type="submit" loading={create.isPending || update.isPending}>
               Enregistrer
             </Button>
           </div>

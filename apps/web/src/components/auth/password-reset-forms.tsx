@@ -1,9 +1,10 @@
 'use client';
 
+import { Lock, Mail, Save } from 'lucide-react';
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button, Field, Input, useToast } from '@devispro/ui';
+import { Button, Field, Input, InputIcon, useToast } from '@devispro/ui';
 import { emailSchema, friendlyError, passwordSchema } from '@devispro/core';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
@@ -50,9 +51,9 @@ export function ForgotPasswordForm() {
       <p className="mb-5 text-sm text-muted">Entrez votre e-mail pour recevoir un lien de réinitialisation.</p>
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <Field label="E-mail" htmlFor="email" error={error}>
-          <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required />
+          <InputIcon icon={Mail}><Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required /></InputIcon>
         </Field>
-        <Button type="submit" loading={loading} className="w-full">
+        <Button icon={Mail} type="submit" loading={loading} className="w-full">
           Envoyer le lien
         </Button>
       </form>
@@ -92,9 +93,9 @@ export function ResetPasswordForm() {
       <p className="mb-5 text-sm text-muted">Choisissez un mot de passe solide.</p>
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <Field label="Nouveau mot de passe" htmlFor="password" error={error} hint="10 caractères minimum, majuscule, minuscule et chiffre.">
-          <Input id="password" name="password" type="password" autoComplete="new-password" required />
+          <InputIcon icon={Lock}><Input id="password" name="password" type="password" autoComplete="new-password" required /></InputIcon>
         </Field>
-        <Button type="submit" loading={loading} className="w-full">
+        <Button icon={Save} type="submit" loading={loading} className="w-full">
           Enregistrer
         </Button>
       </form>

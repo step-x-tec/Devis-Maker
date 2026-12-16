@@ -1,3 +1,4 @@
+import { KeyRound, MessageCircle } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Badge, Card, PageHeader } from '@devispro/ui';
 import { formatDate, formatMoney } from '@devispro/core';
@@ -17,6 +18,7 @@ export default async function LicencePage() {
   return (
     <>
       <PageHeader
+        icon={KeyRound}
         title="Plan et licence"
         description={
           ctx.tenant.plan_expires_at && !ctx.planExpired
@@ -65,7 +67,7 @@ export default async function LicencePage() {
             {' '}
             ou sur{' '}
             <a className="text-brand-700 underline dark:text-brand-300" href={`https://wa.me/${SUPPORT_WHATSAPP}`} target="_blank" rel="noopener noreferrer">
-              WhatsApp
+              <MessageCircle className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />WhatsApp
             </a>
           </>
         ) : null}

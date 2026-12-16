@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight, Banknote, Plus } from 'lucide-react';
 import { Badge, Button, Card, EmptyState } from '@devispro/ui';
 import { PAYMENT_METHOD_LABEL, formatDate, formatMoney, summarizeBilling, toIsoDate } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -64,8 +64,9 @@ export function ReceivedPanel({
         <Card className="p-0 sm:p-0">
           <ul className="divide-y divide-line">
             {live.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                <div className="min-w-0">
+              <li key={p.id} className="flex items-center gap-3 px-3 py-2">
+                <Banknote className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden />
+                <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{labelOf.get(p.invoice_id) ?? 'Paiement'}</p>
                   <p className="truncate text-xs text-muted">
                     {formatDate(p.paid_on)} · {PAYMENT_METHOD_LABEL[p.method as keyof typeof PAYMENT_METHOD_LABEL] ?? p.method}

@@ -1,3 +1,4 @@
+import { LifeBuoy } from 'lucide-react';
 import type { Metadata } from 'next';
 import { PageHeader } from '@devispro/ui';
 import { requireAdmin } from '@/lib/admin';
@@ -16,7 +17,7 @@ export default async function SupportPage() {
   const names: Record<string, string> = Object.fromEntries((tenants.data ?? []).map((t) => [t.id, t.name]));
   return (
     <>
-      <PageHeader title="Support" description="Les nouvelles demandes des utilisateurs apparaissent ici en direct." />
+      <PageHeader icon={LifeBuoy} title="Support" description="Les nouvelles demandes des utilisateurs apparaissent ici en direct." />
       <Inbox adminId={admin.userId} initial={threads.data ?? []} tenantNames={names} />
     </>
   );

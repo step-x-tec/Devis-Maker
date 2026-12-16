@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { HardHat, Plus, Trash2 } from 'lucide-react';
+import { Calculator, Check, Eraser, HardHat, Plus, Trash2, X } from 'lucide-react';
 import { Button, Dialog, Input, Select, useToast } from '@devispro/ui';
 import {
   COMPONENT_KINDS,
@@ -81,7 +81,7 @@ export function PriceDetail({
   const money = (n: number) => formatMoney(n, currency);
 
   return (
-    <Dialog open onClose={onClose} title={`Détail du prix — ${line.label.trim() || 'ligne'}`}>
+    <Dialog open onClose={onClose} icon={Calculator} title={`Détail du prix — ${line.label.trim() || 'ligne'}`}>
       <p className="mb-3 text-xs text-muted">
         Pour <strong className="text-ink">1 {line.unit || 'u'}</strong> de cette ligne : listez ce qu'il faut, puis ajoutez vos frais généraux et votre marge.
       </p>
@@ -172,11 +172,11 @@ export function PriceDetail({
       </dl>
 
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" onClick={onClose}>
+        <Button variant="secondary" icon={X} onClick={onClose}>
           {editable ? 'Annuler' : 'Fermer'}
         </Button>
         {editable && line.breakdown ? (
-          <Button
+          <Button icon={Eraser}
             variant="ghost"
             onClick={() => {
               onApply(null, num(line.unit_price));
@@ -186,7 +186,7 @@ export function PriceDetail({
             Retirer le détail
           </Button>
         ) : null}
-        {editable ? <Button onClick={apply}>Appliquer le prix</Button> : null}
+        {editable ? <Button icon={Check} onClick={apply}>Appliquer le prix</Button> : null}
       </div>
     </Dialog>
   );

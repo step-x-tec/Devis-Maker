@@ -1,8 +1,9 @@
 'use client';
 
+import { Building2, Rocket } from 'lucide-react';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Field, Input, Select } from '@devispro/ui';
+import { Button, Field, Input, InputIcon, Select } from '@devispro/ui';
 import { COUNTRIES, countryByCode, friendlyError, onboardingSchema } from '@devispro/core';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
@@ -50,7 +51,7 @@ export function OnboardingForm() {
           </p>
         ) : null}
         <Field label="Nom de l'entreprise" htmlFor="name" error={nameError}>
-          <Input id="name" name="name" autoComplete="organization" placeholder="Ex. Kodjo Construction" required />
+          <InputIcon icon={Building2}><Input id="name" name="name" autoComplete="organization" placeholder="Ex. Kodjo Construction" required /></InputIcon>
         </Field>
         <Field label="Pays" htmlFor="country" hint={`Devise : ${c.currency} · TVA indicative : ${c.defaultTva} %`}>
           <Select id="country" value={country} onChange={(e) => setCountry(e.target.value)}>
@@ -61,7 +62,7 @@ export function OnboardingForm() {
             ))}
           </Select>
         </Field>
-        <Button type="submit" loading={loading} className="w-full">
+        <Button icon={Rocket} type="submit" loading={loading} className="w-full">
           Commencer
         </Button>
       </form>

@@ -3,8 +3,8 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, CalendarDays, ClipboardList, FileText, Pencil, Trash2 } from 'lucide-react';
-import { Badge, Button, Dialog, Field, Input, PageHeader, RibbonButton, RibbonGroup, Select, Textarea, cn, ribbonItemClass, useToast } from '@devispro/ui';
+import { ArrowLeft, Banknote, CalendarDays, ClipboardList, FileText, Flag, ListChecks, Pencil, Save, Scale, Trash2, Wallet, X, type LucideIcon } from 'lucide-react';
+import { Badge, Button, Dialog, Field, Input, PageHeader, RibbonButton, RibbonGroup, Select, TabButton, Textarea, cn, ribbonItemClass, useToast } from '@devispro/ui';
 import { CONFIRM_WORDS, PROJECT_STATUSES, PROJECT_STATUS_LABEL, formatDate, friendlyError, projectSchema, summarizeProject, type ProjectStatus } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { ConfirmDialog } from '../confirm-dialog';
@@ -26,15 +26,16 @@ import {
   type ProjectRow,
 } from '@/lib/project-queries';
 import type { LaborRateRow, QuoteItemRow } from '@/lib/queries';
+import { PROJECT_STATUS_ICON } from '@/lib/icons';
 
 export const STATUS_TONE: Record<ProjectStatus, 'success' | 'warning' | 'neutral'> = { active: 'success', paused: 'warning', done: 'neutral' };
 
 type Tab = 'progress' | 'expenses' | 'received' | 'balance';
-const TABS: Array<[Tab, string]> = [
-  ['progress', 'Avancement'],
-  ['expenses', 'Dépenses'],
-  ['received', 'Argent reçu'],
-  ['balance', 'Bilan'],
+const TABS: Array<[Tab, string, LucideIcon]> = [
+  ['progress', 'Avancement', ListChecks],
+  ['expenses', 'Dépenses', Wallet],
+  ['received', 'Argent reçu', Banknote],
+  ['balance', 'Bilan', Scale],
 ];
 
 export function ProjectDetail({
@@ -132,7 +133,7 @@ export function ProjectDetail({
                 ))}
               </Select>
             ) : (
-              <Badge tone={STATUS_TONE[project.status]}>{PROJECT_STATUS_LABEL[project.status]}</Badge>
+              <Badge tone={STATUS_TONE[project.status]} icon={PROJECT_STATUS_ICON[project.status]}>{PROJECT_STATUS_LABEL[project.status]}</Badge>
             )}
             <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
               <CalendarDays className="size-4 shrink-0" aria-hidden /> <span className="truncate">Début {formatDate(project.started_on)}{project.due_on ? ` · échéance ${formatDate(project.due_on)}` : ''}</span>
@@ -185,22 +186,18 @@ export function ProjectDetail({
               document.getElementById(`tab-${next}`)?.focus();
             }}
           >
-            {TABS.map(([value, label]) => (
-              <button
+            {TABS.map(([value, label, icon]) => (
+              <TabButton
                 key={value}
                 id={`tab-${value}`}
-                role="tab"
-                aria-selected={tab === value}
+                selected={tab === value}
+                icon={icon}
                 aria-controls={`panel-${value}`}
                 tabIndex={tab === value ? 0 : -1}
                 onClick={() => setTab(value)}
-                className={cn(
-                  'inline-flex h-9 shrink-0 items-center rounded-lg border px-3 text-sm font-medium transition-colors',
-                  tab === value ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
-                )}
               >
                 {label}
-              </button>
+              </TabButton>
             ))}
           </div>
           {/* Outils de l'onglet (recherche, filtres, ajout) : posés ici par l'onglet, donc toujours visibles pendant qu'on défile la liste */}
@@ -213,7 +210,7 @@ export function ProjectDetail({
       {canWrite && project.status === 'active' && allDone ? (
         <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
           <span>Toutes les lignes sont terminées.</span>
-          <Button size="sm" onClick={() => update.mutate({ status: 'done' })}>
+          <Button icon={Flag} size="sm" onClick={() => update.mutate({ status: 'done' })}>
             Marquer le chantier terminé
           </Button>
         </div>
@@ -233,7 +230,7 @@ export function ProjectDetail({
         )}
       </div>
 
-      <Dialog open={editing} onClose={() => { setEditing(false); setErrors({}); }} title="Modifier le chantier">
+      <Dialog open={editing} onClose={() => { setEditing(false); setErrors({}); }} icon={Pencil} title="Modifier le chantier">
         <form key={`${project.updated_at}`} onSubmit={submitEdit} noValidate className="space-y-3">
           <Field label="Nom du chantier" htmlFor="p-name" error={errors.name}>
             <Input id="p-name" name="name" defaultValue={project.name} maxLength={200} required autoFocus />
@@ -250,10 +247,10 @@ export function ProjectDetail({
             <Textarea id="p-notes" name="notes" defaultValue={project.notes ?? ''} maxLength={4000} rows={3} />
           </Field>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="secondary" onClick={() => { setEditing(false); setErrors({}); }}>
+            <Button icon={X} variant="secondary" onClick={() => { setEditing(false); setErrors({}); }}>
               Annuler
             </Button>
-            <Button type="submit">Enregistrer</Button>
+            <Button icon={Save} type="submit">Enregistrer</Button>
           </div>
         </form>
       </Dialog>

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { ImagePlus, Trash2 } from 'lucide-react';
+import { ImagePlus, Save, Trash2 } from 'lucide-react';
 import { Button, Card, Field, Input, Textarea, cn, useToast } from '@devispro/ui';
 import {
   DEFAULT_ACCENT,
@@ -195,12 +195,12 @@ export function PrintSettings({ initial, tenantName, currency, canEdit }: { init
             <div className="space-y-2">
               <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" id="logo-file" onChange={onLogo} disabled={ro} />
               <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="secondary" size="sm" loading={logoBusy} disabled={ro} onClick={() => fileRef.current?.click()}>
+                <Button type="button" variant="secondary" size="sm" icon={ImagePlus} loading={logoBusy} disabled={ro} onClick={() => fileRef.current?.click()}>
                   {f.logo ? 'Changer le logo' : 'Ajouter un logo'}
                 </Button>
                 {f.logo ? (
-                  <Button type="button" variant="ghost" size="sm" disabled={ro} onClick={() => set('logo', null)}>
-                    <Trash2 className="size-4" aria-hidden /> Retirer
+                  <Button type="button" variant="ghost" size="sm" icon={Trash2} disabled={ro} onClick={() => set('logo', null)}>
+                    Retirer
                   </Button>
                 ) : null}
               </div>
@@ -291,7 +291,7 @@ export function PrintSettings({ initial, tenantName, currency, canEdit }: { init
 
         {canEdit ? (
           <div className="sticky bottom-20 z-10 flex items-center gap-3 rounded-2xl border border-line bg-surface/95 p-3 shadow-lg backdrop-blur lg:bottom-4">
-            <Button type="submit" loading={busy} disabled={!dirty}>
+            <Button icon={Save} type="submit" loading={busy} disabled={!dirty}>
               Enregistrer
             </Button>
             <span className="text-sm text-muted">{dirty ? 'Modifications non enregistrées' : 'Tout est enregistré'}</span>

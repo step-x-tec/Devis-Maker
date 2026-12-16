@@ -2,11 +2,12 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowRightLeft, Printer, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, Ban, FileCheck2, Printer, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, useToast } from '@devispro/ui';
 import { PROFORMA_STATUS_LABEL, formatDate, formatMoney, friendlyError, type ProformaStatus } from '@devispro/core';
 import { useConvertProforma, useDeleteProforma, useSetProformaStatus, useUpdateProforma, type ProformaRow } from '@/lib/proforma-queries';
 import { ConfirmDialog } from '../confirm-dialog';
+import { PROFORMA_STATUS_ICON } from '@/lib/icons';
 
 type Confirm = 'issue' | 'void' | 'delete' | 'convert' | null;
 
@@ -82,7 +83,7 @@ export function ProformaCard({
             {proforma.valid_until && !draft ? ` · valable jusqu'au ${formatDate(proforma.valid_until)}` : ''}
           </p>
         </div>
-        <Badge tone={TONE[status]}>{PROFORMA_STATUS_LABEL[status]}</Badge>
+        <Badge tone={TONE[status]} icon={PROFORMA_STATUS_ICON[status]}>{PROFORMA_STATUS_LABEL[status]}</Badge>
       </div>
 
       {proforma.total !== null ? (
@@ -139,7 +140,7 @@ export function ProformaCard({
       <div className="flex flex-wrap gap-2">
         {draft && canWrite ? (
           <>
-            <Button size="sm" onClick={() => setConfirm('issue')}>
+            <Button icon={FileCheck2} size="sm" onClick={() => setConfirm('issue')}>
               Émettre la pro forma
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setConfirm('delete')}>
@@ -161,7 +162,7 @@ export function ProformaCard({
             ) : (
               <p className="self-center text-xs text-muted">Quand le devis sera accepté, vous pourrez la convertir en facture.</p>
             )}
-            <Button size="sm" variant="ghost" onClick={() => setConfirm('void')}>
+            <Button icon={Ban} size="sm" variant="ghost" onClick={() => setConfirm('void')}>
               Annuler la pro forma
             </Button>
           </>

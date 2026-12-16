@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, UserPlus, X } from 'lucide-react';
 import { Button, Input, Select, useToast } from '@devispro/ui';
 import { clientSchema, friendlyError } from '@devispro/core';
 import { useCreateClient, type ClientRow } from '@/lib/queries';
@@ -78,10 +78,10 @@ export function ClientPicker({
               </p>
             ) : null}
             <div className="flex justify-end gap-2">
-              <Button variant="secondary" size="sm" onClick={() => (setAdding(false), setError(null))}>
+              <Button icon={X} variant="secondary" size="sm" onClick={() => (setAdding(false), setError(null))}>
                 Annuler
               </Button>
-              <Button size="sm" onClick={add} loading={create.isPending}>
+              <Button icon={UserPlus} size="sm" onClick={add} loading={create.isPending}>
                 Ajouter ce client
               </Button>
             </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { Button, Dialog, Field, Input, Textarea, useToast } from '@devispro/ui';
 import { friendlyError, formatMoney, templateEditSchema, templateLineSchema } from '@devispro/core';
 import { fetchTemplateItems, useSaveTemplateEdit, type TemplateEditLine } from '@/lib/template-queries';
@@ -87,7 +87,7 @@ export function TemplateEditor({ template, onClose }: { template: TemplateRow | 
   }
 
   return (
-    <Dialog open={template !== null} onClose={() => !save.isPending && onClose()} title="Modifier le modèle" className="sm:max-w-3xl">
+    <Dialog open={template !== null} onClose={() => !save.isPending && onClose()} icon={Pencil} title="Modifier le modèle" className="sm:max-w-3xl">
       <form onSubmit={submit} noValidate className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
           <Field label="Nom du modèle" htmlFor="te-name">
@@ -138,10 +138,10 @@ export function TemplateEditor({ template, onClose }: { template: TemplateRow | 
           </p>
         ) : null}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
+          <Button icon={X} variant="secondary" onClick={onClose} disabled={save.isPending}>
             Fermer
           </Button>
-          <Button type="submit" loading={save.isPending} disabled={loading}>
+          <Button icon={Save} type="submit" loading={save.isPending} disabled={loading}>
             Enregistrer le modèle
           </Button>
         </div>

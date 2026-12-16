@@ -1,3 +1,4 @@
+import { LayoutDashboard } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { PageHeader, Skeleton } from '@devispro/ui';
@@ -14,6 +15,7 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader
+        icon={LayoutDashboard}
         title={`${new Date().getUTCHours() >= 18 || new Date().getUTCHours() < 4 ? 'Bonsoir' : 'Bonjour'}${ctx.displayName ? ', ' + ctx.displayName : ''}`}
         description={ctx.tenant.name}
         sticky={false}

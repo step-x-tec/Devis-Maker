@@ -1,3 +1,4 @@
+import { ScrollText } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Badge, Card, PageHeader } from '@devispro/ui';
 import { formatRelative } from '@devispro/core';
@@ -15,7 +16,7 @@ export default async function AuditPage() {
 
   return (
     <>
-      <PageHeader title="Journal d'audit" description="200 derniers événements. Le journal est en ajout seul : aucune ligne ne peut être modifiée ni supprimée." />
+      <PageHeader icon={ScrollText} title="Journal d'audit" description="200 derniers événements. Le journal est en ajout seul : aucune ligne ne peut être modifiée ni supprimée." />
       <Card className="overflow-x-auto p-0 sm:p-0">
         <table className="w-full min-w-[48rem] text-sm">
           <thead>

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Copy, Download, KeyRound } from 'lucide-react';
+import { Ban, Check, Copy, Download, KeyRound } from 'lucide-react';
 import { Badge, Button, Card, ConfirmDialog, Field, Input, Select, useToast } from '@devispro/ui';
 import { CONFIRM_WORDS, formatDate, friendlyError, generateLicensesSchema, matchesTyped } from '@devispro/core';
 import type { Row } from '@devispro/db';
@@ -83,7 +83,7 @@ export function LicencesView({ initial, tenantNames }: { initial: Key[]; tenantN
           <Field label="Quantité" htmlFor="l-qty">
             <Input id="l-qty" name="qty" type="number" min={1} max={200} defaultValue={1} />
           </Field>
-          <Button type="submit" loading={busy}>Générer</Button>
+          <Button icon={KeyRound} type="submit" loading={busy}>Générer</Button>
         </form>
 
         {generated ? (
@@ -106,7 +106,7 @@ export function LicencesView({ initial, tenantNames }: { initial: Key[]; tenantN
               <Button size="sm" variant="secondary" onClick={download}>
                 <Download className="size-4" aria-hidden /> CSV
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setGenerated(null)}>J'ai copié les clés</Button>
+              <Button icon={Check} size="sm" variant="ghost" onClick={() => setGenerated(null)}>J'ai copié les clés</Button>
             </div>
           </div>
         ) : null}
@@ -136,7 +136,7 @@ export function LicencesView({ initial, tenantNames }: { initial: Key[]; tenantN
                 <td className="px-4 py-3 text-muted">{formatDate(k.created_at)}</td>
                 <td className="px-4 py-3 text-right">
                   {!k.redeemed_at && !k.revoked_at ? (
-                    <Button size="sm" variant="ghost" onClick={() => { setRevokeError(null); setRevoking(k); }}>Révoquer</Button>
+                    <Button icon={Ban} size="sm" variant="ghost" onClick={() => { setRevokeError(null); setRevoking(k); }}>Révoquer</Button>
                   ) : null}
                 </td>
               </tr>

@@ -2,13 +2,14 @@
 
 import * as React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, LifeBuoy, Plus } from 'lucide-react';
+import { ArrowLeft, LifeBuoy, MessageSquarePlus, Plus, Send, X } from 'lucide-react';
 import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Textarea, cn, useToast } from '@devispro/ui';
 import { THREAD_STATUS_LABEL, formatRelative, friendlyError, supportThreadSchema } from '@devispro/core';
 import type { Row } from '@devispro/db';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { useTenant } from '../tenant-context';
 import { Chat } from './chat';
+import { THREAD_STATUS_ICON } from '@/lib/icons';
 
 type Thread = Row<'support_threads'>;
 
@@ -77,6 +78,7 @@ export function SupportView({ initialThreads }: { initialThreads: Thread[] }) {
   return (
     <>
       <PageHeader
+        icon={LifeBuoy}
         title="Support"
         description="Une question, une idée, un problème ? Écrivez-nous : la réponse apparaît ici."
         actions={
@@ -91,7 +93,7 @@ export function SupportView({ initialThreads }: { initialThreads: Thread[] }) {
           icon={<LifeBuoy className="size-8" />}
           title="Aucune conversation"
           description="Posez votre première question à l'équipe DevisPro."
-          action={<Button onClick={() => setCreating(true)}>Écrire au support</Button>}
+          action={<Button icon={MessageSquarePlus} onClick={() => setCreating(true)}>Écrire au support</Button>}
         />
       ) : (
         <div className="grid h-[calc(100dvh-14rem)] min-h-[26rem] gap-4 lg:grid-cols-[18rem_1fr]">
@@ -107,7 +109,7 @@ export function SupportView({ initialThreads }: { initialThreads: Thread[] }) {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <p className="truncate text-sm font-medium">{t.subject}</p>
-                    <Badge tone={t.status === 'closed' ? 'neutral' : t.status === 'pending' ? 'warning' : 'success'}>
+                    <Badge tone={t.status === 'closed' ? 'neutral' : t.status === 'pending' ? 'warning' : 'success'} icon={THREAD_STATUS_ICON[t.status]}>
                       {THREAD_STATUS_LABEL[t.status]}
                     </Badge>
                   </div>
@@ -137,7 +139,7 @@ export function SupportView({ initialThreads }: { initialThreads: Thread[] }) {
         </div>
       )}
 
-      <Dialog open={creating} onClose={() => setCreating(false)} title="Nouvelle demande">
+      <Dialog open={creating} onClose={() => setCreating(false)} icon={MessageSquarePlus} title="Nouvelle demande">
         <form onSubmit={createThread} noValidate className="space-y-3">
           <Field label="Sujet" htmlFor="s-subject" error={errors.subject}>
             <Input id="s-subject" name="subject" placeholder="Ex. Question sur ma facturation" autoFocus />
@@ -146,10 +148,10 @@ export function SupportView({ initialThreads }: { initialThreads: Thread[] }) {
             <Textarea id="s-body" name="body" rows={5} />
           </Field>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="secondary" onClick={() => setCreating(false)}>
+            <Button icon={X} variant="secondary" onClick={() => setCreating(false)}>
               Annuler
             </Button>
-            <Button type="submit" loading={busy}>
+            <Button icon={Send} type="submit" loading={busy}>
               Envoyer
             </Button>
           </div>

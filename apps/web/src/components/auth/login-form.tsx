@@ -1,9 +1,10 @@
 'use client';
 
+import { Lock, LogIn, Mail } from 'lucide-react';
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button, Field, Input } from '@devispro/ui';
+import { Button, Field, Input, InputIcon } from '@devispro/ui';
 import { friendlyError, loginSchema } from '@devispro/core';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { GoogleButton } from './google-button';
@@ -48,12 +49,12 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
           </p>
         ) : null}
         <Field label="E-mail" htmlFor="email" error={fieldErrors.email}>
-          <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required />
+          <InputIcon icon={Mail}><Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required /></InputIcon>
         </Field>
         <Field label="Mot de passe" htmlFor="password" error={fieldErrors.password}>
-          <Input id="password" name="password" type="password" autoComplete="current-password" required />
+          <InputIcon icon={Lock}><Input id="password" name="password" type="password" autoComplete="current-password" required /></InputIcon>
         </Field>
-        <Button type="submit" loading={loading} className="w-full">
+        <Button icon={LogIn} type="submit" loading={loading} className="w-full">
           Se connecter
         </Button>
       </form>

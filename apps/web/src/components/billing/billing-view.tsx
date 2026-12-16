@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Receipt } from 'lucide-react';
 import { EmptyState, PageHeader } from '@devispro/ui';
 import { billingGuide, toIsoDate } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -54,6 +54,7 @@ export function BillingView({ quote, initialInvoices, initialPayments }: { quote
         <ArrowLeft className="size-4" aria-hidden /> Retour au devis
       </Link>
       <PageHeader
+        icon={Receipt}
         title={`Facturation · ${quote.number}`}
         description={`${quote.title}${quote.clientName ? ` · ${quote.clientName}` : ''}`}
       />
