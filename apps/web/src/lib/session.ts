@@ -30,28 +30,38 @@ export interface TenantContext {
  */
 export const getTenantContext = cache(async (): Promise<TenantContext> => {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
+  // Identité : jeton vérifié localement (voir middleware.ts) ; le middleware a déjà écarté les visiteurs non connectés.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
+  if (!claims?.sub) redirect('/login');
+  const user = { id: claims.sub, email: typeof claims.email === 'string' ? claims.email : '' };
 
-  const [{ data: memberships }, { data: profile }] = await Promise.all([
+  const wanted = (await cookies()).get(ACTIVE_TENANT_COOKIE)?.value;
+  // Un seul aller-retour : appartenances, profil et entreprise active (cookie) partent ensemble
+  const [{ data: memberships }, { data: profile }, wantedRes] = await Promise.all([
     supabase.from('memberships').select('tenant_id, role, created_at').eq('user_id', user.id).order('created_at'),
     supabase.from('profiles').select('display_name').eq('user_id', user.id).maybeSingle(),
+    wanted && /^[0-9a-f-]{36}$/i.test(wanted) ? supabase.from('tenants').select('*').eq('id', wanted).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
   if (!memberships || memberships.length === 0) redirect('/onboarding');
 
-  const { data: tenants } = await supabase
-    .from('tenants')
-    .select('*')
-    .in(
-      'id',
-      memberships.map((m) => m.tenant_id),
-    );
-  if (!tenants || tenants.length === 0) redirect('/onboarding');
+  // Entreprise du cookie seulement si l'utilisateur en est membre (un administrateur de la plateforme voit toutes les entreprises)
+  const wantedOk = wantedRes.data && memberships.some((m) => m.tenant_id === wantedRes.data!.id) ? wantedRes.data : null;
+  let tenants: Row<'tenants'>[];
+  if (wantedOk && memberships.length === 1) tenants = [wantedOk];
+  else {
+    const { data } = await supabase
+      .from('tenants')
+      .select('*')
+      .in(
+        'id',
+        memberships.map((m) => m.tenant_id),
+      );
+    tenants = data ?? [];
+  }
+  if (tenants.length === 0) redirect('/onboarding');
 
-  const wanted = (await cookies()).get(ACTIVE_TENANT_COOKIE)?.value;
   const tenant = tenants.find((t) => t.id === wanted) ?? tenants.find((t) => t.id === memberships[0]!.tenant_id) ?? tenants[0]!;
   const role = memberships.find((m) => m.tenant_id === tenant.id)?.role ?? 'viewer';
 
@@ -60,7 +70,7 @@ export const getTenantContext = cache(async (): Promise<TenantContext> => {
 
   return {
     userId: user.id,
-    email: user.email ?? '',
+    email: user.email,
     displayName: profile?.display_name ?? null,
     tenant,
     role,

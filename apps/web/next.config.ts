@@ -17,6 +17,8 @@ if (unsafe.length > 0) {
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Cache de navigation du navigateur : revenir sur un écran déjà vu dans les 30 dernières secondes ne refait pas d'appel serveur
+  experimental: { staleTimes: { dynamic: 30, static: 180 } },
   transpilePackages: ['@devispro/core', '@devispro/db', '@devispro/ui'],
   async headers() {
     return [

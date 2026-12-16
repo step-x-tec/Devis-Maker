@@ -163,7 +163,7 @@ export function QuotesView({
           <ul className="divide-y divide-line">
             {list.shown.map((q) => (
               <li key={q.id} className="flex items-center transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
-                <Link href={`/devis/${q.id}`} prefetch className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5">
+                <Link href={`/devis/${q.id}`} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{q.title}</p>
                     <p className="truncate text-xs text-muted">

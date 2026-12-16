@@ -19,7 +19,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   if (!project.data) notFound();
   const quoteId = project.data.quote_id;
 
-  const [quote, items, progress, phases, steps, expenses, rates] = await Promise.all([
+  const [quote, items, progress, phases, steps, expenses, rates, invoices] = await Promise.all([
     supabase.from('quotes').select('id,number,title,discount_pct,currency,total,status').eq('id', quoteId).eq('tenant_id', tenantId).maybeSingle(),
     fetchAll((from, to) => supabase.from('quote_items').select('*').eq('quote_id', quoteId).order('position').order('created_at').order('id').range(from, to)),
     fetchAll((from, to) => supabase.from('item_progress').select('*').eq('project_id', id).order('item_id').range(from, to)),
@@ -31,10 +31,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       supabase.from('project_expenses').select('*').eq('project_id', id).order('incurred_on', { ascending: false }).order('created_at', { ascending: false }).order('id').range(from, to),
     ),
     supabase.from('labor_rates').select('*').eq('tenant_id', tenantId).order('trade'),
+    fetchAll((from, to) => supabase.from('invoices').select('*').eq('quote_id', quoteId).order('position').order('created_at').order('id').range(from, to)),
   ]);
-  const invoices = await fetchAll((from, to) =>
-    supabase.from('invoices').select('*').eq('quote_id', quoteId).order('position').order('created_at').order('id').range(from, to),
-  );
   const issuedIds = invoices.filter((i) => i.status === 'issued').map((i) => i.id);
   const payments = issuedIds.length
     ? await fetchAll((from, to) =>

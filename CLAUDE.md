@@ -45,6 +45,8 @@ Argent reçu (migration 0016) : onglet « Argent reçu » de la fiche chantier (
 - Ne jamais éditer une migration déjà déployée : en créer une nouvelle (`000N_…sql`).
 - Tout changement de droits, de policy ou de trigger s'accompagne d'un test dans `supabase/tests/`.
 - `computeTotals` (`packages/core/src/totals.ts`) et `private.compute_quote_totals` (SQL) doivent rester identiques ; modifier l'un = modifier l'autre et leurs tests.
+- Identité côté serveur : `middleware.ts` et `lib/session.ts` utilisent `auth.getClaims()` (signature du jeton vérifiée avec les clés publiques, sans appel réseau) et non `getUser()` ; un compte supprimé reste reconnu jusqu'à l'expiration du jeton (≤ 1 h), la RLS protège les données. Les routes qui dépensent (ex. `api/translate`) gardent `getUser()`. Ne jamais utiliser `getSession()` côté serveur.
+- Vitesse : les fonctions Vercel sont à Dublin (`apps/web/vercel.json`, même région que Supabase eu-west-1) ; pas de `prefetch` forcé sur des listes de liens (chaque lien lancerait un rendu serveur complet) ; la préparation hors ligne est suspendue sur réseau faible.
 - Redirections après connexion : toujours via le garde anti « open redirect » de `/auth/callback`.
 
 ## Façon de travailler

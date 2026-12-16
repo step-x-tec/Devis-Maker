@@ -108,8 +108,10 @@ export function OfflineSupport({ userId, tenantId }: { userId: string; tenantId:
 
   React.useEffect(() => {
     if (process.env.NODE_ENV !== 'production') return;
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; downlink?: number; rtt?: number } }).connection;
     if (conn?.saveData) return; // mode économie de données : on n'utilise pas le réseau en douce
+    // Réseau faible : la préparation (une vingtaine de pages) ralentirait ce que vous faites. On la repousse à une meilleure connexion.
+    if (conn && ((conn.effectiveType && conn.effectiveType !== '4g') || (conn.downlink !== undefined && conn.downlink < 1.5) || (conn.rtt !== undefined && conn.rtt > 400))) return;
     let last = 0;
     try {
       last = Number(localStorage.getItem(PREPARED_AT) ?? 0);

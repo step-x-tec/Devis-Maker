@@ -61,10 +61,12 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // getUser() valide le jeton auprès de Supabase (getSession() ne le fait pas : ne jamais s'y fier côté serveur)
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() vérifie la signature du jeton avec les clés publiques du projet (mises en cache) : aucun aller-retour réseau
+  // quand la session est valide, et le jeton est rafraîchi s'il est expiré. Un compte supprimé ou déconnecté ailleurs reste
+  // donc reconnu jusqu'à l'expiration du jeton (au plus 1 h) ; la base (RLS) refuse de toute façon ce qui ne lui appartient pas.
+  // getSession() ne vérifie rien : ne jamais s'y fier côté serveur.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub } : null;
 
   const path = request.nextUrl.pathname;
 
