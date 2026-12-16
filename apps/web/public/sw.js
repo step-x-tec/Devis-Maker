@@ -6,7 +6,7 @@
  * - Jamais mis en cache : /api, /auth (connexion, déconnexion), toute requête qui n'est pas un GET.
  * - Déconnexion : tout est effacé (copies de pages et données locales) pour qu'un téléphone prêté ne garde rien.
  */
-const V = 'dp-v5';
+const V = 'dp-v6';
 const STATIC = V + '-static';
 const PAGES = V + '-pages';
 const OFFLINE = '/offline.html';

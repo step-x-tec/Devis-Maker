@@ -59,7 +59,7 @@ export function MobileTotalBar({ total, currency }: { total: number; currency: s
     <div
       role="status"
       aria-label="Total TTC du devis"
-      className="slab no-print fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex items-baseline justify-between border-t-2 border-brand-600 px-4 py-2.5 lg:hidden"
+      className="slab no-print fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex items-baseline justify-between border-t-2 border-brand-600 px-4 py-2.5 lg:hidden"
     >
       <span className="text-sm text-slab-muted">Total TTC</span>
       <span className="text-lg font-bold">

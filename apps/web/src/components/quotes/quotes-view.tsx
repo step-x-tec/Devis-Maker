@@ -61,6 +61,13 @@ export function QuotesView({
   const [search, setSearch] = React.useState('');
   const deferred = React.useDeferredValue(search);
   const [creating, setCreating] = React.useState(openNew && canWrite);
+  // Le bouton « + » de la barre du haut mène à /devis?nouveau=1. Quand on est déjà sur /devis, la page n'est pas recréée : seul le
+  // paramètre change. On ouvre donc la fenêtre à chaque arrivée du paramètre, puis on l'efface pour que le « + » suivant agisse encore.
+  React.useEffect(() => {
+    if (!openNew) return;
+    if (canWrite) setCreating(true);
+    router.replace('/devis', { scroll: false });
+  }, [openNew, canWrite, router]);
   const [newClient, setNewClient] = React.useState('');
   React.useEffect(() => {
     if (!creating) setNewClient('');

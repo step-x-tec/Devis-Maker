@@ -8,6 +8,7 @@ import { Badge, LogoMark, Monogram, Select, buttonClass, cn } from '@devispro/ui
 import { setActiveTenant } from '@/lib/actions';
 import { MobileNav } from './mobile-nav';
 import { NAV, NAV_GROUP_LABEL, PLAN_LABEL, isActive } from './nav-items';
+import { NavGlyph } from './nav-glyph';
 import { useTenant } from './tenant-context';
 import { SignOutForm } from './sign-out-form';
 
@@ -85,18 +86,18 @@ export function AppShell({
           {groups.map(({ g, items }) => (
             <div key={g} className="space-y-1">
               {g !== 'work' ? <p className="px-3 pb-0.5 pt-1 text-xs font-semibold text-muted/90">{NAV_GROUP_LABEL[g]}</p> : null}
-              {items.map(({ href, label, icon: Icon }) => (
+              {items.map(({ href, label, icon, tone }) => (
                 <Link
                   key={href}
                   href={href}
                   aria-current={active(href) ? 'page' : undefined}
                   className={cn(
-                    'group relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
+                    'group relative flex h-10 items-center gap-3 rounded-lg px-2.5 text-sm font-medium transition-colors',
                     active(href) ? 'bg-sunken font-semibold text-ink shadow-[inset_0_0_0_1px_rgb(0_26_51/0.06)]' : 'text-muted hover:bg-ink/[0.04] hover:text-ink',
                   )}
                 >
                   {active(href) ? <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-r-sm bg-brand-600" /> : null}
-                  <Icon className={cn('size-[18px] transition-colors', active(href) ? 'text-brand-600 dark:text-brand-400' : 'group-hover:text-ink')} aria-hidden />
+                  <NavGlyph icon={icon} tone={tone} active={active(href)} size="side" />
                   {label}
                 </Link>
               ))}
@@ -117,7 +118,7 @@ export function AppShell({
       </aside>
 
       {/* Contenu */}
-      <div className="min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-8">
+      <div className="min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8">
         <header className="no-print sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
           <span className="flex min-w-0 items-center gap-2.5"><LogoMark className="size-8" /><span className="truncate font-bold tracking-tight">{tenantName}</span></span>
           <span className="flex items-center gap-2">
