@@ -22,3 +22,4 @@ export * from './sections';
 export * from './proforma';
 export * from './price-request';
 export * from './reports';
+export * from './brand';

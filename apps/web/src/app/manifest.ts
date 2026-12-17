@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next';
+import { APP_NAME } from '@devispro/core';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'DevisPro',
-    short_name: 'DevisPro',
+    name: APP_NAME,
+    short_name: APP_NAME,
     description: 'Devis, chantiers et factures du BTP',
     start_url: '/dashboard',
     scope: '/',

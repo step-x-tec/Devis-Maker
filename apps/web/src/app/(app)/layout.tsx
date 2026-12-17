@@ -23,6 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <AppShell
         tenantName={ctx.tenant.name}
         tenantId={ctx.tenant.id}
+        logoVersion={ctx.logoVersion}
         tenants={ctx.tenants}
         plan={ctx.plan}
         email={ctx.email}

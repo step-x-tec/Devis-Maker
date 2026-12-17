@@ -4,7 +4,7 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { Button, Field, Input, InputIcon } from '@devispro/ui';
-import { friendlyError, loginSchema } from '@devispro/core';
+import { friendlyError, loginSchema, APP_ADMIN_NAME } from '@devispro/core';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
 export default function AdminLogin() {
@@ -38,7 +38,7 @@ export default function AdminLogin() {
         <span className="grid size-10 place-items-center rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900">
           <ShieldCheck className="size-5" aria-hidden />
         </span>
-        <span className="text-xl font-semibold tracking-tight">DevisPro Admin</span>
+        <span className="text-xl font-semibold tracking-tight">{APP_ADMIN_NAME}</span>
       </div>
       <form onSubmit={onSubmit} noValidate className="space-y-4 rounded-2xl border border-line bg-surface p-6 shadow-sm">
         {error ? (

@@ -22,6 +22,8 @@ export interface TenantContext {
   /** Supprimer un encaissement ou un chantier : propriétaire/admin (la base applique la même règle). */
   canDelete: boolean;
   tenants: { id: string; name: string }[];
+  /** Empreinte du logo de l'entreprise (date de mise à jour), ou null s'il n'y en a pas. Sert à versionner l'URL de l'image. */
+  logoVersion: string | null;
 }
 
 /**
@@ -65,6 +67,14 @@ export const getTenantContext = cache(async (): Promise<TenantContext> => {
   const tenant = tenants.find((t) => t.id === wanted) ?? tenants.find((t) => t.id === memberships[0]!.tenant_id) ?? tenants[0]!;
   const role = memberships.find((m) => m.tenant_id === tenant.id)?.role ?? 'viewer';
 
+  // Le logo (data-URL pouvant atteindre 256 Ko) ne voyage jamais ici : on ne lit que sa date, et seulement s'il existe.
+  const { data: logoRow } = await supabase
+    .from('company_profiles')
+    .select('updated_at')
+    .eq('tenant_id', tenant.id)
+    .not('logo', 'is', null)
+    .maybeSingle();
+
   const planExpired = !!tenant.plan_expires_at && new Date(tenant.plan_expires_at) < new Date();
   const plan = (planExpired ? 'free' : tenant.plan_code) as PlanCode;
 
@@ -79,5 +89,6 @@ export const getTenantContext = cache(async (): Promise<TenantContext> => {
     canWrite: role !== 'viewer' && !tenant.suspended_at,
     canDelete: canDeleteSensitive(role, !!tenant.suspended_at),
     tenants: tenants.map((t) => ({ id: t.id, name: t.name })),
+    logoVersion: logoRow?.updated_at ?? null,
   };
 });

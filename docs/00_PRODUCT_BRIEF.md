@@ -1,4 +1,4 @@
-# DevisPro — Brief produit
+# Pilier (anciennement DevisPro) — Brief produit
 
 ## Vision
 Le moyen le plus simple et le plus fiable, pour une entreprise du BTP d'Afrique de l'Ouest, de produire un devis professionnel, de le faire accepter par son client et de suivre ses chantiers — depuis un téléphone, même avec une connexion instable.

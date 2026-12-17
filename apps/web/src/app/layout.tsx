@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
-import { THEME_COOKIE, parseTheme, themeColorFor } from '@devispro/core';
+import { THEME_COOKIE, parseTheme, themeColorFor, APP_NAME } from '@devispro/core';
 import { Providers } from '@/components/providers';
 import './globals.css';
 
@@ -8,9 +8,9 @@ import './globals.css';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: { default: 'DevisPro', template: '%s · DevisPro' },
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: 'Créez des devis BTP professionnels, suivez vos clients et vos chantiers.',
-  applicationName: 'DevisPro',
+  applicationName: APP_NAME,
   robots: { index: false, follow: false }, // application privée
 };
 

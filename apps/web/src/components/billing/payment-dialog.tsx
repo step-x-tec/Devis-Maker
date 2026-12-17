@@ -3,17 +3,7 @@
 import { Banknote, Save, X } from 'lucide-react';
 import * as React from 'react';
 import { Button, Dialog, Field, Input, Select, SuggestInput, useToast } from '@devispro/ui';
-import {
-  MOBILE_MONEY_PROVIDERS,
-  PAYMENT_METHODS,
-  PAYMENT_METHOD_LABEL,
-  PAYMENT_REFERENCE_LABEL,
-  formatMoney,
-  friendlyError,
-  paymentInputSchema,
-  toIsoDate,
-  type PaymentMethod,
-} from '@devispro/core';
+import { MOBILE_MONEY_PROVIDERS, PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_REFERENCE_LABEL, formatMoney, friendlyError, paymentInputSchema, toIsoDate, type PaymentMethod, APP_NAME } from '@devispro/core';
 import type { InvoiceRow } from '@/lib/billing-queries';
 import { useAddPayment } from '@/lib/billing-queries';
 
@@ -98,7 +88,7 @@ export function PaymentDialog({
     <Dialog open={invoice !== null} onClose={onClose} icon={Banknote} title={invoice ? `Encaisser · ${invoice.number ?? invoice.label}` : 'Encaisser'}>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <p className="text-sm text-muted">
-          Reste à payer : <strong className="tabular-nums text-ink">{formatMoney(remaining, currency)}</strong>. L'enregistrement est manuel : DevisPro ne débite rien.
+          Reste à payer : <strong className="tabular-nums text-ink">{formatMoney(remaining, currency)}</strong>. L'enregistrement est manuel : {APP_NAME} ne débite rien.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Moyen de paiement" htmlFor="pay-method" error={errors.method}>

@@ -4,7 +4,7 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import { Button, Field, Input, Spinner } from '@devispro/ui';
-import { friendlyError } from '@devispro/core';
+import { friendlyError, APP_ADMIN_NAME } from '@devispro/core';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
 type Mode =
@@ -35,7 +35,7 @@ export default function MfaPage() {
       }
       // Inscription : on nettoie d'abord les tentatives abandonnées (facteurs non vérifiés)
       for (const f of factors.all.filter((x) => x.status === 'unverified')) await sb.auth.mfa.unenroll({ factorId: f.id });
-      const { data, error: ee } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'DevisPro Admin' });
+      const { data, error: ee } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: APP_ADMIN_NAME });
       if (ee || !data) return setError(friendlyError(ee));
       if (!cancelled) setMode({ kind: 'enroll', factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
     })();

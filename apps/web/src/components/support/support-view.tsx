@@ -4,7 +4,7 @@ import * as React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, LifeBuoy, MessageSquarePlus, Plus, Send, X } from 'lucide-react';
 import { Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Textarea, cn, useToast } from '@devispro/ui';
-import { THREAD_STATUS_LABEL, formatRelative, friendlyError, supportThreadSchema } from '@devispro/core';
+import { THREAD_STATUS_LABEL, formatRelative, friendlyError, supportThreadSchema, APP_NAME } from '@devispro/core';
 import type { Row } from '@devispro/db';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { useTenant } from '../tenant-context';
@@ -92,7 +92,7 @@ export function SupportView({ initialThreads }: { initialThreads: Thread[] }) {
         <EmptyState
           icon={<LifeBuoy className="size-8" />}
           title="Aucune conversation"
-          description="Posez votre première question à l'équipe DevisPro."
+          description={`Posez votre première question à l'équipe ${APP_NAME}.`}
           action={<Button icon={MessageSquarePlus} onClick={() => setCreating(true)}>Écrire au support</Button>}
         />
       ) : (

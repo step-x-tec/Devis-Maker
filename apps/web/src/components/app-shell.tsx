@@ -4,7 +4,9 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { LogOut, Plus } from 'lucide-react';
-import { Badge, LogoMark, Monogram, Select, buttonClass, cn } from '@devispro/ui';
+import { APP_NAME } from '@devispro/core';
+import { CompanyTile } from '@/components/company-tile';
+import { Badge, LogoMark, Select, buttonClass, cn } from '@devispro/ui';
 import { setActiveTenant } from '@/lib/actions';
 import { MobileNav } from './mobile-nav';
 import { NAV, NAV_GROUP_LABEL, PLAN_LABEL, isActive } from './nav-items';
@@ -16,6 +18,7 @@ import { SignOutForm } from './sign-out-form';
 export function AppShell({
   tenantName,
   tenantId,
+  logoVersion,
   tenants,
   plan,
   email,
@@ -23,6 +26,7 @@ export function AppShell({
 }: {
   tenantName: string;
   tenantId: string;
+  logoVersion: string | null;
   tenants: { id: string; name: string }[];
   plan: string;
   email: string;
@@ -41,10 +45,12 @@ export function AppShell({
       <aside className="no-print sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface p-4 lg:flex">
         <div className="mb-4 flex items-center gap-2.5 px-2">
           <LogoMark className="size-8" />
-          <span className="text-[17px] font-bold tracking-tight">DevisPro</span>
+          <span className="text-[17px] font-bold tracking-tight">{APP_NAME}</span>
         </div>
 
         {tenants.length > 1 ? (
+          <div className="mb-3 flex items-center gap-2">
+          <CompanyTile name={tenantName} tenantId={tenantId} version={logoVersion} className="size-10" />
           <Select
             aria-label="Entreprise active"
             value={tenantId}
@@ -55,7 +61,7 @@ export function AppShell({
                 router.refresh();
               })
             }
-            className="mb-3 h-10 text-sm"
+            className="h-10 min-w-0 flex-1 text-sm"
           >
             {tenants.map((t) => (
               <option key={t.id} value={t.id}>
@@ -63,9 +69,10 @@ export function AppShell({
               </option>
             ))}
           </Select>
+          </div>
         ) : (
           <div className="mb-3 flex items-center gap-2.5 rounded-lg bg-sunken/70 p-2">
-            <Monogram name={tenantName} className="size-8" />
+            <CompanyTile name={tenantName} tenantId={tenantId} version={logoVersion} />
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold leading-tight">{tenantName}</span>
               <span className="block text-xs text-muted">Plan {PLAN_LABEL[plan] ?? plan}</span>

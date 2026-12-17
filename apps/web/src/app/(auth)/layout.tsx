@@ -1,5 +1,6 @@
 import { Banknote, Building2, Calculator, ClipboardList, CloudOff, FileText, Hammer, HardHat, Layers, PencilRuler, Receipt, Ruler, Wrench } from 'lucide-react';
 import { IconBackdrop, LogoMark } from '@devispro/ui';
+import { APP_NAME } from '@devispro/core';
 
 const BACKDROP = [HardHat, Ruler, Hammer, Calculator, FileText, Receipt, Building2, PencilRuler, Wrench, Banknote, Layers, ClipboardList];
 
@@ -19,7 +20,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="px-14 py-12">
           <div className="flex items-center gap-3">
             <LogoMark className="size-11" />
-            <p className="text-xl font-bold tracking-tight">DevisPro</p>
+            <p className="text-xl font-bold tracking-tight">{APP_NAME}</p>
           </div>
           <h2 className="mt-16 max-w-md text-[2.5rem] font-bold leading-[1.1] tracking-[-0.03em]">Du devis à l’encaissement, sans quitter le chantier.</h2>
           <ul className="mt-10 space-y-4">
@@ -48,7 +49,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <div className="flex items-center gap-3 lg:hidden">
             <LogoMark className="size-11" />
             <div className="leading-tight">
-              <p className="text-xl font-bold tracking-tight">DevisPro</p>
+              <p className="text-xl font-bold tracking-tight">{APP_NAME}</p>
               <p className="text-[13px] text-muted">Devis, chantiers et factures du BTP</p>
             </div>
           </div>

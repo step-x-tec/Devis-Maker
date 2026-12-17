@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { Send } from 'lucide-react';
 import { Button, Textarea, cn, useToast } from '@devispro/ui';
-import { friendlyError, formatRelative, supportMessageSchema } from '@devispro/core';
+import { friendlyError, formatRelative, supportMessageSchema, APP_NAME } from '@devispro/core';
 import type { Row } from '@devispro/db';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
@@ -119,7 +119,7 @@ export function Chat({
                   mine ? 'rounded-br-md bg-brand-600 text-white' : 'rounded-bl-md bg-slate-500/10',
                 )}
               >
-                {!mine ? <p className="mb-0.5 text-[11px] font-semibold opacity-70">{m.author_kind === 'staff' ? 'Support DevisPro' : 'Utilisateur'}</p> : null}
+                {!mine ? <p className="mb-0.5 text-[11px] font-semibold opacity-70">{m.author_kind === 'staff' ? `Support ${APP_NAME}` : 'Utilisateur'}</p> : null}
                 <p className="whitespace-pre-wrap break-words">{m.body}</p>
                 <p className={cn('mt-1 text-[10px]', mine ? 'text-white/70' : 'text-muted')}>{formatRelative(m.created_at)}</p>
               </div>
