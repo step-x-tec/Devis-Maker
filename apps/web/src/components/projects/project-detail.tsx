@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Banknote, CalendarDays, ClipboardList, FileText, Flag, ListChecks, Pencil, Save, Scale, Trash2, Wallet, X, type LucideIcon } from 'lucide-react';
-import { Badge, Button, Dialog, Field, Input, PageHeader, RibbonButton, RibbonGroup, Select, TabButton, Textarea, cn, ribbonItemClass, useToast } from '@devispro/ui';
+import { Badge, Button, Dialog, Field, Input, PageHeader, RibbonButton, RibbonGroup, Select, TabButton, Textarea, ribbonItemClass, useToast } from '@devispro/ui';
 import { CONFIRM_WORDS, PROJECT_STATUSES, PROJECT_STATUS_LABEL, formatDate, friendlyError, projectSchema, summarizeProject, type ProjectStatus } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { ConfirmDialog } from '../confirm-dialog';

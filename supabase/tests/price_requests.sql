@@ -64,7 +64,9 @@ select test.anon();
 select public.rfq_get(:'tok1')::text as view1 \gset
 select test.ok((:'view1'::jsonb ->> 'state') = 'open', 'le fournisseur voit la demande ouverte');
 select test.ok(jsonb_array_length(:'view1'::jsonb -> 'lines') = 2, 'il voit les 2 lignes');
-select test.ok(:'view1' !~ '9999|8888|Secret|99 99|Villa|unit_price|client', 'aucun prix du devis, aucun client, aucun titre du devis dans ce qu''il voit');
+-- Les identifiants (uuid) et les horodatages sont aléatoires : on les écarte avant de chercher, sinon « 9999 » ou « 8888 »
+-- peut apparaître par hasard dans un uuid ou des microsecondes et rendre le test instable.
+select test.ok(regexp_replace(:'view1', '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.+-]+', '', 'g') !~ '9999|8888|Secret|99 99|Villa|unit_price|client', 'aucun prix du devis, aucun client, aucun titre du devis dans ce qu''il voit');
 select test.ok((:'view1'::jsonb -> 'company' ->> 'name') = 'Alice BTP SARL', 'il voit le nom de l''entreprise qui demande');
 select test.throws($$select public.rfq_get('abc')$$, 'jeton mal formé', 'rfq_not_found');
 select test.throws($$select public.rfq_get(repeat('0', 64))$$, 'jeton inconnu', 'rfq_not_found');

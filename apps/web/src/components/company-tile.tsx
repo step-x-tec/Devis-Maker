@@ -26,6 +26,7 @@ export function CompanyTile({
     <span className={cn('relative size-8 shrink-0', className)}>
       <Monogram name={name} className="size-full" />
       {show ? (
+        // eslint-disable-next-line @next/next/no-img-element -- image déjà petite, servie et mise en cache par notre route (pas d'optimiseur payant)
         <img
           src={src}
           alt=""

@@ -2,7 +2,7 @@
 
 import { FilePlus2, FileText, LayoutTemplate, X } from 'lucide-react';
 import * as React from 'react';
-import { Button, Dialog, Field, Input, Select, TabButton, cn, useToast } from '@devispro/ui';
+import { Button, Dialog, Field, Input, Select, TabButton, useToast } from '@devispro/ui';
 import { QUOTE_STATUS_LABEL, friendlyError, templateSaveSchema } from '@devispro/core';
 import { useQuotes, type QuoteRow } from '@/lib/queries';
 import { useCreateEmptyTemplate, useSaveQuoteAsTemplate } from '@/lib/template-queries';
