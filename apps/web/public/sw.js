@@ -1,4 +1,4 @@
-/* Pilier — service worker (hors connexion).
+/* Édifaro — service worker (hors connexion).
  *
  * - Fichiers de l'application (/_next/static, icônes) : cache d'abord (noms à empreinte, jamais périmés).
  * - Pages : réseau d'abord ; si le réseau échoue ou dépasse 4 s, on sert la dernière copie vue sur cet appareil.
@@ -6,7 +6,7 @@
  * - Jamais mis en cache : /api, /auth (connexion, déconnexion), toute requête qui n'est pas un GET.
  * - Déconnexion : tout est effacé (copies de pages et données locales) pour qu'un téléphone prêté ne garde rien.
  */
-const V = 'dp-v7';
+const V = 'dp-v8';
 const STATIC = V + '-static';
 const PAGES = V + '-pages';
 const OFFLINE = '/offline.html';

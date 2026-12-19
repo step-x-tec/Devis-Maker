@@ -1,4 +1,4 @@
-# Pilier (anciennement DevisPro) — V2
+# Édifaro (anciennement DevisPro) — V2
 
 SaaS de devis BTP pour l'Afrique de l'Ouest — STEP-X Technologies.
 Projet complet (monorepo) : application clients, back-office séparé, base Supabase sécurisée, tests et documentation.
