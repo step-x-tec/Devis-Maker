@@ -23,3 +23,6 @@ export * from './proforma';
 export * from './price-request';
 export * from './reports';
 export * from './brand';
+export * from './whatsapp';
+export * from './metre';
+export * from './situation';

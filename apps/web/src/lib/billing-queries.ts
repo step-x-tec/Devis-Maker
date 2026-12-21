@@ -79,7 +79,7 @@ export function useAddInvoice(tenantId: string, userId: string, quoteId: string)
   const refresh = useRefresh(tenantId, quoteId);
   return useMutation({
     // `id` vient de l'appelant (tiré une fois par saisie) : un double clic réécrit la MÊME ligne et échoue au lieu de créer un doublon
-    mutationFn: async (v: InvoiceInput & { id: string; position: number }) => {
+    mutationFn: async (v: InvoiceInput & { id: string; position: number; notes?: string | null }) => {
       const { error } = await supabaseBrowser().from('invoices').insert({
         id: v.id,
         tenant_id: tenantId,
@@ -90,6 +90,7 @@ export function useAddInvoice(tenantId: string, userId: string, quoteId: string)
         pct: v.pct,
         requested: v.requested,
         due_on: v.due_on,
+        notes: v.notes ?? null,
         created_by: userId,
       });
       throwIf(error);

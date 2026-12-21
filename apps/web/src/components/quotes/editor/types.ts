@@ -1,4 +1,4 @@
-import { parseBreakdown, parseDecimal, resolveNumbering, type Breakdown, type NumberingStyle, type QuoteStatus } from '@devispro/core';
+import { parseBreakdown, parseDecimal, parseMetre, resolveNumbering, type Breakdown, type Metre, type NumberingStyle, type QuoteStatus } from '@devispro/core';
 import type { QuoteItemRow } from '@/lib/queries';
 
 /** Ligne en cours d'édition : les nombres restent du TEXTE tant qu'on tape (« 1, » ne doit pas devenir « 1 »). */
@@ -11,6 +11,8 @@ export interface Draft {
   unit_price: string;
   /** Sous-détail du prix (null = prix saisi directement) */
   breakdown: Breakdown | null;
+  /** Métré qui justifie la quantité (null = quantité saisie directement) */
+  metre: Metre | null;
   /** Article, ou main d'œuvre (bloc séparé, après les articles). */
   kind: 'article' | 'labor';
   /** Main d'œuvre en % du total des articles : texte du pourcentage ; null = montant fixe (quantité × prix) ou article. */
@@ -48,6 +50,7 @@ export const toDraft = (r: QuoteItemRow): Draft => ({
   qty: String(r.qty),
   unit_price: String(r.unit_price),
   breakdown: parseBreakdown(r.breakdown),
+  metre: parseMetre(r.metre),
   kind: r.kind,
   pct: r.pct == null ? null : String(r.pct),
   section_id: r.section_id ?? null,

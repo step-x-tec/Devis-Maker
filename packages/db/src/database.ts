@@ -179,6 +179,7 @@ export interface Database {
           kind: 'article' | 'labor';
           pct: number | null;
           client_supplied: boolean;
+          metre: Json | null;
           section_id: string | null;
           created_at: string;
         };
@@ -195,9 +196,10 @@ export interface Database {
           kind?: 'article' | 'labor';
           pct?: number | null;
           client_supplied?: boolean;
+          metre?: Json | null;
           section_id?: string | null;
         };
-        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null; kind?: 'article' | 'labor'; pct?: number | null; section_id?: string | null; client_supplied?: boolean };
+        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; breakdown?: Json | null; kind?: 'article' | 'labor'; pct?: number | null; section_id?: string | null; client_supplied?: boolean; metre?: Json | null };
         Relationships: [];
       };
       proformas: {

@@ -1,4 +1,4 @@
-import { BookmarkCheck, BookmarkPlus, Calculator, ChevronDown, ChevronUp, Copy, HandCoins, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
+import { BookmarkCheck, BookmarkPlus, Calculator, ChevronDown, ChevronUp, Copy, HandCoins, MoreHorizontal, Plus, Ruler, Trash2 } from 'lucide-react';
 import { Button, Card, Input, Menu, SuggestInput, cn, type MenuEntry, type Suggestion } from '@devispro/ui';
 import { computeTotals, formatMoney, moveWithinGroup, partitionBySection } from '@devispro/core';
 import type { Draft, SectionDraft } from './types';
@@ -32,6 +32,7 @@ export interface LinesCardProps {
   onSaveToLibrary: (d: Draft) => void;
   onSaveAllToLibrary: () => void;
   onOpenDetail: (id: string) => void;
+  onOpenMetre: (id: string) => void;
 }
 
 /** Actions secondaires d'une ligne : rangées dans le menu « ⋯ » pour que chaque ligne ne tienne que sur une ligne d'écran. */
@@ -44,6 +45,10 @@ function lineMenu(p: LinesCardProps, d: Draft): MenuEntry[] {
         ? { label: 'Déjà dans vos articles', icon: <BookmarkCheck />, onSelect: () => {}, disabled: true }
         : { label: 'Enregistrer dans mes articles', icon: <BookmarkPlus />, onSelect: () => p.onSaveToLibrary(d), disabled: !d.label.trim() },
     );
+  }
+  // Le métré explique la quantité : pas pour une main d'œuvre en % (sa quantité ne compte pas)
+  if ((p.editable || d.metre) && d.pct === null) {
+    out.push({ label: d.metre ? 'Voir le métré' : 'Métré (calculer la quantité)', hint: d.metre ? 'enregistré' : undefined, icon: <Ruler />, onSelect: () => p.onOpenMetre(d.id) });
   }
   if (p.editable) {
     out.push({
@@ -120,7 +125,7 @@ export function LinesCard(p: LinesCardProps) {
                 <div className="col-span-2 grid grid-cols-[3.25rem_3.25rem_minmax(0,1fr)_auto] items-end gap-1.5 sm:contents">
                   <label className="block">
                     <span className="block text-[10px] leading-4 text-muted sm:hidden">Qté</span>
-                    <Input className="!h-9 !px-2" aria-label="Quantité" inputMode="decimal" value={d.qty} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, { qty: e.target.value })} />
+                    <Input className="!h-9 !px-2" aria-label="Quantité" inputMode="decimal" value={d.qty} disabled={!p.editable} onChange={(e) => p.onEdit(d.id, d.metre ? { qty: e.target.value, metre: null } : { qty: e.target.value })} />
                   </label>
                   <label className="block">
                     <span className="block text-[10px] leading-4 text-muted sm:hidden">Unité</span>

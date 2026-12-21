@@ -10,6 +10,7 @@ import { useQuoteInvoices, useQuotePayments, type InvoiceRow, type PaymentRow } 
 import { BillingGuideCard } from './billing-guide';
 import { InvoiceCard } from './invoice-card';
 import { PaymentDialog } from './payment-dialog';
+import { SituationCard } from './situation-card';
 import { TrancheForm } from './tranche-form';
 
 export interface BillingQuote {
@@ -21,10 +22,24 @@ export interface BillingQuote {
   currency: string;
   status: string;
   clientName: string | null;
+  clientPhone: string | null;
+  /** Moyens de paiement de l'entreprise (profil d'impression) : repris dans les messages WhatsApp. */
+  payInfo: string | null;
 }
 
 /** Facturation d'un devis accepté : paiements prévus (acompte, situations, solde), émission des factures, encaissements. */
-export function BillingView({ quote, initialInvoices, initialPayments }: { quote: BillingQuote; initialInvoices: InvoiceRow[]; initialPayments: PaymentRow[] }) {
+export function BillingView({
+  quote,
+  initialInvoices,
+  initialPayments,
+  situation,
+}: {
+  quote: BillingQuote;
+  initialInvoices: InvoiceRow[];
+  initialPayments: PaymentRow[];
+  /** Avancement du chantier lié (null : pas de chantier démarré). */
+  situation: { earnedHT: number; progressPct: number; tvaRate: number } | null;
+}) {
   const { tenantId, userId, canWrite } = useTenant();
   const { data: invoices = [] } = useQuoteInvoices(quote.id, initialInvoices);
   const ids = React.useMemo(() => invoices.map((i) => i.id), [invoices]);
@@ -72,11 +87,15 @@ export function BillingView({ quote, initialInvoices, initialPayments }: { quote
           <ul className="space-y-3" aria-label="Factures du devis">
             {live.map((inv) => (
               <li key={inv.id}>
-                <InvoiceCard invoice={inv} payments={byInvoice.get(inv.id) ?? []} currency={quote.currency} today={today} canWrite={canWrite} tenantId={tenantId} quoteId={quote.id} onPay={setPaying} />
+                <InvoiceCard invoice={inv} payments={byInvoice.get(inv.id) ?? []} currency={quote.currency} today={today} canWrite={canWrite} tenantId={tenantId} quoteId={quote.id} onPay={setPaying} contact={{ name: quote.clientName, phone: quote.clientPhone, payInfo: quote.payInfo }} />
               </li>
             ))}
           </ul>
         )}
+
+        {canAdd && situation ? (
+          <SituationCard tenantId={tenantId} userId={userId} quoteId={quote.id} currency={quote.currency} quoteTotal={quote.total} invoices={invoices} progress={situation} />
+        ) : null}
 
         {canAdd ? (
           <TrancheForm tenantId={tenantId} userId={userId} quoteId={quote.id} currency={quote.currency} quoteTotal={quote.total} quoteTax={quote.tax_amount} invoices={invoices} />
@@ -88,7 +107,7 @@ export function BillingView({ quote, initialInvoices, initialPayments }: { quote
             <ul className="space-y-3">
               {voided.map((inv) => (
                 <li key={inv.id}>
-                  <InvoiceCard invoice={inv} payments={byInvoice.get(inv.id) ?? []} currency={quote.currency} today={today} canWrite={canWrite} tenantId={tenantId} quoteId={quote.id} onPay={setPaying} />
+                  <InvoiceCard invoice={inv} payments={byInvoice.get(inv.id) ?? []} currency={quote.currency} today={today} canWrite={canWrite} tenantId={tenantId} quoteId={quote.id} onPay={setPaying} contact={{ name: quote.clientName, phone: quote.clientPhone, payInfo: quote.payInfo }} />
                 </li>
               ))}
             </ul>

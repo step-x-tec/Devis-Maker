@@ -8,9 +8,14 @@ import { ArrowLeft } from 'lucide-react';
 import { PageHeader, useToast } from '@devispro/ui';
 import {
   QUOTE_STATUS_LABEL,
+  formatDate,
   formatMoney,
   friendlyError,
+  quoteMessage,
+  whatsappNumber,
+  whatsappUrl,
   type Breakdown,
+  type Metre,
   type QuoteStatus,
   type TranslationSource,
 } from '@devispro/core';
@@ -43,6 +48,7 @@ import { useQuoteLines } from './editor/use-quote-lines';
 // Panneau de traduction : chargé à la première ouverture seulement (poids de la page d'édition)
 // Chargés à la demande : le détail de prix n'est ouvert que sur une ligne, et le panneau de traduction presque jamais
 const PriceDetail = dynamic(() => import('./editor/price-detail').then((m) => m.PriceDetail), { ssr: false });
+const MetreDialog = dynamic(() => import('./editor/metre-dialog').then((m) => m.MetreDialog), { ssr: false });
 const TranslatePanel = dynamic(() => import('./translate-panel').then((m) => m.TranslatePanel), { ssr: false });
 
 
@@ -65,7 +71,7 @@ export function QuoteEditor({
   /** Chantier déjà démarré à partir de ce devis (s'il existe). */
   initialProjectId: string | null;
 }) {
-  const { tenantId, tenantName, canWrite } = useTenant();
+  const { tenantId, tenantName, country, canWrite } = useTenant();
   const router = useRouter();
   const [projectId, setProjectId] = React.useState(initialProjectId);
   const toast = useToast();
@@ -75,6 +81,7 @@ export function QuoteEditor({
   const { data: laborRates = [] } = useLaborRates(tenantId);
   const saveTemplate = useSaveQuoteAsTemplate(tenantId);
   const [detailId, setDetailId] = React.useState<string | null>(null);
+  const [metreId, setMetreId] = React.useState<string | null>(null);
   const [savingTemplate, setSavingTemplate] = React.useState(false);
   const { data: translation, isLoading: translationLoading } = useQuoteTranslation(initialQuote.id);
   const [translating, setTranslating] = React.useState(false);
@@ -191,6 +198,12 @@ export function QuoteEditor({
     );
   }
 
+  /** Métré appliqué : la quantité (et l'unité si elle était vide ou « u ») est écrite dans la ligne ; retirer le métré ne touche pas à la quantité. */
+  function applyMetre(id: string, metre: Metre | null, qty: number | null, unit: string | null) {
+    editItem(id, { metre, ...(qty !== null ? { qty: String(qty) } : {}), ...(unit ? { unit } : {}) });
+    flushAll();
+  }
+
   /** Appliquer un sous-détail : le prix unitaire calculé est écrit avec le détail (la base ne lit que le prix). */
   function applyDetail(id: string, breakdown: Breakdown | null, unitPrice: number) {
     editItem(id, { breakdown, unit_price: String(unitPrice) });
@@ -226,10 +239,19 @@ export function QuoteEditor({
   /* ── Totaux instantanés (même formule que le trigger SQL), montants de ligne, lots numérotés et sous-totaux ── */
   const { totals, sections, amountById, groups } = useQuoteAmounts(items, sec.sections, head);
 
-  /** Partage WhatsApp : texte seulement, aucun lien privé n'est créé. */
+  /** Partage WhatsApp : message complet vers le numéro du client s'il est connu ; texte seulement, aucun lien privé n'est créé. */
   function shareWhatsApp() {
-    const text = `${tenantName}\nDevis ${initialQuote.number} — ${head.title.trim()}\nTotal TTC : ${formatMoney(totals.total, currency)}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    const client = clients.find((c) => c.id === head.client_id) ?? null;
+    const text = quoteMessage({
+      company: tenantName,
+      client: client?.name ?? null,
+      number: initialQuote.number,
+      title: head.title,
+      total: totals.total,
+      currency,
+      validUntil: head.valid_until ? formatDate(head.valid_until) : null,
+    });
+    window.open(whatsappUrl(whatsappNumber(client?.phone, country), text), '_blank', 'noopener');
   }
 
   return (
@@ -305,6 +327,7 @@ export function QuoteEditor({
         onSaveToLibrary={saveToLibrary}
         onSaveAllToLibrary={saveAllToLibrary}
         onOpenDetail={setDetailId}
+        onOpenMetre={setMetreId}
       />
 
       <LaborCard
@@ -340,6 +363,10 @@ export function QuoteEditor({
           onApply={(b, price) => applyDetail(detailId, b, price)}
           onClose={() => setDetailId(null)}
         />
+      ) : null}
+
+      {metreId && items.some((d) => d.id === metreId) ? (
+        <MetreDialog key={metreId} line={items.find((d) => d.id === metreId)!} editable={editable} onApply={(m, qty, unit) => applyMetre(metreId, m, qty, unit)} onClose={() => setMetreId(null)} />
       ) : null}
 
       <RemoveSectionDialog section={removingSection} lineCount={removingSection ? items.filter((d) => d.section_id === removingSection.id).length : 0} onClose={() => setRemovingSection(null)} onConfirm={sec.remove} />

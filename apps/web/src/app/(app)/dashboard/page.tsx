@@ -2,7 +2,7 @@ import { LayoutDashboard } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { PageHeader, Skeleton } from '@devispro/ui';
-import { invoiceState, profitTotals, resolvePeriod, summarizeBilling, toIsoDate } from '@devispro/core';
+import { invoiceState, profitTotals, reminderMessage, resolvePeriod, summarizeBilling, toIsoDate, whatsappNumber, whatsappUrl } from '@devispro/core';
 import { getTenantContext } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
 import { loadProjectResults, sumSince } from '@/lib/dashboard-data';
@@ -66,7 +66,7 @@ async function DashboardData() {
     supabase.from('quotes').select('id, number, title, status, total, currency, created_at').eq('tenant_id', tid).order('created_at', { ascending: false }).limit(5),
     supabase.from('quotes').select('status, total, issued_on').eq('tenant_id', tid).limit(1000),
     supabase.from('plans').select('*').eq('code', ctx.plan).single(),
-    supabase.from('invoices').select('id, number, label, status, total, paid, due_on').eq('tenant_id', tid).eq('status', 'issued').limit(1000),
+    supabase.from('invoices').select('id, number, label, status, total, paid, due_on, quote_id').eq('tenant_id', tid).eq('status', 'issued').limit(1000),
     supabase.from('projects').select('id, name, status, quote_id, started_on, due_on').eq('tenant_id', tid).eq('status', 'active').order('due_on', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false }).limit(60),
     sumSince(supabase, 'payments', 'paid_on', 'amount', tid, month.from!),
     sumSince(supabase, 'project_expenses', 'incurred_on', 'amount', tid, month.from!),
@@ -93,12 +93,28 @@ async function DashboardData() {
   // Devis envoyés restés sans réponse depuis plus de 7 jours : à relancer
   const weekAgo = toIsoDate(new Date(todayMs - 7 * 86_400_000));
   const toFollow = sent.filter((q) => q.issued_on !== null && q.issued_on <= weekAgo);
-  const lateInvoices = (invoices.data ?? [])
-    .map((i) => ({ id: i.id, number: i.number ?? 'Facture', label: i.label, due_on: i.due_on, total: Number(i.total), paid: Number(i.paid), status: i.status }))
+  const lateTop = (invoices.data ?? [])
+    .map((i) => ({ id: i.id, number: i.number ?? 'Facture', label: i.label, due_on: i.due_on, total: Number(i.total), paid: Number(i.paid), status: i.status, quote_id: i.quote_id }))
     .filter((i) => invoiceState(i, today) === 'overdue' && i.due_on)
     .sort((a, b) => (a.due_on! < b.due_on! ? -1 : 1))
-    .slice(0, 3)
-    .map((i) => ({ id: i.id, number: i.number, label: i.label, daysLate: Math.max(1, Math.round((todayMs - Date.parse(`${i.due_on}T00:00:00Z`)) / 86_400_000)), due: Math.max(0, i.total - i.paid) }));
+    .slice(0, 3);
+  // Relance WhatsApp prête : client, numéro et moyens de paiement lus seulement pour ces (au plus) trois factures
+  const lateQuotes = lateTop.length ? ((await supabase.from('quotes').select('id, client_id').in('id', lateTop.map((i) => i.quote_id))).data ?? []) : [];
+  const clientIds = [...new Set(lateQuotes.map((q) => q.client_id).filter((c): c is string => !!c))];
+  const [lateClients, payProfile] = lateTop.length
+    ? await Promise.all([
+        clientIds.length ? supabase.from('clients').select('id, name, phone').in('id', clientIds) : Promise.resolve({ data: [] as { id: string; name: string; phone: string | null }[] }),
+        supabase.from('company_profiles').select('payment_info').eq('tenant_id', tid).maybeSingle(),
+      ])
+    : [{ data: [] as { id: string; name: string; phone: string | null }[] }, { data: null }];
+  const clientOfQuote = new Map(lateQuotes.map((q) => [q.id, (lateClients.data ?? []).find((c) => c.id === q.client_id) ?? null]));
+  const lateInvoices = lateTop.map((i) => {
+    const daysLate = Math.max(1, Math.round((todayMs - Date.parse(`${i.due_on}T00:00:00Z`)) / 86_400_000));
+    const due = Math.max(0, i.total - i.paid);
+    const client = clientOfQuote.get(i.quote_id) ?? null;
+    const text = reminderMessage({ company: ctx.tenant.name, client: client?.name ?? null, number: i.number, due, currency: ctx.tenant.currency, daysLate, payInfo: payProfile.data?.payment_info ?? null });
+    return { id: i.id, number: i.number, label: i.label, daysLate, due, whatsappHref: whatsappUrl(whatsappNumber(client?.phone, ctx.tenant.country), text) };
+  });
 
   const data: DashboardData = {
     currency: ctx.tenant.currency,

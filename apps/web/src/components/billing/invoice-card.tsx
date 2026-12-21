@@ -2,9 +2,9 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Ban, Banknote, FileCheck2, Printer, Trash2 } from 'lucide-react';
+import { Ban, Banknote, FileCheck2, Printer, Send, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Progress, cn, useToast } from '@devispro/ui';
-import { CONFIRM_WORDS, INVOICE_MODE_LABEL, INVOICE_STATE_LABEL, PAYMENT_METHOD_LABEL, formatDate, formatMoney, friendlyError, invoiceState, type PaymentMethod } from '@devispro/core';
+import { CONFIRM_WORDS, INVOICE_MODE_LABEL, INVOICE_STATE_LABEL, PAYMENT_METHOD_LABEL, formatDate, formatMoney, friendlyError, invoiceMessage, invoiceState, reminderMessage, whatsappNumber, whatsappUrl, type PaymentMethod } from '@devispro/core';
 import type { InvoiceRow, PaymentRow } from '@/lib/billing-queries';
 import { useDeleteInvoice, useDeletePayment, useSetInvoiceStatus, useUpdateInvoice } from '@/lib/billing-queries';
 import { useTenant } from '../tenant-context';
@@ -23,6 +23,7 @@ export function InvoiceCard({
   tenantId,
   quoteId,
   onPay,
+  contact,
 }: {
   invoice: InvoiceRow;
   payments: PaymentRow[];
@@ -32,9 +33,11 @@ export function InvoiceCard({
   tenantId: string;
   quoteId: string;
   onPay: (invoice: InvoiceRow) => void;
+  /** Le client du devis et les moyens de paiement de l'entreprise : repris dans le message WhatsApp. */
+  contact: { name: string | null; phone: string | null; payInfo: string | null };
 }) {
   const toast = useToast();
-  const { canDelete } = useTenant();
+  const { canDelete, tenantName, country } = useTenant();
   const [payToDelete, setPayToDelete] = React.useState<PaymentRow | null>(null);
   const [payError, setPayError] = React.useState<string | null>(null);
   const setStatus = useSetInvoiceStatus(tenantId, quoteId);
@@ -54,6 +57,17 @@ export function InvoiceCard({
   const pctPaid = invoice.total > 0 ? Math.min(100, Math.round((invoice.paid / invoice.total) * 100)) : 0;
   const issued = invoice.status === 'issued';
   const planned = invoice.status === 'planned';
+
+  /** Facture à l'heure : « Envoyer » ; échéance dépassée : « Relancer » (reste dû et jours de retard). Message relu par l'utilisateur dans WhatsApp. */
+  const overdue = state === 'overdue' && invoice.due_on !== null;
+  function sendWhatsApp() {
+    const base = { company: tenantName, client: contact.name, number: invoice.number ?? invoice.label, currency, payInfo: contact.payInfo };
+    const daysLate = invoice.due_on ? Math.max(1, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${invoice.due_on}T00:00:00Z`)) / 86_400_000)) : 0;
+    const text = overdue
+      ? reminderMessage({ ...base, due: remaining, daysLate })
+      : invoiceMessage({ ...base, label: invoice.label, total: invoice.total, dueOn: invoice.due_on ? formatDate(invoice.due_on) : null });
+    window.open(whatsappUrl(whatsappNumber(contact.phone, country), text), '_blank', 'noopener');
+  }
 
   function run() {
     setError(null);
@@ -172,6 +186,11 @@ export function InvoiceCard({
             <Link href={`/factures/${invoice.id}/print`} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-medium hover:bg-black/5 sm:h-9 dark:hover:bg-white/5">
               <Printer className="size-4" aria-hidden /> Imprimer / PDF
             </Link>
+            {remaining > 0 ? (
+              <Button icon={Send} size="sm" variant="secondary" onClick={sendWhatsApp}>
+                {overdue ? 'Relancer sur WhatsApp' : 'Envoyer sur WhatsApp'}
+              </Button>
+            ) : null}
             {canWrite && remaining > 0 ? (
               <Button size="sm" onClick={() => onPay(invoice)}>
                 <Banknote className="size-4" aria-hidden /> Encaisser

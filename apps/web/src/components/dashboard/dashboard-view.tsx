@@ -22,7 +22,7 @@ export interface DashboardData {
   overdue: number;
   overdueCount: number;
   /** Factures en retard, les plus anciennes d'abord (3 au plus) : ce qu'il faut relancer en premier. */
-  lateInvoices: { id: string; number: string; label: string; daysLate: number; due: number }[];
+  lateInvoices: { id: string; number: string; label: string; daysLate: number; due: number; whatsappHref: string }[];
   /** Devis envoyés, sans réponse. */
   pendingCount: number;
   pendingTotal: number;
@@ -261,8 +261,8 @@ function Hero({ d }: { d: DashboardData }) {
             </p>
             <ul className="divide-y divide-slab-line">
               {d.lateInvoices.map((i) => (
-                <li key={i.id}>
-                  <Link href="/factures" className="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-white/5">
+                <li key={i.id} className="-mx-2 flex items-center gap-1 rounded-md px-2 transition-colors hover:bg-white/5">
+                  <Link href="/factures" className="flex min-w-0 flex-1 items-center justify-between gap-3 py-2.5">
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium">{i.number}</span>
                       <span className="block truncate text-xs text-slab-muted">
@@ -271,6 +271,16 @@ function Hero({ d }: { d: DashboardData }) {
                     </span>
                     <Amount value={i.due} currency={cur} className="shrink-0 text-sm font-semibold" />
                   </Link>
+                  <a
+                    href={i.whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Relancer sur WhatsApp : ${i.number}`}
+                    title="Relancer sur WhatsApp"
+                    className="grid size-11 shrink-0 place-items-center rounded-lg text-slab-muted hover:bg-white/10 hover:text-white sm:size-9"
+                  >
+                    <Send className="size-4" aria-hidden />
+                  </a>
                 </li>
               ))}
             </ul>
