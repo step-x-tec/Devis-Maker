@@ -19,7 +19,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   if (!project.data) notFound();
   const quoteId = project.data.quote_id;
 
-  const [quote, items, progress, phases, steps, expenses, rates, invoices] = await Promise.all([
+  const [quote, items, progress, phases, steps, expenses, rates, invoices, logs, snags] = await Promise.all([
     supabase.from('quotes').select('id,number,title,discount_pct,currency,total,status').eq('id', quoteId).eq('tenant_id', tenantId).maybeSingle(),
     fetchAll((from, to) => supabase.from('quote_items').select('*').eq('quote_id', quoteId).order('position').order('created_at').order('id').range(from, to)),
     fetchAll((from, to) => supabase.from('item_progress').select('*').eq('project_id', id).order('item_id').range(from, to)),
@@ -32,6 +32,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
     ),
     supabase.from('labor_rates').select('*').eq('tenant_id', tenantId).order('trade'),
     fetchAll((from, to) => supabase.from('invoices').select('*').eq('quote_id', quoteId).order('position').order('created_at').order('id').range(from, to)),
+    fetchAll((from, to) => supabase.from('site_logs').select('*').eq('project_id', id).order('log_on', { ascending: false }).order('created_at', { ascending: false }).order('id').range(from, to)),
+    fetchAll((from, to) => supabase.from('site_snags').select('*').eq('project_id', id).order('raised_on', { ascending: false }).order('created_at', { ascending: false }).order('id').range(from, to)),
   ]);
   const issuedIds = invoices.filter((i) => i.status === 'issued').map((i) => i.id);
   const payments = issuedIds.length
@@ -52,6 +54,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       initialPhases={phases}
       initialSteps={steps}
       initialExpenses={expenses}
+      initialLogs={logs}
+      initialSnags={snags}
       initialRates={rates.data ?? []}
       initialInvoices={invoices}
       initialPayments={payments}

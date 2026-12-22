@@ -658,6 +658,53 @@ export interface Database {
         };
         Relationships: [];
       };
+      site_logs: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          project_id: string;
+          log_on: string;
+          weather: 'sun' | 'cloud' | 'rain' | 'storm' | null;
+          workers: number | null;
+          summary: string;
+          issues: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          tenant_id: string;
+          project_id: string;
+          log_on?: string;
+          weather?: 'sun' | 'cloud' | 'rain' | 'storm' | null;
+          workers?: number | null;
+          summary: string;
+          issues?: string | null;
+          created_by: string;
+        };
+        Update: { log_on?: string; weather?: 'sun' | 'cloud' | 'rain' | 'storm' | null; workers?: number | null; summary?: string; issues?: string | null };
+        Relationships: [];
+      };
+      site_snags: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          project_id: string;
+          title: string;
+          detail: string | null;
+          location: string | null;
+          status: 'open' | 'resolved';
+          raised_on: string;
+          resolved_on: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: { id?: string; tenant_id: string; project_id: string; title: string; detail?: string | null; location?: string | null; raised_on?: string; created_by: string };
+        Update: { title?: string; detail?: string | null; location?: string | null; status?: 'open' | 'resolved'; resolved_on?: string | null };
+        Relationships: [];
+      };
       tenant_glossary: {
         Row: { id: string; tenant_id: string; lang: 'en'; source: string; target: string; created_at: string };
         Insert: { id?: string; tenant_id: string; lang?: 'en'; source: string; target: string };

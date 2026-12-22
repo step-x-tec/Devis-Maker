@@ -27,3 +27,4 @@ export * from './whatsapp';
 export * from './metre';
 export * from './situation';
 export * from './quote-table';
+export * from './site-journal';

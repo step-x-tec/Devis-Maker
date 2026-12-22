@@ -84,7 +84,7 @@ select test.ok(
   (select array_agg(c.relname::text order by c.relname::text) from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname <> 'zz_future_tbl')
   = array['ai_usage_events','audit_log','catalog_items','clients','company_profiles','invoices','item_progress','labor_rates','license_keys','memberships','payments','plans','platform_admins',
-          'price_request_lines','price_requests','profiles','proformas','progress_steps','project_expenses','project_phases','projects','quote_items','quote_sections','quote_template_items','quote_templates','quote_translations','quotes','support_messages','support_threads','tenant_glossary','tenants']::text[],
+          'price_request_lines','price_requests','profiles','proformas','progress_steps','project_expenses','project_phases','projects','quote_items','quote_sections','quote_template_items','quote_templates','quote_translations','quotes','site_logs','site_snags','support_messages','support_threads','tenant_glossary','tenants']::text[],
   'liste exacte des tables de public');
 
 select test.ok(
@@ -94,7 +94,7 @@ select test.ok(
       where grantee = 'authenticated' and table_schema = 'public' and table_name <> 'zz_future_tbl' group by table_name) t)
   = 'audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | company_profiles:SELECT | invoices:DELETE,SELECT | item_progress:SELECT | labor_rates:DELETE,SELECT | memberships:SELECT | payments:DELETE,SELECT | plans:SELECT | price_request_lines:SELECT | price_requests:DELETE | profiles:SELECT'
     || ' | proformas:DELETE,SELECT | progress_steps:DELETE,SELECT | project_expenses:DELETE,SELECT | project_phases:DELETE,SELECT | projects:DELETE,SELECT'
-    || ' | quote_items:DELETE,SELECT | quote_sections:DELETE,SELECT | quote_template_items:DELETE,SELECT | quote_templates:DELETE,SELECT | quote_translations:DELETE,SELECT | quotes:DELETE,SELECT | support_messages:SELECT'
+    || ' | quote_items:DELETE,SELECT | quote_sections:DELETE,SELECT | quote_template_items:DELETE,SELECT | quote_templates:DELETE,SELECT | quote_translations:DELETE,SELECT | quotes:DELETE,SELECT | site_logs:DELETE,SELECT | site_snags:DELETE,SELECT | support_messages:SELECT'
     || ' | support_threads:SELECT | tenant_glossary:DELETE,SELECT | tenants:SELECT',
   'droits de table exacts pour authenticated (aucun droit sur license_keys en table, platform_admins, ai_usage_events)');
 
@@ -142,6 +142,10 @@ select test.ok(
     || ' | quote_translations.UPDATE=content,model,reviewed,source_hash'
     || ' | quotes.INSERT=client_id,created_by,currency,discount_pct,id,issued_on,notes,numbering,status,tenant_id,title,tva_rate,valid_until'
     || ' | quotes.UPDATE=client_id,currency,discount_pct,issued_on,notes,numbering,status,title,tva_rate,valid_until'
+    || ' | site_logs.INSERT=created_by,id,issues,log_on,project_id,summary,tenant_id,weather,workers'
+    || ' | site_logs.UPDATE=issues,log_on,summary,weather,workers'
+    || ' | site_snags.INSERT=created_by,detail,id,location,project_id,raised_on,tenant_id,title'
+    || ' | site_snags.UPDATE=detail,location,resolved_on,status,title'
     || ' | support_messages.INSERT=author_id,author_kind,body,id,tenant_id,thread_id'
     || ' | support_threads.INSERT=created_by,id,subject,tenant_id'
     || ' | support_threads.UPDATE=status'

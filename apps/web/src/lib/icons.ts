@@ -7,6 +7,9 @@ import {
   CircleDollarSign,
   CircleX,
   Clock,
+  Cloud,
+  CloudLightning,
+  CloudRain,
   Ellipsis,
   FileCheck2,
   FilePen,
@@ -18,12 +21,13 @@ import {
   CirclePause,
   Play,
   Send,
+  Sun,
   TriangleAlert,
   HardHat,
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
-import type { ComponentKind, InvoiceState, ProformaStatus, ProjectStatus, QuoteStatus, ThreadStatus } from '@devispro/core';
+import type { ComponentKind, InvoiceState, ProformaStatus, ProjectStatus, QuoteStatus, SnagStatus, ThreadStatus, Weather } from '@devispro/core';
 
 /**
  * Icônes des états et des natures, au même endroit que leurs couleurs : un état = toujours la même icône, partout.
@@ -63,3 +67,7 @@ export const THREAD_STATUS_ICON: Record<ThreadStatus, LucideIcon> = { open: Inbo
 
 /** Nature d'une dépense ou d'une composante de prix. */
 export const KIND_ICON: Record<ComponentKind, LucideIcon> = { material: Hammer, labor: HardHat, equipment: Wrench, other: Ellipsis };
+
+/** Journal de chantier : météo, et état d'une réserve (à reprendre / levée). */
+export const WEATHER_ICON: Record<Weather, LucideIcon> = { sun: Sun, cloud: Cloud, rain: CloudRain, storm: CloudLightning };
+export const SNAG_STATUS_ICON: Record<SnagStatus, LucideIcon> = { open: TriangleAlert, resolved: CircleCheck };

@@ -1,9 +1,10 @@
 'use client';
 
 import * as React from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Banknote, CalendarDays, ClipboardList, FileText, Flag, ListChecks, Pencil, Save, Scale, Trash2, Wallet, X, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Banknote, CalendarDays, ClipboardList, FileText, Flag, ListChecks, NotebookPen, Pencil, Save, Scale, Trash2, TriangleAlert, Wallet, X, type LucideIcon } from 'lucide-react';
 import { Badge, Button, Dialog, Field, Input, PageHeader, RibbonButton, RibbonGroup, Select, TabButton, Textarea, ribbonItemClass, useToast } from '@devispro/ui';
 import { CONFIRM_WORDS, PROJECT_STATUSES, PROJECT_STATUS_LABEL, formatDate, friendlyError, projectSchema, summarizeProject, type ProjectStatus } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -27,12 +28,19 @@ import {
 } from '@/lib/project-queries';
 import type { LaborRateRow, QuoteItemRow } from '@/lib/queries';
 import { PROJECT_STATUS_ICON } from '@/lib/icons';
+import { useSiteLogs, useSiteSnags, type SiteLogRow, type SiteSnagRow } from '@/lib/site-journal-queries';
+
+// Onglets chargés à la demande : ils ne pèsent pas sur l'ouverture de la fiche.
+const JournalPanel = dynamic(() => import('./journal-panel').then((m) => m.JournalPanel));
+const SnagsPanel = dynamic(() => import('./snags-panel').then((m) => m.SnagsPanel));
 
 export const STATUS_TONE: Record<ProjectStatus, 'success' | 'warning' | 'neutral'> = { active: 'success', paused: 'warning', done: 'neutral' };
 
-type Tab = 'progress' | 'expenses' | 'received' | 'balance';
+type Tab = 'progress' | 'journal' | 'snags' | 'expenses' | 'received' | 'balance';
 const TABS: Array<[Tab, string, LucideIcon]> = [
   ['progress', 'Avancement', ListChecks],
+  ['journal', 'Journal', NotebookPen],
+  ['snags', 'Réserves', TriangleAlert],
   ['expenses', 'Dépenses', Wallet],
   ['received', 'Argent reçu', Banknote],
   ['balance', 'Bilan', Scale],
@@ -46,6 +54,8 @@ export function ProjectDetail({
   initialPhases,
   initialSteps,
   initialExpenses,
+  initialLogs,
+  initialSnags,
   initialRates,
   initialInvoices,
   initialPayments,
@@ -57,6 +67,8 @@ export function ProjectDetail({
   initialPhases: PhaseRow[];
   initialSteps: StepRow[];
   initialExpenses: ExpenseRow[];
+  initialLogs: SiteLogRow[];
+  initialSnags: SiteSnagRow[];
   initialRates: LaborRateRow[];
   initialInvoices: InvoiceRow[];
   initialPayments: PaymentRow[];
@@ -68,6 +80,8 @@ export function ProjectDetail({
   const { data: project = initialProject } = useProject(projectId, initialProject);
   const { data: progress = [] } = useProgress(projectId, initialProgress);
   const { data: expenses = [] } = useExpenses(projectId, initialExpenses);
+  const { data: logs = [] } = useSiteLogs(projectId, initialLogs);
+  const { data: snags = [] } = useSiteSnags(projectId, initialSnags);
   const update = useUpdateProject(tenantId, projectId);
   const remove = useDeleteProject(tenantId);
   const [tab, setTab] = React.useState<Tab>('progress');
@@ -96,7 +110,7 @@ export function ProjectDetail({
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
   const progressed = progress.filter((p) => Number(p.pct) > 0).length;
   // Un chantier vide se supprime avec une confirmation simple ; avec des données : il faut taper le mot
-  const hasData = expenses.length > 0 || progressed > 0;
+  const hasData = expenses.length > 0 || progressed > 0 || logs.length > 0 || snags.length > 0;
 
   function submitEdit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -221,6 +235,10 @@ export function ProjectDetail({
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'progress' ? (
           <ProgressPanel toolbar={toolbar} project={project} items={items} initialProgress={initialProgress} initialPhases={initialPhases} initialSteps={initialSteps} />
+        ) : tab === 'journal' ? (
+          <JournalPanel toolbar={toolbar} projectId={projectId} projectName={project.name} initialLogs={initialLogs} initialSnags={initialSnags} />
+        ) : tab === 'snags' ? (
+          <SnagsPanel toolbar={toolbar} projectId={projectId} initialSnags={initialSnags} />
         ) : tab === 'expenses' ? (
           <ExpensesPanel toolbar={toolbar} projectId={projectId} initialExpenses={initialExpenses} initialRates={initialRates} />
         ) : tab === 'received' ? (
@@ -287,6 +305,16 @@ export function ProjectDetail({
             {expenses.length > 0 ? (
               <li>
                 <strong>{expenses.length} dépense{expenses.length > 1 ? 's' : ''}</strong> saisie{expenses.length > 1 ? 's' : ''}
+              </li>
+            ) : null}
+            {logs.length > 0 ? (
+              <li>
+                <strong>{logs.length} entrée{logs.length > 1 ? 's' : ''}</strong> du journal
+              </li>
+            ) : null}
+            {snags.length > 0 ? (
+              <li>
+                <strong>{snags.length} réserve{snags.length > 1 ? 's' : ''}</strong>
               </li>
             ) : null}
           </ul>
