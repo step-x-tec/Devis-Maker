@@ -18,7 +18,8 @@ export interface OutboxOp {
   key: string;
   table: string;
   action: 'insert' | 'update' | 'delete';
-  values?: Record<string, unknown>;
+  /** Une ligne, ou plusieurs (insertion groupée : tout passe ou rien, donc le rejeu d'un lot déjà passé = 23505 = succès). */
+  values?: Record<string, unknown> | Record<string, unknown>[];
   match?: { column: string; value: string };
   /** Regroupe les écritures d'un même objet (ex. l'identifiant du devis) */
   scope?: string;

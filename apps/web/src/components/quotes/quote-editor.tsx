@@ -44,10 +44,12 @@ import { useQuoteSnapshot } from './editor/use-quote-snapshot';
 import { useLibrary } from './editor/use-library';
 import { useQuoteAmounts } from './editor/use-quote-amounts';
 import { useQuoteLines } from './editor/use-quote-lines';
+import { downloadQuoteCsv, toExportLines } from './editor/export-csv';
 
 // Panneau de traduction : chargé à la première ouverture seulement (poids de la page d'édition)
 // Chargés à la demande : le détail de prix n'est ouvert que sur une ligne, et le panneau de traduction presque jamais
 const PriceDetail = dynamic(() => import('./editor/price-detail').then((m) => m.PriceDetail), { ssr: false });
+const ImportDialog = dynamic(() => import('./editor/import-dialog').then((m) => m.ImportDialog), { ssr: false });
 const MetreDialog = dynamic(() => import('./editor/metre-dialog').then((m) => m.MetreDialog), { ssr: false });
 const TranslatePanel = dynamic(() => import('./translate-panel').then((m) => m.TranslatePanel), { ssr: false });
 
@@ -82,6 +84,7 @@ export function QuoteEditor({
   const saveTemplate = useSaveQuoteAsTemplate(tenantId);
   const [detailId, setDetailId] = React.useState<string | null>(null);
   const [metreId, setMetreId] = React.useState<string | null>(null);
+  const [importing, setImporting] = React.useState(false);
   const [savingTemplate, setSavingTemplate] = React.useState(false);
   const { data: translation, isLoading: translationLoading } = useQuoteTranslation(initialQuote.id);
   const [translating, setTranslating] = React.useState(false);
@@ -175,7 +178,7 @@ export function QuoteEditor({
 
   /* ── Lignes (hook dédié) ── */
   const ln = useQuoteLines({ tenantId, quoteId, scopeKey, itemsRef, setList, sections: sec.sections, queue: { enqueue, schedule, cancel, flushAll, after } });
-  const { editItem, addItem, addLabor, setLaborMode, askRemove, removeItem, moveItem, setItemSection, duplicateItem, removing, setRemoving } = ln;
+  const { editItem, addItem, importLines, addLabor, setLaborMode, askRemove, removeItem, moveItem, setItemSection, duplicateItem, removing, setRemoving } = ln;
 
   /* ── Bibliothèque d'articles (articles seulement : la main d'œuvre n'y entre pas) ── */
   const articles = items.filter((d) => d.kind === 'article');
@@ -283,6 +286,8 @@ export function QuoteEditor({
           }}
           onDuplicate={duplicateThisQuote}
           onSaveTemplate={() => setSavingTemplate(true)}
+          onImport={() => setImporting(true)}
+          onExport={() => downloadQuoteCsv(toExportLines(items, sec.sections, amountById), initialQuote.number)}
           onSent={() => setField('status', 'sent', true)}
           onAccepted={() => setStatusRequest('accepted')}
         />
@@ -368,6 +373,8 @@ export function QuoteEditor({
       {metreId && items.some((d) => d.id === metreId) ? (
         <MetreDialog key={metreId} line={items.find((d) => d.id === metreId)!} editable={editable} onApply={(m, qty, unit) => applyMetre(metreId, m, qty, unit)} onClose={() => setMetreId(null)} />
       ) : null}
+
+      {importing ? <ImportDialog currency={currency} onImport={importLines} onClose={() => setImporting(false)} /> : null}
 
       <RemoveSectionDialog section={removingSection} lineCount={removingSection ? items.filter((d) => d.section_id === removingSection.id).length : 0} onClose={() => setRemovingSection(null)} onConfirm={sec.remove} />
 

@@ -1,11 +1,15 @@
 'use client';
 
 import * as React from 'react';
-import { duplicateLine, moveWithinGroup, nextPosition, quoteItemSchema, renumber } from '@devispro/core';
+import { duplicateLine, moveWithinGroup, nextPosition, quoteItemSchema, renumber, type ImportedLine } from '@devispro/core';
 import { writeOrThrow } from '@/lib/outbox';
 import { SECTIONS_KEY } from './use-sections';
 import { isBlankLine } from './remove-line-dialog';
 import { num, type Draft, type SectionDraft } from './types';
+
+const IMPORT_CHUNK = 50;
+/** Clé de file des insertions groupées : les lots partent l'un après l'autre, et toute écriture de ligne les attend. */
+const IMPORT_KEY = 'import';
 
 interface Queue {
   enqueue: (key: string, op: () => Promise<void>) => void;
@@ -48,6 +52,7 @@ export function useQuoteLines({
       if (!parsed.success) return; // ligne invalide : surlignée en rouge, pas enregistrée
       enqueue(`item:${id}`, async () => {
         await after(SECTIONS_KEY); // le lot visé existe côté serveur avant d'y ranger la ligne
+        await after(IMPORT_KEY); // une ligne importée est insérée avant d'être modifiée
         await writeOrThrow({ table: 'quote_items', action: 'update', values: { ...parsed.data, breakdown: d.breakdown, metre: d.metre ?? null, section_id: d.section_id, client_supplied: d.kind === 'article' && d.client_supplied }, match: { column: 'id', value: id }, scope: scopeKey, label: `Ligne « ${parsed.data.label} » : modification` });
       });
     },
@@ -103,6 +108,28 @@ export function useQuoteLines({
     focusLabel(draft.id);
   }
 
+  /**
+   * Import d'un tableau : les lignes arrivent à la suite des articles, sans lot (on les range ensuite). Insertion GROUPÉE par 50 :
+   * un lot passe ou échoue en entier, et 500 lignes ne lancent pas 500 requêtes.
+   */
+  function importLines(lines: readonly ImportedLine[]) {
+    const first = nextPosition(itemsRef.current);
+    const drafts: Draft[] = lines.map((l, i) => ({ id: crypto.randomUUID(), position: first + i, label: l.label, unit: l.unit, qty: String(l.qty), unit_price: String(l.unit_price), breakdown: null, metre: null, kind: 'article', pct: null, section_id: null, client_supplied: false }));
+    setList([...itemsRef.current, ...drafts]);
+    for (let i = 0; i < drafts.length; i += IMPORT_CHUNK) {
+      const chunk = drafts.slice(i, i + IMPORT_CHUNK);
+      enqueue(IMPORT_KEY, () =>
+        writeOrThrow({
+          table: 'quote_items',
+          action: 'insert',
+          values: chunk.map((d) => ({ id: d.id, tenant_id: tenantId, quote_id: quoteId, position: d.position, label: d.label, unit: d.unit, qty: num(d.qty), unit_price: num(d.unit_price), kind: 'article', pct: null, section_id: null, client_supplied: false })),
+          scope: scopeKey,
+          label: `Import de ${chunk.length} ligne${chunk.length > 1 ? 's' : ''}`,
+        }),
+      );
+    }
+  }
+
   /** Main d'œuvre : ligne à montant fixe (jours × tarif), en % des articles, ou depuis un tarif enregistré. */
   const addLabor = (mode: 'fixed' | 'percent', rate?: { trade: string; unit: string; rate: number }) =>
     mode === 'percent'
@@ -127,7 +154,10 @@ export function useQuoteLines({
   function removeItem(id: string) {
     cancel(`item:${id}`);
     setList(itemsRef.current.filter((d) => d.id !== id));
-    enqueue(`item:${id}`, () => writeOrThrow({ table: 'quote_items', action: 'delete', match: { column: 'id', value: id }, scope: scopeKey, label: 'Ligne : suppression' }));
+    enqueue(`item:${id}`, async () => {
+      await after(IMPORT_KEY);
+      await writeOrThrow({ table: 'quote_items', action: 'delete', match: { column: 'id', value: id }, scope: scopeKey, label: 'Ligne : suppression' });
+    });
   }
 
   /** Ordre des lignes : on renumérote 1..n et on n'écrit que les positions qui changent (+ l'insertion d'une copie). */
@@ -139,7 +169,10 @@ export function useQuoteLines({
       if (inserted && d.id === inserted.id) {
         insertItem(d);
       } else if (before.get(d.id) !== d.position) {
-        enqueue(`item:${d.id}`, () => writeOrThrow({ table: 'quote_items', action: 'update', values: { position: d.position }, match: { column: 'id', value: d.id }, scope: scopeKey, label: 'Ligne : changement d’ordre' }));
+        enqueue(`item:${d.id}`, async () => {
+          await after(IMPORT_KEY);
+          await writeOrThrow({ table: 'quote_items', action: 'update', values: { position: d.position }, match: { column: 'id', value: d.id }, scope: scopeKey, label: 'Ligne : changement d’ordre' });
+        });
       }
     }
   }
@@ -163,5 +196,5 @@ export function useQuoteLines({
     focusLabel(r.copy.id);
   }
 
-  return { editItem, addItem, addLabor, setLaborMode, askRemove, removeItem, moveItem, setItemSection, duplicateItem, removing, setRemoving };
+  return { editItem, addItem, importLines, addLabor, setLaborMode, askRemove, removeItem, moveItem, setItemSection, duplicateItem, removing, setRemoving };
 }

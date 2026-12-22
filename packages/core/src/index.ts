@@ -26,3 +26,4 @@ export * from './brand';
 export * from './whatsapp';
 export * from './metre';
 export * from './situation';
+export * from './quote-table';

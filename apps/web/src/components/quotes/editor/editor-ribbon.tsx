@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, CircleCheck, Copy, Languages, LayoutTemplate, Printer, Send, Share2 } from 'lucide-react';
+import { Check, CircleCheck, Copy, FileDown, FileUp, Languages, LayoutTemplate, Printer, Send, Share2 } from 'lucide-react';
 import { Ribbon, RibbonButton, RibbonGroup, ribbonItemClass } from '@devispro/ui';
 import type { QuoteStatus } from '@devispro/core';
 import type { TranslationStatus } from '../translation-status';
@@ -26,6 +26,8 @@ export function EditorRibbon(p: {
   onTranslate: () => void;
   onDuplicate: () => void;
   onSaveTemplate: () => void;
+  onImport: () => void;
+  onExport: () => void;
   onSent: () => void;
   onAccepted: () => void;
 }) {
@@ -82,6 +84,16 @@ export function EditorRibbon(p: {
         {p.canWrite ? (
           <RibbonButton onClick={p.onSaveTemplate}>
             <LayoutTemplate aria-hidden /> Modèle
+          </RibbonButton>
+        ) : null}
+        {p.canWrite && p.status !== 'accepted' ? (
+          <RibbonButton onClick={p.onImport}>
+            <FileUp aria-hidden /> Importer
+          </RibbonButton>
+        ) : null}
+        {p.itemCount > 0 ? (
+          <RibbonButton onClick={p.onExport}>
+            <FileDown aria-hidden /> Exporter
           </RibbonButton>
         ) : null}
         <ProformaLink quoteId={p.quoteId} />
