@@ -33,6 +33,7 @@ import { useSiteLogs, useSiteSnags, type SiteLogRow, type SiteSnagRow } from '@/
 // Onglets chargés à la demande : ils ne pèsent pas sur l'ouverture de la fiche.
 const JournalPanel = dynamic(() => import('./journal-panel').then((m) => m.JournalPanel));
 const SnagsPanel = dynamic(() => import('./snags-panel').then((m) => m.SnagsPanel));
+const ProjectPhoto = dynamic(() => import('./project-photo').then((m) => m.ProjectPhoto));
 
 export const STATUS_TONE: Record<ProjectStatus, 'success' | 'warning' | 'neutral'> = { active: 'success', paused: 'warning', done: 'neutral' };
 
@@ -218,6 +219,8 @@ export function ProjectDetail({
           <div ref={setToolbar} className="flex min-w-0 flex-1 items-center gap-2 empty:hidden" />
         </div>
       </PageHeader>
+
+      <ProjectPhoto projectId={projectId} projectName={project.name} />
 
       {project.notes ? <p className="mb-4 whitespace-pre-line rounded-xl bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">{project.notes}</p> : null}
 

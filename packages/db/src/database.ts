@@ -686,6 +686,12 @@ export interface Database {
         Update: { log_on?: string; weather?: 'sun' | 'cloud' | 'rain' | 'storm' | null; workers?: number | null; summary?: string; issues?: string | null };
         Relationships: [];
       };
+      project_images: {
+        Row: { project_id: string; tenant_id: string; image: string; created_by: string | null; created_at: string; updated_at: string };
+        Insert: { project_id: string; tenant_id: string; image: string; created_by: string };
+        Update: { image?: string };
+        Relationships: [];
+      };
       site_snags: {
         Row: {
           id: string;
