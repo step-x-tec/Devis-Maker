@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { bigPhoto, expect, IDS, test } from './fixtures';
+import { bigPhoto, expect, IDS, test, waitHydrated } from './fixtures';
 
 /**
  * Parcours de la fiche chantier avec un FAUX Supabase (voir `supabase-mock.cjs`) : vérifie l'interface réelle dans Chromium,
@@ -10,6 +10,7 @@ const URL = `/chantiers/${IDS.project}`;
 async function openSite(page: Page, canWrite = true) {
   await page.goto(URL);
   if (canWrite) await expect(page.getByRole('button', { name: 'Ajouter une photo du chantier' })).toBeVisible();
+  await waitHydrated(page, '[role="tab"]');
 }
 const PNG_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 

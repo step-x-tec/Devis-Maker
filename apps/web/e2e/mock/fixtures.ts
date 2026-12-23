@@ -46,3 +46,11 @@ export async function bigPhoto(page: Page, mime: 'image/jpeg' | 'image/png' = 'i
   }, mime);
   return { name: mime === 'image/png' ? 'chantier.png' : 'chantier.jpg', mimeType: mime, buffer: Buffer.from(b64, 'base64') };
 }
+
+/** Vrai quand React a « hydraté » l'élément (il y pose `__reactProps$…`) : avant, un clic serait perdu. */
+export async function waitHydrated(page: Page, selector: string) {
+  await page.waitForFunction((sel) => {
+    const el = document.querySelector(sel);
+    return !!el && Object.keys(el).some((k) => k.startsWith('__reactProps'));
+  }, selector);
+}

@@ -7,13 +7,14 @@
 | Types | `tsc --noEmit` | Les 3 paquets + 2 applications | `npm run typecheck` |
 | Lint | ESLint (Next) | Règles Next/TypeScript | `npm run lint` |
 | Navigateur (fumée) | Playwright | Redirections sans session, validation client, en-têtes de sécurité, anti « open redirect », `/api/translate` sans session → 401 JSON, `/catalogue` protégé, pas de défilement horizontal mobile, back-office inaccessible sans session | `npm run e2e -w @devispro/web` (après `npm run build`) |
-| Navigateur (simulé) | Playwright + faux Supabase | La fiche chantier dans un vrai Chromium avec une session et des données FAUSSES (`apps/web/e2e/mock/`) : photo unique (réduite à ≤ 1280 px et ≤ 300 000 car., remplacement sans doublon, retrait confirmé, fichier non image refusé), journal, réserves. **Ne prouve rien sur la base** (droits, RLS, contraintes : tests SQL) | `npm run e2e:mock -w @devispro/web` (construit l'application contre le faux serveur ; écrase `.next`, relancer `npm run build` ensuite pour un build normal) |
+| Navigateur (simulé) | Playwright + faux Supabase | La fiche chantier dans un vrai Chromium avec une session et des données FAUSSES (`apps/web/e2e/mock/`) : photo unique (réduite à ≤ 1280 px et ≤ 300 000 car., remplacement sans doublon, retrait confirmé, fichier non image refusé), journal, réserves ; éditeur de devis : métré (mesures + déduction → quantité et détail enregistrés, effacé si on corrige à la main), import collé depuis Excel, export CSV (cellule `=` neutralisée), devis accepté verrouillé. **Ne prouve rien sur la base** (droits, RLS, contraintes : tests SQL) | `npm run e2e:mock -w @devispro/web` (construit l'application contre le faux serveur ; écrase `.next`, relancer `npm run build` ensuite pour un build normal) |
 
 ## Comment fonctionnent les e2e simulés
 - `e2e/mock/server.cjs` : faux Supabase HTTP en mémoire (`localhost:54399`) : auth minimale (`/auth/v1/user`), tables PostgREST (filtres `eq/in/is/not…`, POST/PATCH/DELETE), clé primaire de `project_images`. Le serveur Next et le navigateur lui parlent comme à un vrai projet, avec le même état.
 - Session : cookie `sb-localhost-auth-token` au format `@supabase/ssr` avec un faux JWT HS256 (le client interroge alors `/auth/v1/user`, qui répond).
 - `bypassCSP` dans la configuration : la CSP n'autorise que `https://<hôte Supabase>` ; elle est vérifiée par les tests de fumée.
-- Mutation vérifiée : en neutralisant `isSafeProjectImage`, le test de la photo échoue (575 251 > 300 000 caractères).
+- Mutations vérifiées : en neutralisant `isSafeProjectImage`, le test de la photo échoue (575 251 > 300 000 caractères) ; en retirant l'apostrophe de `exportQuoteCsv`, le test d'export échoue.
+- Les tests attendent l'hydratation (`waitHydrated`) avant de cliquer : un clic sur du HTML serveur non encore interactif serait perdu.
 
 ## Garde-fous de sécurité et d'architecture
 - `npm run check:security` · `npm run check:architecture` · `npm run check:bundle` (après un build) — chacun a été validé en y plantant volontairement des fautes.

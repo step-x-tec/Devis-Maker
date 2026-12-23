@@ -14,6 +14,8 @@ const IDS = {
   project: '44444444-4444-4444-8444-444444444444',
   item1: '55555555-5555-4555-8555-555555555551',
   item2: '55555555-5555-4555-8555-555555555552',
+  draft: '66666666-6666-4666-8666-666666666666',
+  draftItem: '77777777-7777-4777-8777-777777777777',
 };
 const NOW = '2026-12-20T08:00:00.000Z';
 const CORS = {
@@ -39,12 +41,15 @@ function seed(role) {
   const tenant = { id: IDS.tenant, name: 'Bâti Lomé', country: 'TG', currency: 'XOF', plan_code: 'enterprise', plan_expires_at: null, suspended_at: null, quote_seq: 1, invoice_seq: 0, created_by: IDS.user, created_at: NOW, updated_at: NOW };
   const quote = { id: IDS.quote, tenant_id: IDS.tenant, client_id: null, number: 'DEV-2026-0001', title: 'Villa R+1', status: 'accepted', currency: 'XOF', tva_rate: 18, discount_pct: 0, issued_on: '2026-12-01', valid_until: null, notes: null, numbering: 'none', subtotal: 3000000, discount_amount: 0, tax_amount: 540000, total: 3540000, created_by: IDS.user, created_at: NOW, updated_at: NOW };
   const item = (id, position, label, qty, price) => ({ id, tenant_id: IDS.tenant, quote_id: IDS.quote, position, label, unit: 'u', qty, unit_price: price, breakdown: null, kind: 'article', pct: null, client_supplied: false, metre: null, section_id: null, created_at: NOW });
+  // Devis BROUILLON (modifiable) : une ligne, pour les parcours de l'éditeur
+  const draft = { ...quote, id: IDS.draft, number: 'DEV-2026-0002', title: 'Clôture et portail', status: 'draft', subtotal: 10000, tax_amount: 1800, total: 11800 };
+  const draftItem = { ...item(IDS.draftItem, 1, 'Mur en agglos', 1, 10000), quote_id: IDS.draft };
   return {
     tenants: [tenant],
     memberships: [{ tenant_id: IDS.tenant, user_id: IDS.user, role: role || 'owner', created_at: NOW }],
     profiles: [{ user_id: IDS.user, display_name: 'Chef de chantier', phone: null, locale: 'fr', created_at: NOW, updated_at: NOW }],
-    quotes: [quote],
-    quote_items: [item(IDS.item1, 1, 'Fondations', 1, 2000000), item(IDS.item2, 2, 'Élévation des murs', 1, 1000000)],
+    quotes: [quote, draft],
+    quote_items: [item(IDS.item1, 1, 'Fondations', 1, 2000000), item(IDS.item2, 2, 'Élévation des murs', 1, 1000000), draftItem],
     projects: [{ id: IDS.project, tenant_id: IDS.tenant, quote_id: IDS.quote, name: 'Villa R+1 — Lomé', status: 'active', started_on: '2026-12-05', due_on: null, notes: null, quick_pcts: null, created_by: IDS.user, created_at: NOW, updated_at: NOW }],
     item_progress: [IDS.item1, IDS.item2].map((i) => ({ item_id: i, tenant_id: IDS.tenant, quote_id: IDS.quote, project_id: IDS.project, pct: 0, note: null, done_on: null, qty_purchased: 0, qty_used: 0, phase_id: null, updated_at: NOW })),
   };
