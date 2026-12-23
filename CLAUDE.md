@@ -10,6 +10,7 @@ SaaS de devis BTP (Afrique de l'Ouest), STEP-X Technologies. **Langue des échan
 - Tout d'un coup : `npm run check` (sécurité + architecture + types + lint + tests + SQL)
 - Build : `npm run build` (web puis admin)
 - E2E : `npm run build` puis `npm run e2e -w @devispro/web` / `-w @devispro/admin` (Chromium requis ; `PW_CHROMIUM_PATH` pour un binaire personnalisé)
+- E2E simulés (faux Supabase en mémoire, fiche chantier/photo/journal) : `npm run e2e:mock -w @devispro/web` (construit l'application contre `localhost:54399`, écrase `.next` ; ne prouve rien sur la base)
 - Appliquer les migrations : `supabase db push` (jamais de SQL collé à la main)
 - Types de la base : `npm run db:types` (remplace les types écrits à la main de `packages/db`)
 

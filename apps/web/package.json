@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "test": "echo \"(tests e2e : npm run e2e)\"",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:mock": "node e2e/mock/run.mjs"
   },
   "dependencies": {
     "@devispro/core": "*",

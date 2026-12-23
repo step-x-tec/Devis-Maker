@@ -8,6 +8,7 @@ import { defineConfig, devices } from '@playwright/test';
 const port = 3000;
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: '**/mock/**', // les e2e simulés ont leur propre configuration (playwright.mock.config.ts)
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list']],

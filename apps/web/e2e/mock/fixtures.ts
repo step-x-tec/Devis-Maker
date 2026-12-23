@@ -1,0 +1,48 @@
+import { test as base, expect, type Page } from '@playwright/test';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { session, HOST, PORT, IDS } = require('./supabase-mock.cjs') as { session: () => unknown; HOST: string; PORT: number; IDS: Record<string, string> };
+
+export { expect, IDS };
+export const MOCK_URL = `http://localhost:${PORT}`;
+export type Rows = (table: string) => Promise<Array<Record<string, unknown>>>;
+
+export const test = base.extend<{ rows: Rows; signedIn: Page }>({
+  // Les données du faux Supabase sont remises à zéro avant chaque test ; `rows` lit le contenu d'une table (ce que la « base » a reçu).
+  rows: async ({ request }, use) => {
+    await request.post(`${MOCK_URL}/__reset`);
+    await use(async (table) => (await request.get(`${MOCK_URL}/__db/${table}`)).json());
+  },
+  // La CSP (volontairement stricte) n'autorise que https://<hôte Supabase> : ce faux serveur est en HTTP local, d'où `bypassCSP`
+  // dans la configuration. La CSP elle-même est vérifiée par les tests de fumée (smoke.spec.ts).
+  signedIn: async ({ page, context, rows }, use) => {
+    void rows;
+    const value = 'base64-' + Buffer.from(JSON.stringify(session())).toString('base64url');
+    await context.addCookies([{ name: `sb-${HOST}-auth-token`, value, url: 'http://localhost:3000' }]);
+    await use(page);
+  },
+});
+
+/** Photo de téléphone simulée : 4000×3000, très détaillée (donc lourde), encodée presque sans perte. */
+export async function bigPhoto(page: Page, mime: 'image/jpeg' | 'image/png' = 'image/jpeg'): Promise<{ name: string; mimeType: string; buffer: Buffer }> {
+  const b64 = await page.evaluate(async (type) => {
+    const c = document.createElement('canvas');
+    c.width = 4000;
+    c.height = 3000;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#7a8b99';
+    ctx.fillRect(0, 0, c.width, c.height);
+    let seed = 12345;
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < 30000; i++) {
+      ctx.fillStyle = `rgb(${(rnd() * 255) | 0},${(rnd() * 255) | 0},${(rnd() * 255) | 0})`;
+      ctx.fillRect(rnd() * c.width, rnd() * c.height, 8 + rnd() * 60, 8 + rnd() * 60);
+    }
+    const blob: Blob = await new Promise((res) => c.toBlob((b) => res(b!), type, 0.95));
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    let s = '';
+    for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    return btoa(s);
+  }, mime);
+  return { name: mime === 'image/png' ? 'chantier.png' : 'chantier.jpg', mimeType: mime, buffer: Buffer.from(b64, 'base64') };
+}
