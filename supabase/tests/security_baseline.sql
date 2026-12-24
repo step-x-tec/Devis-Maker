@@ -83,7 +83,7 @@ select test.ok(not has_table_privilege('anon', 'public.zz_future_tbl', 'select')
 select test.ok(
   (select array_agg(c.relname::text order by c.relname::text) from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname <> 'zz_future_tbl')
-  = array['ai_usage_events','audit_log','catalog_items','clients','company_profiles','invoices','item_progress','labor_rates','license_keys','memberships','payments','plans','platform_admins',
+  = array['ai_usage_events','amendment_items','amendments','audit_log','catalog_items','clients','company_profiles','invoices','item_progress','labor_rates','license_keys','memberships','payments','plans','platform_admins',
           'price_request_lines','price_requests','profiles','proformas','progress_steps','project_expenses','project_images','project_phases','projects','quote_items','quote_sections','quote_template_items','quote_templates','quote_translations','quotes','site_logs','site_snags','support_messages','support_threads','tenant_glossary','tenants']::text[],
   'liste exacte des tables de public');
 
@@ -92,7 +92,7 @@ select test.ok(
      select table_name, string_agg(privilege_type, ',' order by privilege_type) privs
        from information_schema.table_privileges
       where grantee = 'authenticated' and table_schema = 'public' and table_name <> 'zz_future_tbl' group by table_name) t)
-  = 'audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | company_profiles:SELECT | invoices:DELETE,SELECT | item_progress:SELECT | labor_rates:DELETE,SELECT | memberships:SELECT | payments:DELETE,SELECT | plans:SELECT | price_request_lines:SELECT | price_requests:DELETE | profiles:SELECT'
+  = 'amendment_items:DELETE,SELECT | amendments:DELETE,SELECT | audit_log:SELECT | catalog_items:DELETE,SELECT | clients:DELETE,SELECT | company_profiles:SELECT | invoices:DELETE,SELECT | item_progress:SELECT | labor_rates:DELETE,SELECT | memberships:SELECT | payments:DELETE,SELECT | plans:SELECT | price_request_lines:SELECT | price_requests:DELETE | profiles:SELECT'
     || ' | proformas:DELETE,SELECT | progress_steps:DELETE,SELECT | project_expenses:DELETE,SELECT | project_images:DELETE,SELECT | project_phases:DELETE,SELECT | projects:DELETE,SELECT'
     || ' | quote_items:DELETE,SELECT | quote_sections:DELETE,SELECT | quote_template_items:DELETE,SELECT | quote_templates:DELETE,SELECT | quote_translations:DELETE,SELECT | quotes:DELETE,SELECT | site_logs:DELETE,SELECT | site_snags:DELETE,SELECT | support_messages:SELECT'
     || ' | support_threads:SELECT | tenant_glossary:DELETE,SELECT | tenants:SELECT',
@@ -105,7 +105,11 @@ select test.ok(
       where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('INSERT', 'UPDATE')
         and table_name <> 'zz_future_tbl'
       group by table_name, privilege_type) t)
-  = 'catalog_items.INSERT=category,id,label,label_en,tenant_id,unit,unit_price'
+  = 'amendment_items.INSERT=amendment_id,base_item_id,id,label,position,qty,sign,tenant_id,unit,unit_price'
+    || ' | amendment_items.UPDATE=base_item_id,label,position,qty,sign,unit,unit_price'
+    || ' | amendments.INSERT=created_by,id,issued_on,quote_id,reason,tenant_id,title'
+    || ' | amendments.UPDATE=accepted_on,issued_on,reason,status,title'
+    || ' | catalog_items.INSERT=category,id,label,label_en,tenant_id,unit,unit_price'
     || ' | catalog_items.UPDATE=category,label,label_en,unit,unit_price'
     || ' | clients.INSERT=address,email,id,name,notes,phone,tax_id,tenant_id'
     || ' | clients.UPDATE=address,deleted_at,email,name,notes,phone,tax_id'

@@ -43,6 +43,7 @@ export interface Database {
           suspended_at: string | null;
           quote_seq: number;
           invoice_seq: number;
+          amendment_seq: number;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -686,6 +687,48 @@ export interface Database {
         Update: { log_on?: string; weather?: 'sun' | 'cloud' | 'rain' | 'storm' | null; workers?: number | null; summary?: string; issues?: string | null };
         Relationships: [];
       };
+      amendments: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          quote_id: string;
+          number: string;
+          title: string;
+          reason: string | null;
+          status: 'draft' | 'accepted' | 'rejected' | 'void';
+          currency: string;
+          tva_rate: number;
+          issued_on: string;
+          accepted_on: string | null;
+          subtotal: number;
+          tax_amount: number;
+          total: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: { id?: string; tenant_id: string; quote_id: string; title: string; reason?: string | null; issued_on?: string; created_by: string };
+        Update: { title?: string; reason?: string | null; issued_on?: string; status?: 'draft' | 'accepted' | 'rejected' | 'void'; accepted_on?: string | null };
+        Relationships: [];
+      };
+      amendment_items: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          amendment_id: string;
+          position: number;
+          label: string;
+          unit: string;
+          qty: number;
+          unit_price: number;
+          sign: 1 | -1;
+          base_item_id: string | null;
+          created_at: string;
+        };
+        Insert: { id?: string; tenant_id: string; amendment_id: string; position?: number; label: string; unit?: string; qty?: number; unit_price?: number; sign?: 1 | -1; base_item_id?: string | null };
+        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; sign?: 1 | -1; base_item_id?: string | null };
+        Relationships: [];
+      };
       project_images: {
         Row: { project_id: string; tenant_id: string; image: string; created_by: string | null; created_at: string; updated_at: string };
         Insert: { project_id: string; tenant_id: string; image: string; created_by: string };
@@ -828,6 +871,7 @@ export interface Database {
     Enums: {
       tenant_role: TenantRole;
       quote_status: QuoteStatus;
+      amendment_status: 'draft' | 'accepted' | 'rejected' | 'void';
       thread_status: ThreadStatus;
       author_kind: AuthorKind;
     };

@@ -29,3 +29,4 @@ export * from './situation';
 export * from './quote-table';
 export * from './site-journal';
 export * from './project-image';
+export * from './amendment';
