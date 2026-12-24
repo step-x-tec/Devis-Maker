@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { session, HOST, PORT, IDS } = require('./supabase-mock.cjs') as { session: () => unknown; HOST: string; PORT: number; IDS: Record<string, string> };
@@ -53,4 +53,22 @@ export async function waitHydrated(page: Page, selector: string) {
     const el = document.querySelector(sel);
     return !!el && Object.keys(el).some((k) => k.startsWith('__reactProps'));
   }, selector);
+}
+
+const NOW = '2026-12-20T08:00:00.000Z';
+export const AMENDMENT = { id: '88888888-8888-4888-8888-888888888888', plus: '99999999-9999-4999-8999-999999999991', minus: '99999999-9999-4999-8999-999999999992' };
+
+/**
+ * Avenant ACCEPTÉ du devis de départ : une plus-value (10 m² × 50 000) et une moins-value (1 × 100 000) → HT +400 000, TTC +472 000
+ * (les montants sont posés tels que la base les aurait calculés : le faux serveur ne rejoue pas les triggers). Marché = 3 540 000 + 472 000.
+ */
+export async function seedAcceptedAmendment(request: APIRequestContext) {
+  const post = (table: string, rows: unknown[]) => request.post(`${MOCK_URL}/__seed/${table}`, { data: rows });
+  await post('amendments', [
+    { id: AMENDMENT.id, tenant_id: IDS.tenant, quote_id: IDS.quote, number: 'AV-2026-0001', title: 'Terrasse en plus, peinture en moins', reason: 'Demande du client', status: 'accepted', currency: 'XOF', tva_rate: 18, issued_on: '2026-12-10', accepted_on: '2026-12-12', subtotal: 400000, tax_amount: 72000, total: 472000, created_by: IDS.user, created_at: NOW, updated_at: NOW },
+  ]);
+  const line = (id: string, position: number, label: string, unit: string, qty: number, unit_price: number, sign: 1 | -1) => ({
+    id, tenant_id: IDS.tenant, amendment_id: AMENDMENT.id, position, label, unit, qty, unit_price, sign, base_item_id: null, pct: 0, note: null, done_on: null, qty_purchased: 0, qty_used: 0, created_at: NOW,
+  });
+  await post('amendment_items', [line(AMENDMENT.plus, 1, 'Dalle de terrasse', 'm²', 10, 50000, 1), line(AMENDMENT.minus, 2, 'Peinture des chambres', 'u', 1, 100000, -1)]);
 }
