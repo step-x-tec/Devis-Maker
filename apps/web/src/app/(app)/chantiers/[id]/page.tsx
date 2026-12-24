@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getTenantContext } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/paginate';
+import { loadQuoteAmendments } from '@/lib/amendment-data';
 import { ProjectDetail } from '@/components/projects/project-detail';
 
 export const metadata: Metadata = { title: 'Chantier' };
@@ -19,7 +20,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   if (!project.data) notFound();
   const quoteId = project.data.quote_id;
 
-  const [quote, items, progress, phases, steps, expenses, rates, invoices, logs, snags] = await Promise.all([
+  const [quote, items, progress, phases, steps, expenses, rates, invoices, logs, snags, amendments] = await Promise.all([
     supabase.from('quotes').select('id,number,title,discount_pct,currency,total,status').eq('id', quoteId).eq('tenant_id', tenantId).maybeSingle(),
     fetchAll((from, to) => supabase.from('quote_items').select('*').eq('quote_id', quoteId).order('position').order('created_at').order('id').range(from, to)),
     fetchAll((from, to) => supabase.from('item_progress').select('*').eq('project_id', id).order('item_id').range(from, to)),
@@ -34,6 +35,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
     fetchAll((from, to) => supabase.from('invoices').select('*').eq('quote_id', quoteId).order('position').order('created_at').order('id').range(from, to)),
     fetchAll((from, to) => supabase.from('site_logs').select('*').eq('project_id', id).order('log_on', { ascending: false }).order('created_at', { ascending: false }).order('id').range(from, to)),
     fetchAll((from, to) => supabase.from('site_snags').select('*').eq('project_id', id).order('raised_on', { ascending: false }).order('created_at', { ascending: false }).order('id').range(from, to)),
+    loadQuoteAmendments(supabase, quoteId),
   ]);
   const issuedIds = invoices.filter((i) => i.status === 'issued').map((i) => i.id);
   const payments = issuedIds.length
@@ -59,6 +61,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       initialRates={rates.data ?? []}
       initialInvoices={invoices}
       initialPayments={payments}
+      initialAmendments={amendments}
     />
   );
 }

@@ -1,5 +1,5 @@
 import 'server-only';
-import { summarizeProject } from '@devispro/core';
+import { summarizeProject, type AmendmentProgressLine } from '@devispro/core';
 import { fetchAll } from './paginate';
 
 /** Client Supabase serveur : seule la lecture est utilisée. */
@@ -14,9 +14,9 @@ export interface SituationProgress {
 
 /**
  * Avancement du chantier lié au devis, pour proposer une facture de situation. `null` : pas de chantier démarré (rien à facturer à l'avancement).
- * Même calcul que la fiche chantier (`summarizeProject`) : le montant proposé suit exactement l'avancement que l'artisan y voit.
+ * Même calcul que la fiche chantier (`summarizeProject`, avenants acceptés compris) : le montant proposé suit exactement l'avancement que l'artisan y voit.
  */
-export async function loadSituationProgress(supabase: Reader, tenantId: string, quoteId: string, tvaRate: number, discountPct: number): Promise<SituationProgress | null> {
+export async function loadSituationProgress(supabase: Reader, tenantId: string, quoteId: string, tvaRate: number, discountPct: number, amendmentLines: readonly AmendmentProgressLine[] = []): Promise<SituationProgress | null> {
   const project = await supabase.from('projects').select('id').eq('quote_id', quoteId).eq('tenant_id', tenantId).maybeSingle();
   if (project.error) throw new Error(project.error.message);
   if (!project.data) return null;
@@ -34,6 +34,7 @@ export async function loadSituationProgress(supabase: Reader, tenantId: string, 
     progress.map((p) => ({ item_id: p.item_id, pct: Number(p.pct) })),
     [],
     discountPct,
+    amendmentLines,
   );
   return { earnedHT: summary.earnedHT, progressPct: summary.progressPct, tvaRate };
 }

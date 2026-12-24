@@ -82,6 +82,19 @@ export interface ExpenseRow {
   kind: ComponentKind;
   amount: number;
 }
+/**
+ * Ligne d'un avenant ACCEPTÉ (migration 0021/0022). Une plus-value (sign = 1) ajoute de la valeur au marché et s'avance comme
+ * une ligne du devis ; une moins-value (sign = −1) retire de la valeur au marché sans avancement. Pas de remise sur un avenant,
+ * pas de sous-détail de prix : le budget d'achat et son taux de couverture ne concernent que le devis d'origine.
+ */
+export interface AmendmentProgressLine {
+  id: string;
+  qty: number;
+  unit_price: number;
+  sign: 1 | -1;
+  /** Avancement 0–100 (toujours 0 pour une moins-value). */
+  pct: number;
+}
 
 export interface ProjectSummary {
   /** Montant du marché HT = sous-total du devis − remise. */
@@ -138,6 +151,7 @@ export function summarizeProject(
   progress: readonly ProgressRow[],
   expenses: readonly ExpenseRow[],
   discountPct: number,
+  amendmentLines: readonly AmendmentProgressLine[] = [],
 ): ProjectSummary {
   const pctByItem = new Map<string, bigint>();
   for (const p of progress) pctByItem.set(p.item_id, BigInt(Math.round(clampPct(p.pct) * 100))); // centièmes de %
@@ -172,8 +186,27 @@ export function summarizeProject(
 
   const disc = toCents(discountPct);
   const net = (v: bigint) => v - divRound(v * disc, 10000n);
-  const contract = net(subtotal);
-  const earned = net(earnedSub);
+  let contract = net(subtotal);
+  let earned = net(earnedSub);
+
+  // Avenants acceptés : le marché = devis + plus-values − moins-values ; la valeur réalisée ne dépasse jamais le marché
+  if (amendmentLines.length > 0) {
+    let plus = 0n;
+    let minus = 0n;
+    let earnedPlus = 0n;
+    for (const l of amendmentLines) {
+      const v = divRound(toMilli(Math.max(l.qty, 0)) * toCents(Math.max(l.unit_price, 0)), 1000n);
+      if (l.sign === -1) minus += v;
+      else {
+        plus += v;
+        earnedPlus += divRound(v * BigInt(Math.round(clampPct(l.pct) * 100)), 10000n);
+      }
+    }
+    contract = contract + plus - minus;
+    if (contract < 0n) contract = 0n;
+    earned += earnedPlus;
+    if (earned > contract) earned = contract;
+  }
 
   const spent = zeroKinds();
   for (const e of expenses) spent[e.kind] += toCents(e.amount);
@@ -182,7 +215,9 @@ export function summarizeProject(
   const plannedTotal = planned.material + planned.labor + planned.equipment + planned.other;
 
   let progressPct = 0;
-  if (items.length > 0) {
+  if (amendmentLines.length > 0 && contract > 0n) {
+    progressPct = Number(divRound(earned * 10000n, contract)) / 100;
+  } else if (items.length > 0) {
     progressPct =
       subtotal > 0n
         ? Number(divRound(earnedSub * 10000n, subtotal)) / 100
@@ -193,7 +228,7 @@ export function summarizeProject(
   return {
     contractHT: fromCents(contract),
     earnedHT: fromCents(earned),
-    remainingHT: fromCents(contract - earned),
+    remainingHT: fromCents(contract - earned > 0n ? contract - earned : 0n),
     progressPct: clampPct(progressPct),
     spent: fromCents(spentTotal),
     spentByKind: outKinds(spent),

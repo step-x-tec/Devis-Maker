@@ -5,7 +5,7 @@ import { Check, CircleCheck, Copy, FileDown, FileUp, Languages, LayoutTemplate, 
 import { Ribbon, RibbonButton, RibbonGroup, ribbonItemClass } from '@devispro/ui';
 import type { QuoteStatus } from '@devispro/core';
 import type { TranslationStatus } from '../translation-status';
-import { BillingLink, PriceRequestsLink, ProformaLink } from './billing-link';
+import { AmendmentsLink, BillingLink, PriceRequestsLink, ProformaLink } from './billing-link';
 import { ProjectLink } from './project-link';
 
 /**
@@ -69,6 +69,7 @@ export function EditorRibbon(p: {
           {p.status === 'accepted' ? (
             <>
               <BillingLink quoteId={p.quoteId} />
+              <AmendmentsLink quoteId={p.quoteId} />
               <ProjectLink quoteId={p.quoteId} title={p.title} canWrite={p.canWrite} projectId={p.projectId} onStarted={p.onStarted} />
             </>
           ) : null}

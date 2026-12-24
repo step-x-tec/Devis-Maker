@@ -19,6 +19,8 @@ export interface BillingQuote {
   title: string;
   total: number;
   tax_amount: number;
+  /** Avenants acceptés compris dans `total` / `tax_amount` (le marché = devis + avenants). */
+  amendmentCount?: number;
   currency: string;
   status: string;
   clientName: string | null;
@@ -74,7 +76,7 @@ export function BillingView({
         description={`${quote.title}${quote.clientName ? ` · ${quote.clientName}` : ''}`}
       />
 
-      <BillingGuideCard guide={guide} currency={quote.currency} quoteTotal={quote.total} hasInvoices={live.length > 0} />
+      <BillingGuideCard guide={guide} currency={quote.currency} quoteTotal={quote.total} amendmentCount={quote.amendmentCount ?? 0} hasInvoices={live.length > 0} />
 
       <div className="space-y-4">
         {live.length === 0 ? (

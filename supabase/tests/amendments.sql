@@ -197,6 +197,33 @@ insert into public.amendment_items (id, tenant_id, amendment_id, position, label
 select test.ok((select total = -826000 from public.amendments where id = :'a4'), 'moins-value de 700 000 HT : −826 000 TTC');
 select test.throws(format($$update public.amendments set status = 'accepted' where id = %L$$, :'a4'), 'marché 914 499,96 < facturé 1 100 000', 'amendment_below_invoiced');
 
+-- ---------------------------------------------------------------------
+-- Avancement des lignes d'un avenant accepté (migration 0022)
+-- ---------------------------------------------------------------------
+update public.amendment_items set pct = 40, note = 'Coffrage fait', qty_purchased = 3, qty_used = 1.5 where id = :'s1';
+select test.ok((select pct = 40 and note = 'Coffrage fait' and qty_purchased = 3 and qty_used = 1.5 and done_on is null from public.amendment_items where id = :'s1'), 'avancement saisi sur un avenant accepté');
+update public.amendment_items set pct = 100 where id = :'s1';
+select test.ok((select done_on = current_date from public.amendment_items where id = :'s1'), 'date de réalisation posée à 100 %');
+update public.amendment_items set pct = 60 where id = :'s1';
+select test.ok((select done_on is null from public.amendment_items where id = :'s1'), 'date de réalisation effacée sous 100 %');
+select test.ok((select total = 560499.96 from public.amendments where id = :'a1'), 'l''avancement ne change aucun montant');
+select test.throws(format($$update public.amendment_items set pct = 10 where id = %L$$, :'s2'), 'une moins-value n''a pas d''avancement', 'amendment_items_progress_only_plus');
+select test.throws(format($$update public.amendment_items set pct = 101 where id = %L$$, :'s1'), 'avancement > 100 refusé', 'amendment_items_pct_check');
+select test.throws(format($$update public.amendment_items set qty_used = -1 where id = %L$$, :'s1'), 'quantité utilisée négative refusée', 'amendment_items_qty_used_check');
+select test.throws(format($$update public.amendment_items set qty = 99, pct = 70 where id = %L$$, :'s1'), 'avenant accepté : le contenu reste figé même avec l''avancement', 'amendment_locked');
+select test.throws(format($$update public.amendments set status = 'void' where id = %L$$, :'a1'), 'avenant avec travaux enregistrés : non annulable', 'amendment_has_progress');
+insert into public.amendment_items (id, tenant_id, amendment_id, position, label, qty, unit_price) values (:'s6', :'ta', :'a3', 1, 'Brouillon', 1, 10);
+select test.throws(format($$update public.amendment_items set pct = 10 where id = %L$$, :'s6'), 'brouillon : pas d''avancement', 'progress_not_allowed');
+select test.throws(format($$insert into public.amendment_items (tenant_id, amendment_id, label, qty, unit_price, pct) values (%L, %L, 'x', 1, 1, 50)$$, :'ta', :'a3'), 'l''avancement ne s''écrit pas à la création', 'permission denied');
+delete from public.amendment_items where id = :'s6';
+select test.login(:'vic');
+select test.affects(format($$update public.amendment_items set pct = 90 where id = %L$$, :'s1'), 0, 'lecteur : n''écrit pas l''avancement');
+select test.login(:'bob');
+select test.affects(format($$update public.amendment_items set pct = 90 where id = %L$$, :'s1'), 0, 'autre entreprise : n''écrit pas l''avancement');
+select test.login(:'alice');
+update public.amendment_items set pct = 0, note = null, qty_purchased = 0, qty_used = 0 where id = :'s1';
+select test.ok((select pct = 0 and done_on is null from public.amendment_items where id = :'s1'), 'avancement remis à zéro');
+
 -- Refusé → brouillon → refusé → suppression
 insert into public.amendments (id, tenant_id, quote_id, title, created_by) values (:'a5', :'ta', :'q1', 'Option piscine', :'alice');
 insert into public.amendment_items (id, tenant_id, amendment_id, position, label, qty, unit_price) values (:'s5', :'ta', :'a5', 1, 'Piscine', 1, 100);

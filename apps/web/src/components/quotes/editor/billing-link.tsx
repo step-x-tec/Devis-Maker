@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { FileCheck2, Receipt, Send } from 'lucide-react';
+import { FileCheck2, FileDiff, Receipt, Send } from 'lucide-react';
 import { ribbonItemClass } from '@devispro/ui';
 
 /** Sur un devis accepté : accès à l'échéancier (acomptes, solde) et aux encaissements. */
@@ -25,6 +25,15 @@ export function PriceRequestsLink({ quoteId }: { quoteId: string }) {
   return (
     <Link href={`/devis/${quoteId}/prix`} className={ribbonItemClass()}>
       <Send aria-hidden /> Demande de prix
+    </Link>
+  );
+}
+
+/** Sur un devis accepté : avenants (travaux en plus ou en moins) qui font évoluer le marché sans toucher au devis. */
+export function AmendmentsLink({ quoteId }: { quoteId: string }) {
+  return (
+    <Link href={`/devis/${quoteId}/avenants`} className={ribbonItemClass()}>
+      <FileDiff aria-hidden /> Avenants
     </Link>
   );
 }

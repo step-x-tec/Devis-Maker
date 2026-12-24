@@ -27,7 +27,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
-import type { ComponentKind, InvoiceState, ProformaStatus, ProjectStatus, QuoteStatus, SnagStatus, ThreadStatus, Weather } from '@devispro/core';
+import type { AmendmentStatus, ComponentKind, InvoiceState, ProformaStatus, ProjectStatus, QuoteStatus, SnagStatus, ThreadStatus, Weather } from '@devispro/core';
 
 /**
  * Icônes des états et des natures, au même endroit que leurs couleurs : un état = toujours la même icône, partout.
@@ -54,6 +54,9 @@ export const INVOICE_STATE_ICON: Record<InvoiceState, LucideIcon> = {
 };
 
 export const PROFORMA_STATUS_ICON: Record<ProformaStatus, LucideIcon> = { draft: FilePen, issued: FileCheck2, converted: CheckCheck, void: Ban };
+
+/** Avenant au devis : brouillon → accepté (accord du client marqué à la main) ; refusé ; annulé. */
+export const AMENDMENT_STATUS_ICON: Record<AmendmentStatus, LucideIcon> = { draft: FilePen, accepted: CircleCheck, rejected: CircleX, void: Ban };
 
 export const PRICE_REQUEST_STATE_ICON: Record<'open' | 'expired' | 'submitted' | 'applied' | 'revoked', LucideIcon> = {
   open: Hourglass,

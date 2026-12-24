@@ -146,8 +146,8 @@ export interface PrintDoc {
   /** Lots dans l'ordre d'impression ; `null` quand le devis n'a aucun lot (alors, articles puis main d'œuvre). */
   groups: PrintGroup[] | null;
   numbering: NumberingStyle;
-  /** `proforma` : le titre devient « Facture pro forma » et `notice` porte la mention « sans valeur de facture ». */
-  kind: 'quote' | 'proforma';
+  /** `proforma` : le titre devient « Facture pro forma » et `notice` porte la mention « sans valeur de facture ». `amendment` : « Avenant », montants signés. */
+  kind: 'quote' | 'proforma' | 'amendment';
   notice: string | null;
   /** Sous-totaux des deux sections ; `hasLabor` : la main d'œuvre est présentée à part. */
   sections: { hasLabor: boolean; articles: number; labor: number };
@@ -189,8 +189,10 @@ export interface PrintProfileInput {
 export interface PrintSource {
   lang: DocLang;
   /** Absent = devis. Pro forma : `quote.number` est le numéro PF-… et `reference` celui du devis d'origine. */
-  kind?: 'quote' | 'proforma';
+  kind?: 'quote' | 'proforma' | 'amendment';
   reference?: string | null;
+  /** Mention imprimée sous le document (avenant : rappel du nouveau montant du marché) ; prime sur celle de la pro forma. */
+  notice?: string | null;
   tenantName: string;
   profile: PrintProfileInput | null;
   client: { name: string; address: string | null; phone: string | null; email: string | null; tax_id: string | null } | null;
@@ -210,7 +212,7 @@ export interface PrintSource {
     tax_amount: number | string;
     total: number | string;
   };
-  items: Array<{ id: string; label: string; unit: string; qty: number | string; unit_price: number | string; breakdown: unknown; kind?: 'article' | 'labor'; pct?: number | string | null; position?: number; section_id?: string | null; client_supplied?: boolean | null }>;
+  items: Array<{ id: string; label: string; unit: string; qty: number | string; unit_price: number | string; breakdown: unknown; kind?: 'article' | 'labor'; pct?: number | string | null; position?: number; section_id?: string | null; client_supplied?: boolean | null; /** Avenant : −1 = moins-value (prix et montant imprimés en négatif ; le calcul des lignes reste sur des valeurs positives). */ sign?: 1 | -1 }>;
   /** Lots du devis (titres non traduits : ce sont les mots de l'artisan). */
   sections?: Array<{ id: string; title: string; position: number }>;
   /** Traduction relue ou non : appliquée si fournie (titre, conditions, désignations). Les montants ne changent jamais. */
@@ -219,6 +221,7 @@ export interface PrintSource {
   override?: Partial<{ template: PrintTemplateId; signature: boolean; words: boolean; breakdown: boolean }>;
 }
 
+const lowerFirst = (t: string) => (t ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 const clean = (v: string | null | undefined): string | null => {
   const t = v?.trim();
   return t ? t : null;
@@ -227,7 +230,12 @@ const clean = (v: string | null | undefined): string | null => {
 export function buildPrintDoc(src: PrintSource): PrintDoc {
   const { lang, profile, quote } = src;
   const isProforma = src.kind === 'proforma';
-  const L = isProforma ? { ...DOC_LABELS[lang], quote: DOC_LABELS[lang].proforma, amountWordsLead: DOC_LABELS[lang].proformaWordsLead } : DOC_LABELS[lang];
+  const isAmendment = src.kind === 'amendment';
+  const L = isProforma
+    ? { ...DOC_LABELS[lang], quote: DOC_LABELS[lang].proforma, amountWordsLead: DOC_LABELS[lang].proformaWordsLead }
+    : isAmendment
+      ? { ...DOC_LABELS[lang], quote: DOC_LABELS[lang].amendment, amountWordsLead: DOC_LABELS[lang].amendmentWordsLead }
+      : DOC_LABELS[lang];
   const tr = src.translation;
   const trItems = new Map((tr?.items ?? []).map((i) => [i.id, i]));
 
@@ -251,6 +259,7 @@ export function buildPrintDoc(src: PrintSource): PrintDoc {
     const unitPrice = Number(it.unit_price);
     const t = trItems.get(it.id);
     const supplied = it.kind !== 'labor' && !!it.client_supplied;
+    const sgn = isAmendment && it.sign === -1 ? -1 : 1;
     const bd = supplied ? null : parseBreakdown(it.breakdown);
     let breakdown: PrintBreakdown | null = null;
     if (bd && bd.components.length > 0) {
@@ -275,8 +284,8 @@ export function buildPrintDoc(src: PrintSource): PrintDoc {
       clientSupplied: supplied,
       qty,
       unit: lang === 'en' ? translateUnit(it.unit) : it.unit,
-      unitPrice,
-      total,
+      unitPrice: unitPrice * sgn,
+      total: total * sgn,
       breakdown,
     };
   };
@@ -319,8 +328,8 @@ export function buildPrintDoc(src: PrintSource): PrintDoc {
     lines,
     groups: hasLots ? printGroups : null,
     numbering,
-    kind: isProforma ? 'proforma' : 'quote',
-    notice: isProforma ? `${DOC_LABELS[lang].proformaNotice}${src.reference ? ` ${DOC_LABELS[lang].quoteRef} ${src.reference}.` : ''}` : null,
+    kind: isProforma ? 'proforma' : isAmendment ? 'amendment' : 'quote',
+    notice: src.notice !== undefined ? src.notice : isProforma ? `${DOC_LABELS[lang].proformaNotice}${src.reference ? ` ${DOC_LABELS[lang].quoteRef} ${src.reference}.` : ''}` : null,
     sections: { hasLabor: lines.some((l) => l.kind === 'labor'), articles: amounts.articles, labor: amounts.labor },
     totals: {
       subtotal: Number(quote.subtotal),
@@ -330,7 +339,8 @@ export function buildPrintDoc(src: PrintSource): PrintDoc {
       tax: Number(quote.tax_amount),
       total,
     },
-    amountWords: amountInWords(total, quote.currency, lang),
+    // Un avenant peut être négatif : « Moins … » devant le montant de la valeur absolue
+    amountWords: total < 0 && isAmendment ? `${DOC_LABELS[lang].minus} ${lowerFirst(amountInWords(-total, quote.currency, lang))}`.trim() : amountInWords(total, quote.currency, lang),
     options: {
       template: src.override?.template ?? resolvePrintTemplate(profile?.template),
       accent,

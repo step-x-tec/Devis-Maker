@@ -1,5 +1,6 @@
 import type { ReportData, ReportExpense, ReportInvoice, ReportItem, ReportPayment, ReportProgress, ReportProject, ReportQuote } from '@devispro/core';
 import { fetchAll } from './paginate';
+import { loadAcceptedAmendments } from './amendment-data';
 
 /** Client Supabase (serveur) : seule la lecture est utilisée. */
 type Reader = { from: (table: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -64,9 +65,15 @@ export async function loadReportData(supabase: Reader, tenantId: string): Promis
     ),
   ]);
 
+  // Marché = devis + avenants acceptés : le total d'un devis accepté inclut ses avenants (chiffre d'affaires, reste à encaisser)
+  const amendments = await loadAcceptedAmendments(supabase, acceptedIds);
+  const amendedTotal = new Map<string, number>();
+  for (const a of amendments.amendments) amendedTotal.set(a.quote_id, Math.round(((amendedTotal.get(a.quote_id) ?? 0) + a.total) * 100) / 100);
+
   return {
     projects,
-    quotes: quotes.map((q) => ({ ...q, discount_pct: n(q.discount_pct), total: n(q.total) })),
+    quotes: quotes.map((q) => ({ ...q, discount_pct: n(q.discount_pct), total: Math.round((n(q.total) + (amendedTotal.get(q.id) ?? 0)) * 100) / 100 })),
+    amendmentLines: amendments.lines.map((l) => ({ id: l.id, quote_id: l.quote_id, qty: l.qty, unit_price: l.unit_price, sign: l.sign, pct: l.pct })),
     items: itemChunks.flat().map((i) => ({ ...i, qty: n(i.qty), unit_price: n(i.unit_price), pct: i.pct == null ? null : n(i.pct) })),
     progress: progressChunks.flat().map((p) => ({ ...p, pct: n(p.pct), qty_purchased: n(p.qty_purchased), qty_used: n(p.qty_used) })),
     expenses: expenseChunks.flat().map((e) => ({ project_id: e.project_id, incurred_on: e.incurred_on, kind: e.kind, label: e.label, unit: e.unit, supplier: e.supplier, amount: n(e.amount), qty: e.qty == null ? null : n(e.qty) })),

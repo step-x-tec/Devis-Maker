@@ -43,6 +43,14 @@ export interface DocLabels {
   proformaNotice: string;
   /** Phrase du montant en lettres pour une pro forma (« Arrêtée la présente… »). */
   proformaWordsLead: string;
+  /** Avenant : titre du document, phrase du montant en lettres, « moins » (total négatif), rappel du marché, devis d'origine. */
+  amendment: string;
+  amendmentWordsLead: string;
+  minus: string;
+  amendmentMarket: string;
+  amendmentOf: string;
+  amendmentPlus: string;
+  amendmentMinus: string;
   quoteRef: string;
   otherLines: string;
   ofArticles: string;
@@ -93,6 +101,13 @@ export const DOC_LABELS: Record<DocLang, DocLabels> = {
     proforma: 'Facture pro forma',
     proformaNotice: 'Document sans valeur de facture : la facture définitive sera établie à l’exécution de la commande.',
     proformaWordsLead: 'Arrêtée la présente facture pro forma à la somme de',
+    amendment: 'Avenant',
+    amendmentWordsLead: 'Arrêté le présent avenant à la somme de',
+    minus: 'Moins',
+    amendmentMarket: 'Montant du marché après cet avenant (devis et avenants acceptés)',
+    amendmentOf: 'Avenant au devis',
+    amendmentPlus: 'Plus-value',
+    amendmentMinus: 'Moins-value',
     quoteRef: 'Réf. devis',
     otherLines: 'Autres prestations',
     ofArticles: 'des articles',
@@ -139,6 +154,13 @@ export const DOC_LABELS: Record<DocLang, DocLabels> = {
     proforma: 'Proforma invoice',
     proformaNotice: 'This proforma invoice is not a tax invoice: the final invoice will be issued when the order is fulfilled.',
     proformaWordsLead: 'This proforma invoice is closed at the sum of',
+    amendment: 'Amendment',
+    amendmentWordsLead: 'This amendment is closed at the sum of',
+    minus: 'Minus',
+    amendmentMarket: 'Contract value after this amendment (quote and accepted amendments)',
+    amendmentOf: 'Amendment to quote',
+    amendmentPlus: 'Addition',
+    amendmentMinus: 'Deduction',
     quoteRef: 'Quote ref.',
     otherLines: 'Other items',
     ofArticles: 'of materials',

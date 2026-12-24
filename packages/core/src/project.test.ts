@@ -176,3 +176,34 @@ describe('chantier avec main d\'œuvre isolée', () => {
     expect(s.progressPct).toBe(76.67);
   });
 });
+
+describe('summarizeProject — avenants acceptés', () => {
+  const items = [{ id: 'i1', qty: 1, unit_price: 1_000_000 }];
+  it('sans avenant : résultat inchangé', () => {
+    const a = summarizeProject(items, [{ item_id: 'i1', pct: 50 }], [], 0);
+    const b = summarizeProject(items, [{ item_id: 'i1', pct: 50 }], [], 0, []);
+    expect(b).toEqual(a);
+    expect(a).toMatchObject({ contractHT: 1_000_000, earnedHT: 500_000, remainingHT: 500_000, progressPct: 50 });
+  });
+  it('plus-value avancée + moins-value : marché 1 400 000, réalisé 700 000', () => {
+    const s = summarizeProject(items, [{ item_id: 'i1', pct: 50 }], [{ kind: 'material', amount: 300_000 }], 0, [
+      { id: 'a1', qty: 1, unit_price: 500_000, sign: 1, pct: 40 },
+      { id: 'a2', qty: 1, unit_price: 100_000, sign: -1, pct: 0 },
+    ]);
+    expect(s).toMatchObject({ contractHT: 1_400_000, earnedHT: 700_000, remainingHT: 700_000, progressPct: 50, marginToDate: 400_000 });
+  });
+  it('remise du devis : elle ne s’applique pas à l’avenant', () => {
+    const s = summarizeProject(items, [{ item_id: 'i1', pct: 100 }], [], 10, [{ id: 'a1', qty: 2, unit_price: 100_000, sign: 1, pct: 50 }]);
+    expect(s.contractHT).toBe(900_000 + 200_000);
+    expect(s.earnedHT).toBe(900_000 + 100_000);
+  });
+  it('la valeur réalisée ne dépasse jamais le marché (moins-value sur un devis déjà fini)', () => {
+    const s = summarizeProject(items, [{ item_id: 'i1', pct: 100 }], [], 0, [{ id: 'a2', qty: 1, unit_price: 200_000, sign: -1, pct: 0 }]);
+    expect(s).toMatchObject({ contractHT: 800_000, earnedHT: 800_000, remainingHT: 0, progressPct: 100 });
+  });
+  it('arrondi au centime comme la base : 3 × 33,33 à 33,33 %', () => {
+    const s = summarizeProject([], [], [], 0, [{ id: 'a1', qty: 3, unit_price: 33.33, sign: 1, pct: 33.33 }]);
+    expect(s.contractHT).toBe(99.99);
+    expect(s.earnedHT).toBe(33.33);
+  });
+});

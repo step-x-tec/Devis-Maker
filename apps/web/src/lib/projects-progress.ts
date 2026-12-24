@@ -1,5 +1,6 @@
 import { projectsProgress } from '@devispro/core';
 import { fetchAll } from './paginate';
+import { linesByQuote, loadAcceptedAmendments } from './amendment-data';
 
 /** Client Supabase (serveur ou navigateur) : seule la lecture est utilisée. */
 type Reader = { from: (table: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -17,7 +18,7 @@ export async function loadProjectsProgress(
 ): Promise<Record<string, number>> {
   if (projects.length === 0) return {};
   const chunk = <T,>(xs: T[]) => Array.from({ length: Math.ceil(xs.length / CHUNK) }, (_, i) => xs.slice(i * CHUNK, (i + 1) * CHUNK));
-  const [itemChunks, progressChunks] = await Promise.all([
+  const [itemChunks, progressChunks, amendments] = await Promise.all([
     Promise.all(
       chunk(projects.map((p) => p.quote_id)).map((ids) =>
         fetchAll<{ id: string; quote_id: string; qty: number; unit_price: number; kind: 'article' | 'labor'; pct: number | null; client_supplied: boolean }>((from, to) =>
@@ -32,6 +33,7 @@ export async function loadProjectsProgress(
         ),
       ),
     ),
+    loadAcceptedAmendments(supabase, projects.map((p) => p.quote_id)),
   ]);
   const discount = new Map(quotes.map((q) => [q.id, Number(q.discount_pct)]));
   return projectsProgress(
@@ -39,5 +41,6 @@ export async function loadProjectsProgress(
     itemChunks.flat().map((i) => ({ ...i, qty: Number(i.qty), unit_price: Number(i.unit_price), pct: i.pct == null ? null : Number(i.pct) })),
     progressChunks.flat().map((r) => ({ ...r, pct: Number(r.pct) })),
     discount,
+    linesByQuote(amendments.lines),
   );
 }

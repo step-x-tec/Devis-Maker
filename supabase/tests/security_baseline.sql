@@ -106,7 +106,7 @@ select test.ok(
         and table_name <> 'zz_future_tbl'
       group by table_name, privilege_type) t)
   = 'amendment_items.INSERT=amendment_id,base_item_id,id,label,position,qty,sign,tenant_id,unit,unit_price'
-    || ' | amendment_items.UPDATE=base_item_id,label,position,qty,sign,unit,unit_price'
+    || ' | amendment_items.UPDATE=base_item_id,done_on,label,note,pct,position,qty,qty_purchased,qty_used,sign,unit,unit_price'
     || ' | amendments.INSERT=created_by,id,issued_on,quote_id,reason,tenant_id,title'
     || ' | amendments.UPDATE=accepted_on,issued_on,reason,status,title'
     || ' | catalog_items.INSERT=category,id,label,label_en,tenant_id,unit,unit_price'

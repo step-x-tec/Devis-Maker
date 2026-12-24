@@ -67,6 +67,15 @@ export interface ReportPayment {
   amount: number;
   method: 'cash' | 'mobile_money' | 'bank_transfer' | 'cheque';
 }
+/** Ligne d'un avenant ACCEPTÉ (marché = devis + avenants) ; `ReportQuote.total` inclut déjà le total TTC de ces avenants. */
+export interface ReportAmendmentLine {
+  id: string;
+  quote_id: string;
+  qty: number;
+  unit_price: number;
+  sign: 1 | -1;
+  pct: number;
+}
 export interface ReportData {
   projects: ReportProject[];
   quotes: ReportQuote[];
@@ -76,4 +85,5 @@ export interface ReportData {
   invoices: ReportInvoice[];
   payments: ReportPayment[];
   clients: { id: string; name: string }[];
+  amendmentLines?: ReportAmendmentLine[];
 }

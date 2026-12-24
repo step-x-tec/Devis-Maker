@@ -133,3 +133,43 @@ describe('états et validation', () => {
     expect(friendlyError(new Error('invoice_exceeds_quote'))).toMatch(/marché/);
   });
 });
+
+import { amendmentToPrintSource, buildPrintDoc } from './index';
+
+describe('impression d’un avenant', () => {
+  const base = {
+    amendment: { number: 'AV-2026-0002', title: 'Suppression du carrelage', reason: 'Demande du client', issued_on: '2026-12-24', currency: 'XOF', tva_rate: 18, subtotal: -100000.25, tax_amount: -18000.05, total: -118000.3 },
+    items: [{ id: 's3', label: 'Carrelage non posé', unit: 'm²', qty: 1, unit_price: 100000.25, sign: -1 as const, position: 1 }],
+    quoteNumber: 'DEV-2026-0007',
+    marketTotal: 1061999.7,
+  };
+  const src = amendmentToPrintSource(base, { lang: 'fr', tenantName: 'Alice BTP', style: null, client: null });
+  const doc = buildPrintDoc(src);
+  it('titre « Avenant », montants signés, lignes en moins-value', () => {
+    expect(doc.kind).toBe('amendment');
+    expect(doc.L.quote).toBe('Avenant');
+    expect(doc.quote.number).toBe('AV-2026-0002');
+    expect(doc.quote.title).toBe('Avenant au devis DEV-2026-0007 — Suppression du carrelage');
+    expect(doc.lines[0]).toMatchObject({ label: 'Moins-value — Carrelage non posé', unitPrice: -100000.25, total: -100000.25 });
+    expect(doc.totals).toMatchObject({ subtotal: -100000.25, tax: -18000.05, total: -118000.3, discount: 0 });
+  });
+  it('montant en lettres d’un total négatif : « Moins … »', () => {
+    expect(doc.amountWords.startsWith('Moins ')).toBe(true);
+    expect(doc.amountWords).toMatch(/cent dix-huit mille/);
+  });
+  it('rappel du marché sous le document', () => {
+    expect(doc.notice).toMatch(/Montant du marché après cet avenant/);
+    expect(doc.notice).toMatch(/DEV-2026-0007/);
+  });
+  it('plus-value et anglais', () => {
+    const d = buildPrintDoc(
+      amendmentToPrintSource(
+        { ...base, amendment: { ...base.amendment, subtotal: 500000, tax_amount: 90000, total: 590000 }, items: [{ id: 's1', label: 'Slab', unit: 'u', qty: 1, unit_price: 500000, sign: 1, position: 1 }] },
+        { lang: 'en', tenantName: 'Alice BTP', style: null, client: null },
+      ),
+    );
+    expect(d.L.quote).toBe('Amendment');
+    expect(d.lines[0]!.total).toBe(500000);
+    expect(d.amountWords.startsWith('Minus')).toBe(false);
+  });
+});

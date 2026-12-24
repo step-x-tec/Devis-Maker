@@ -6,11 +6,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Banknote, CalendarDays, ClipboardList, FileText, Flag, ListChecks, NotebookPen, Pencil, Save, Scale, Trash2, TriangleAlert, Wallet, X, type LucideIcon } from 'lucide-react';
 import { Badge, Button, Dialog, Field, Input, PageHeader, RibbonButton, RibbonGroup, Select, TabButton, Textarea, ribbonItemClass, useToast } from '@devispro/ui';
-import { CONFIRM_WORDS, PROJECT_STATUSES, PROJECT_STATUS_LABEL, formatDate, friendlyError, projectSchema, summarizeProject, type ProjectStatus } from '@devispro/core';
+import { CONFIRM_WORDS, PROJECT_STATUSES, PROJECT_STATUS_LABEL, formatDate, friendlyError, marketTotals, projectSchema, summarizeProject, type ProjectStatus } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { ConfirmDialog } from '../confirm-dialog';
 import { BalancePanel } from './balance-panel';
 import { ExpensesPanel } from './expenses-panel';
+import { AmendmentProgress } from './amendment-progress';
 import { ProgressPanel } from './progress-panel';
 import { ReceivedPanel } from './received-panel';
 import type { InvoiceRow, PaymentRow } from '@/lib/billing-queries';
@@ -28,6 +29,8 @@ import {
 } from '@/lib/project-queries';
 import type { LaborRateRow, QuoteItemRow } from '@/lib/queries';
 import { PROJECT_STATUS_ICON } from '@/lib/icons';
+import { useQuoteAmendments } from '@/lib/amendment-queries';
+import type { QuoteAmendments } from '@/lib/amendment-data';
 import { useSiteLogs, useSiteSnags, type SiteLogRow, type SiteSnagRow } from '@/lib/site-journal-queries';
 
 // Onglets chargés à la demande : ils ne pèsent pas sur l'ouverture de la fiche.
@@ -60,6 +63,7 @@ export function ProjectDetail({
   initialRates,
   initialInvoices,
   initialPayments,
+  initialAmendments,
 }: {
   initialProject: ProjectRow;
   quote: { id: string; number: string; title: string; discount_pct: number; currency: string; total: number; status: string };
@@ -73,6 +77,7 @@ export function ProjectDetail({
   initialRates: LaborRateRow[];
   initialInvoices: InvoiceRow[];
   initialPayments: PaymentRow[];
+  initialAmendments: QuoteAmendments;
 }) {
   const { tenantId, currency, canWrite, canDelete } = useTenant();
   const router = useRouter();
@@ -83,6 +88,7 @@ export function ProjectDetail({
   const { data: expenses = [] } = useExpenses(projectId, initialExpenses);
   const { data: logs = [] } = useSiteLogs(projectId, initialLogs);
   const { data: snags = [] } = useSiteSnags(projectId, initialSnags);
+  const { data: amendmentData = initialAmendments } = useQuoteAmendments(quote.id, initialAmendments);
   const update = useUpdateProject(tenantId, projectId);
   const remove = useDeleteProject(tenantId);
   const [tab, setTab] = React.useState<Tab>('progress');
@@ -97,6 +103,11 @@ export function ProjectDetail({
     return items.length > 0 && items.every((i) => (pct.get(i.id) ?? 0) >= 100);
   }, [items, progress]);
 
+  const acceptedLines = React.useMemo(() => {
+    const ok = new Set(amendmentData.amendments.filter((a) => a.status === 'accepted').map((a) => a.id));
+    return amendmentData.items.filter((i) => ok.has(i.amendment_id)).map((i) => ({ id: i.id, qty: Number(i.qty), unit_price: Number(i.unit_price), sign: (i.sign === -1 ? -1 : 1) as 1 | -1, pct: Number(i.pct) }));
+  }, [amendmentData]);
+
   const summary = React.useMemo(
     () =>
       summarizeProject(
@@ -104,9 +115,12 @@ export function ProjectDetail({
         progress.map((p) => ({ item_id: p.item_id, pct: Number(p.pct) })),
         expenses.map((e) => ({ kind: e.kind, amount: Number(e.amount) })),
         Number(quote.discount_pct),
+        acceptedLines,
       ),
-    [items, progress, expenses, quote.discount_pct],
+    [items, progress, expenses, quote.discount_pct, acceptedLines],
   );
+  // Marché = devis + avenants acceptés (même calcul que la base) : c'est lui que l'argent reçu se compare
+  const market = React.useMemo(() => marketTotals({ total: quote.total, tax_amount: 0 }, amendmentData.amendments).total, [quote.total, amendmentData.amendments]);
 
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
   const progressed = progress.filter((p) => Number(p.pct) > 0).length;
@@ -237,7 +251,10 @@ export function ProjectDetail({
 
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'progress' ? (
-          <ProgressPanel toolbar={toolbar} project={project} items={items} initialProgress={initialProgress} initialPhases={initialPhases} initialSteps={initialSteps} />
+          <>
+            <ProgressPanel toolbar={toolbar} project={project} items={items} initialProgress={initialProgress} initialPhases={initialPhases} initialSteps={initialSteps} />
+            <AmendmentProgress quoteId={quote.id} currency={quote.currency || currency} canWrite={canWrite} quickPctsSetting={project.quick_pcts} initial={initialAmendments} />
+          </>
         ) : tab === 'journal' ? (
           <JournalPanel toolbar={toolbar} projectId={projectId} projectName={project.name} initialLogs={initialLogs} initialSnags={initialSnags} />
         ) : tab === 'snags' ? (
@@ -245,7 +262,7 @@ export function ProjectDetail({
         ) : tab === 'expenses' ? (
           <ExpensesPanel toolbar={toolbar} projectId={projectId} initialExpenses={initialExpenses} initialRates={initialRates} />
         ) : tab === 'received' ? (
-          <ReceivedPanel quote={quote} initialInvoices={initialInvoices} initialPayments={initialPayments} />
+          <ReceivedPanel quote={{ ...quote, total: market }} initialInvoices={initialInvoices} initialPayments={initialPayments} />
         ) : (
           <BalancePanel s={summary} currency={quote.currency || currency} />
         )}

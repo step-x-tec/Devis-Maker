@@ -40,7 +40,7 @@ export interface ProjectResult {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export function projectResults(data: Pick<ReportData, 'projects' | 'quotes' | 'items' | 'progress' | 'expenses'>): ProjectResult[] {
+export function projectResults(data: Pick<ReportData, 'projects' | 'quotes' | 'items' | 'progress' | 'expenses'> & Partial<Pick<ReportData, 'amendmentLines'>>): ProjectResult[] {
   const quoteById = new Map(data.quotes.map((q) => [q.id, q]));
   const itemsByQuote = new Map<string, ReportData['items']>();
   for (const i of data.items) (itemsByQuote.get(i.quote_id) ?? itemsByQuote.set(i.quote_id, []).get(i.quote_id)!).push(i);
@@ -49,10 +49,13 @@ export function projectResults(data: Pick<ReportData, 'projects' | 'quotes' | 'i
   const expByProject = new Map<string, ReportData['expenses']>();
   for (const e of data.expenses) (expByProject.get(e.project_id) ?? expByProject.set(e.project_id, []).get(e.project_id)!).push(e);
 
+  const amendmentsByQuote = new Map<string, NonNullable<ReportData['amendmentLines']>>();
+  for (const l of data.amendmentLines ?? []) (amendmentsByQuote.get(l.quote_id) ?? amendmentsByQuote.set(l.quote_id, []).get(l.quote_id)!).push(l);
+
   return data.projects.map((p) => {
     const q = quoteById.get(p.quote_id);
     const expenses = expByProject.get(p.id) ?? [];
-    const s = summarizeProject(itemsByQuote.get(p.quote_id) ?? [], progByProject.get(p.id) ?? [], expenses, q?.discount_pct ?? 0);
+    const s = summarizeProject(itemsByQuote.get(p.quote_id) ?? [], progByProject.get(p.id) ?? [], expenses, q?.discount_pct ?? 0, amendmentsByQuote.get(p.quote_id) ?? []);
 
     let verdict: Verdict = 'profit';
     let unknownReason: UnknownReason | null = null;

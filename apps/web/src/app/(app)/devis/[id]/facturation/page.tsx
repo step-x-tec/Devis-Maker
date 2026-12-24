@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { getTenantContext } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/paginate';
+import { marketTotals } from '@devispro/core';
+import { loadAcceptedAmendments } from '@/lib/amendment-data';
 import { loadSituationProgress } from '@/lib/situation-data';
 import { BillingView } from '@/components/billing/billing-view';
 
@@ -35,7 +37,10 @@ export default async function BillingPage({ params }: { params: Promise<{ id: st
   if (q.status !== 'accepted' && invoices.length === 0) notFound();
 
   // Avancement du chantier lié (si démarré) : base de la facture de situation. Inutile si le devis n'est pas accepté.
-  const situation = q.status === 'accepted' ? await loadSituationProgress(supabase, tenantId, id, Number(q.tva_rate), Number(q.discount_pct)) : null;
+  // Marché = devis + avenants acceptés : c'est lui le plafond de facturation (la base applique le même calcul)
+  const accepted = await loadAcceptedAmendments(supabase, [id]);
+  const market = marketTotals({ total: Number(q.total), tax_amount: Number(q.tax_amount) }, accepted.amendments);
+  const situation = q.status === 'accepted' ? await loadSituationProgress(supabase, tenantId, id, Number(q.tva_rate), Number(q.discount_pct), accepted.lines) : null;
 
   const ids = invoices.map((i) => i.id);
   const payments = ids.length
@@ -46,7 +51,7 @@ export default async function BillingPage({ params }: { params: Promise<{ id: st
 
   return (
     <BillingView
-      quote={{ id: q.id, number: q.number, title: q.title, total: Number(q.total), tax_amount: Number(q.tax_amount), currency: q.currency, status: q.status, clientName: client?.data?.name ?? null, clientPhone: client?.data?.phone ?? null, payInfo: profile.data?.payment_info ?? null }}
+      quote={{ id: q.id, number: q.number, title: q.title, total: market.total, tax_amount: market.tax, amendmentCount: accepted.amendments.length, currency: q.currency, status: q.status, clientName: client?.data?.name ?? null, clientPhone: client?.data?.phone ?? null, payInfo: profile.data?.payment_info ?? null }}
       initialInvoices={invoices}
       initialPayments={payments}
       situation={situation}

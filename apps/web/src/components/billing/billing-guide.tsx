@@ -36,7 +36,7 @@ const LEGEND: { key: keyof BillingGuide['bar']; label: string; hint: string; swa
 ];
 
 /** Où en est la facturation de ce devis, et que faire ensuite : trois étapes, une action, une barre qui répartit le devis. */
-export function BillingGuideCard({ guide, currency, quoteTotal, hasInvoices }: { guide: BillingGuide; currency: string; quoteTotal: number; hasInvoices: boolean }) {
+export function BillingGuideCard({ guide, currency, quoteTotal, amendmentCount = 0, hasInvoices }: { guide: BillingGuide; currency: string; quoteTotal: number; amendmentCount?: number; hasInvoices: boolean }) {
   const { next } = guide;
   const copy = nextCopy(next.kind, next.invoiceLabel, next.amount === undefined ? undefined : formatMoney(next.amount, currency));
   const tone = next.kind === 'late' ? 'danger' : next.kind === 'done' ? 'success' : 'brand';
@@ -97,7 +97,7 @@ export function BillingGuideCard({ guide, currency, quoteTotal, hasInvoices }: {
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-sm font-semibold">Où en est le devis</h2>
           <p className="text-sm text-muted">
-            Devis TTC <Amount value={quoteTotal} currency={currency} className="font-semibold text-ink" />
+            {amendmentCount > 0 ? `Marché TTC (devis + ${amendmentCount} avenant${amendmentCount > 1 ? 's' : ''})` : 'Devis TTC'} <Amount value={quoteTotal} currency={currency} className="font-semibold text-ink" />
           </p>
         </div>
         <div role="img" aria-label={LEGEND.map((l) => `${l.label} : ${formatMoney(guide.bar[l.key], currency)}`).join(', ')} className="mt-3 flex h-3 overflow-hidden rounded-sm bg-sunken ring-1 ring-inset ring-ink/5">

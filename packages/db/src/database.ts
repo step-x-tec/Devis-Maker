@@ -723,10 +723,15 @@ export interface Database {
           unit_price: number;
           sign: 1 | -1;
           base_item_id: string | null;
+          pct: number;
+          note: string | null;
+          done_on: string | null;
+          qty_purchased: number;
+          qty_used: number;
           created_at: string;
         };
         Insert: { id?: string; tenant_id: string; amendment_id: string; position?: number; label: string; unit?: string; qty?: number; unit_price?: number; sign?: 1 | -1; base_item_id?: string | null };
-        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; sign?: 1 | -1; base_item_id?: string | null };
+        Update: { position?: number; label?: string; unit?: string; qty?: number; unit_price?: number; sign?: 1 | -1; base_item_id?: string | null; pct?: number; note?: string | null; done_on?: string | null; qty_purchased?: number; qty_used?: number };
         Relationships: [];
       };
       project_images: {

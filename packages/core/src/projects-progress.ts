@@ -1,4 +1,4 @@
-import { summarizeProject } from './project';
+import { summarizeProject, type AmendmentProgressLine } from './project';
 
 export interface ProgressProjectRef {
   id: string;
@@ -28,6 +28,8 @@ export function projectsProgress(
   items: readonly ProgressItemRef[],
   progress: readonly ProgressRowRef[],
   discountByQuote: ReadonlyMap<string, number>,
+  /** Lignes des avenants ACCEPTÉS, par devis (le marché = devis + avenants). */
+  amendmentLinesByQuote: ReadonlyMap<string, readonly AmendmentProgressLine[]> = new Map(),
 ): Record<string, number> {
   const linesByQuote = new Map<string, ProgressItemRef[]>();
   for (const i of items) (linesByQuote.get(i.quote_id) ?? linesByQuote.set(i.quote_id, []).get(i.quote_id)!).push(i);
@@ -35,7 +37,7 @@ export function projectsProgress(
   for (const r of progress) (rowsByProject.get(r.project_id) ?? rowsByProject.set(r.project_id, []).get(r.project_id)!).push({ item_id: r.item_id, pct: r.pct });
   const out: Record<string, number> = {};
   for (const p of projects) {
-    out[p.id] = summarizeProject(linesByQuote.get(p.quote_id) ?? [], rowsByProject.get(p.id) ?? [], [], discountByQuote.get(p.quote_id) ?? 0).progressPct;
+    out[p.id] = summarizeProject(linesByQuote.get(p.quote_id) ?? [], rowsByProject.get(p.id) ?? [], [], discountByQuote.get(p.quote_id) ?? 0, amendmentLinesByQuote.get(p.quote_id) ?? []).progressPct;
   }
   return out;
 }

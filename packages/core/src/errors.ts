@@ -39,6 +39,8 @@ const RULES: ReadonlyArray<[RegExp, string]> = [
   [/amendment_locked/i, 'Seul un avenant en brouillon se modifie. Un avenant refusé peut être repris en brouillon.'],
   [/amendment_frozen/i, 'Cet avenant ne peut plus être modifié ou supprimé (accepté ou annulé).'],
   [/amendment_not_found/i, 'Avenant introuvable.'],
+  [/amendment_has_progress/i, 'Des travaux sont déjà enregistrés sur cet avenant : remettez d’abord l’avancement de ses lignes à 0 pour l’annuler.'],
+  [/progress_not_allowed/i, 'L’avancement se saisit une fois l’avenant accepté.'],
   [/amendment_exists/i, 'Ce devis a des avenants : supprimez ou annulez-les pour pouvoir changer son statut.'],
   [/nothing_to_issue/i, "Le devis n'a aucune ligne : ajoutez-en avant d'émettre une pro forma."],
   [/proforma_frozen/i, 'Une pro forma émise ne peut plus être modifiée (annulez-la et émettez-en une nouvelle).'],
