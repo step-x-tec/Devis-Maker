@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Palette, Printer, Star } from 'lucide-react';
 import { Button, cn, useToast } from '@devispro/ui';
-import { PRINT_TEMPLATES, friendlyError, type PrintTemplateId } from '@devispro/core';
+import { PRINT_TEMPLATES, friendlyError, type PdfSpec, type PrintTemplateId } from '@devispro/core';
+import { PdfActions } from './pdf-actions';
 import { saveCompanyProfile } from '@/lib/company-queries';
 import { useTenant } from '../tenant-context';
 
@@ -22,6 +23,7 @@ export function PrintToolbar({
   breakdown,
   hasBreakdown,
   canSaveDefault,
+  pdf,
 }: {
   template: PrintTemplateId;
   savedTemplate: PrintTemplateId;
@@ -30,6 +32,7 @@ export function PrintToolbar({
   breakdown: boolean;
   hasBreakdown: boolean;
   canSaveDefault: boolean;
+  pdf: PdfSpec;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -77,7 +80,8 @@ export function PrintToolbar({
           <Link href="/reglages/impression" className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm text-muted hover:text-ink">
             <Palette className="size-4" aria-hidden /> Logo et couleurs
           </Link>
-          <Button onClick={() => window.print()}>
+          <PdfActions spec={pdf} />
+          <Button variant="secondary" onClick={() => window.print()}>
             <Printer className="size-4" aria-hidden /> Imprimer / PDF
           </Button>
         </div>

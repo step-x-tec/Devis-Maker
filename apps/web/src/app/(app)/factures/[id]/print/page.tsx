@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { buildInvoiceDoc, buildPrintDoc, parseIssuer, parseRecipient, toIsoDate } from '@devispro/core';
+import { buildInvoiceDoc, buildPrintDoc, invoiceToPdfSpec, parseIssuer, parseRecipient, toIsoDate } from '@devispro/core';
 import { getTenantContext } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/paginate';
+import { companyLogoUrl } from '@/lib/pdf/logo-url';
 import { InvoiceDocument } from '@/components/print/invoice-document';
 import { InvoiceToolbar } from '@/components/print/invoice-toolbar';
 
@@ -82,7 +83,7 @@ export default async function InvoicePrintPage({ params }: { params: Promise<{ i
 
   return (
     <div lang="fr" className="mx-auto max-w-[210mm]">
-      <InvoiceToolbar quoteId={quote.id} />
+      <InvoiceToolbar quoteId={quote.id} pdf={invoiceToPdfSpec(doc, inv, companyLogoUrl(tenantId, ctx.logoVersion))} />
       {!profileRes.data && (ctx.role === 'owner' || ctx.role === 'admin') ? (
         <p className="no-print mb-4 rounded-lg border border-line bg-surface p-3 text-sm text-muted">
           Ajoutez votre logo, vos coordonnées et vos moyens de paiement dans « Logo et couleurs » : ils apparaîtront sur vos factures et vos devis.

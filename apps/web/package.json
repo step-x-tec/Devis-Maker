@@ -21,6 +21,7 @@
     "@tanstack/react-query": "5.108.1",
     "lucide-react": "^0.552.0",
     "next": "15.5.29",
+    "pdf-lib": "1.17.1",
     "react": "19.1.1",
     "react-dom": "19.1.1"
   },

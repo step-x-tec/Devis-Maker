@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { amendmentToPrintSource, buildPrintDoc, isDocLang, marketTotals, resolvePrintTemplate, type AmendmentStatus } from '@devispro/core';
+import { amendmentToPrintSource, buildPrintDoc, isDocLang, marketTotals, printDocToPdfSpec, resolvePrintTemplate, type AmendmentStatus } from '@devispro/core';
 import { getTenantContext } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
+import { companyLogoUrl } from '@/lib/pdf/logo-url';
 import { loadQuoteAmendments } from '@/lib/amendment-data';
 import { PrintDocument } from '@/components/print/render';
 import { InvoiceToolbar } from '@/components/print/invoice-toolbar';
@@ -63,7 +64,7 @@ export default async function AmendmentPrintPage({
 
   return (
     <div lang={lang} className="mx-auto max-w-[210mm]">
-      <InvoiceToolbar quoteId={quote.id} back="avenants" backLabel="Avenants" />
+      <InvoiceToolbar quoteId={quote.id} back="avenants" backLabel="Avenants" pdf={printDocToPdfSpec(doc, companyLogoUrl(tenantId, ctx.logoVersion))} />
       {status !== 'accepted' ? (
         <p role="status" className="no-print mb-4 rounded-lg border border-amber-500/50 bg-amber-50 p-3 text-sm text-amber-900">
           {status === 'void' ? 'Cet avenant est annulé : ne l’envoyez plus au client.' : status === 'rejected' ? 'Cet avenant a été refusé par le client.' : 'Cet avenant n’est pas encore accepté : le marché rappelé en bas suppose son accord.'}

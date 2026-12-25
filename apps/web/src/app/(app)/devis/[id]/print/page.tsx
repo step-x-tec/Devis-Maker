@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { buildPrintDoc, isDocLang, resolvePrintTemplate, sourceHash, translationContentSchema, type TranslationContent } from '@devispro/core';
+import { buildPrintDoc, isDocLang, printDocToPdfSpec, resolvePrintTemplate, sourceHash, translationContentSchema, type TranslationContent } from '@devispro/core';
 import { getTenantContext } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/paginate';
+import { companyLogoUrl } from '@/lib/pdf/logo-url';
 import { PrintDocument } from '@/components/print/render';
 import { PrintToolbar } from '@/components/print/print-toolbar';
 
@@ -88,6 +89,7 @@ export default async function PrintPage({
     },
   });
   const savedTemplate = resolvePrintTemplate(profile?.template);
+  const pdf = printDocToPdfSpec(doc, companyLogoUrl(ctx.tenant.id, ctx.logoVersion));
 
   return (
     <div lang={lang} className="mx-auto max-w-[210mm]">
@@ -99,6 +101,7 @@ export default async function PrintPage({
         breakdown={doc.options.showBreakdown}
         hasBreakdown={doc.lines.some((l) => l.breakdown)}
         canSaveDefault={ctx.role === 'owner' || ctx.role === 'admin'}
+        pdf={pdf}
       />
       {warning ? (
         <p role="alert" className="no-print mb-4 rounded-lg border border-amber-500/50 bg-amber-50 p-3 text-sm text-amber-900">

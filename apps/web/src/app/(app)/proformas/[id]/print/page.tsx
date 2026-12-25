@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { buildPrintDoc, isDocLang, proformaToPrintSource, resolvePrintTemplate, type ProformaStatus } from '@devispro/core';
+import { buildPrintDoc, isDocLang, printDocToPdfSpec, proformaToPrintSource, resolvePrintTemplate, type ProformaStatus } from '@devispro/core';
 import { getTenantContext } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
+import { companyLogoUrl } from '@/lib/pdf/logo-url';
 import { PrintDocument } from '@/components/print/render';
 import { InvoiceToolbar } from '@/components/print/invoice-toolbar';
 
@@ -48,7 +49,7 @@ export default async function ProformaPrintPage({
 
   return (
     <div lang={lang} className="mx-auto max-w-[210mm]">
-      <InvoiceToolbar quoteId={pf.quote_id} back="proforma" backLabel="Pro forma" />
+      <InvoiceToolbar quoteId={pf.quote_id} back="proforma" backLabel="Pro forma" pdf={printDocToPdfSpec(doc, companyLogoUrl(tenantId, ctx.logoVersion))} />
       {pf.status === 'void' ? (
         <p role="status" className="no-print mb-4 rounded-lg border border-amber-500/50 bg-amber-50 p-3 text-sm text-amber-900">
           Cette pro forma est annulée : ne l'envoyez plus au client.
