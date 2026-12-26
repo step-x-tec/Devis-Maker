@@ -3,7 +3,7 @@ import { cn } from './cn';
 
 /* ───────────── Ruban d'actions (comme un ruban de logiciel de bureau) ─────────────
  * Les commandes d'un écran sont rangées par groupes, toujours visibles dans l'en-tête fixe.
- * Un seul rang : sur téléphone il défile à l'horizontale (les groupes ne se cassent pas), le bord droit est estompé.
+ * Aucun défilement horizontal : les groupes passent à la ligne, toutes les commandes se voient d'un coup d'œil.
  */
 export function Ribbon({ children, label = 'Actions', className }: { children: React.ReactNode; label?: string; className?: string }) {
   return (
@@ -11,10 +11,8 @@ export function Ribbon({ children, label = 'Actions', className }: { children: R
       role="toolbar"
       aria-label={label}
       className={cn(
-        '-mx-4 flex items-center gap-1 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden',
-        '[mask-image:linear-gradient(to_right,transparent,#000_1rem,#000_calc(100%-1.5rem),transparent)] sm:[mask-image:none]',
-        // Grand écran : les groupes passent à la ligne plutôt que de défiler
-        'xl:flex-wrap xl:overflow-visible',
+        // Jamais de défilement horizontal : toutes les commandes sont visibles, les groupes passent à la ligne
+        'flex flex-wrap items-center gap-x-0 gap-y-1',
         className,
       )}
     >
@@ -25,7 +23,7 @@ export function Ribbon({ children, label = 'Actions', className }: { children: R
 
 /** Groupe de commandes ; un espace le sépare du suivant. */
 export function RibbonGroup({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn('flex shrink-0 items-center gap-1 pr-3', className)}>{children}</div>;
+  return <div className={cn('flex max-w-full flex-wrap items-center gap-1 pr-3', className)}>{children}</div>;
 }
 
 /** Classes d'une commande du ruban (bouton ou lien). `primary` = l'action à faire en premier. */

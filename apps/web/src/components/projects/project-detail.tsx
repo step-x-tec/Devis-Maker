@@ -205,9 +205,9 @@ export function ProjectDetail({
       />
 
       {/* Barre des sections : reste collée en haut en défilant ; les outils de la section (recherche, filtres) sont sur une ligne à part */}
-      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 mb-4 border-b border-line/70 bg-bg/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0">
+      <div className="top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 mb-4 md:sticky border-b border-line/70 bg-bg/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0">
         <div
-          className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex min-w-0 flex-wrap gap-1"
           role="tablist"
           aria-label="Sections du chantier"
           onKeyDown={(e) => {

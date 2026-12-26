@@ -304,7 +304,11 @@ export function PageHeader({
     <div
       className={cn(
         sticky
-          ? 'sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 -mt-5 mb-4 border-b border-line/70 bg-bg/95 px-4 pb-2 pt-3 backdrop-blur sm:-mx-6 sm:px-6 sm:pb-3 sm:pt-4 lg:top-0 lg:-mt-8 lg:pt-5'
+          ? cn(
+              // Avec une barre d'outils dessous (filtres, onglets, ruban) l'en-tête est haut : sur téléphone il défile avec la page
+              children ? 'md:sticky' : 'sticky',
+              'top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 -mt-5 mb-4 border-b border-line/70 bg-bg/95 px-4 pb-2 pt-3 backdrop-blur sm:-mx-6 sm:px-6 sm:pb-3 sm:pt-4 lg:top-0 lg:-mt-8 lg:pt-5',
+            )
           : (className ?? 'mb-5 sm:mb-6'),
         sticky && className,
       )}

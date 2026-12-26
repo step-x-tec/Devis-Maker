@@ -18,7 +18,7 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className={cn('flex gap-1 overflow-x-auto', className)}>
+    <div role="group" aria-label={label} className={cn('flex flex-wrap gap-1', className)}>
       {options.map(([id, text, Icon]) => (
         <button
           key={id}
@@ -26,7 +26,7 @@ export function Segmented<T extends string>({
           aria-pressed={value === id}
           onClick={() => onChange(id)}
           className={cn(
-            'inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors',
+            'inline-flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors',
             value === id ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300' : 'text-muted hover:bg-black/5 dark:hover:bg-white/5',
           )}
         >

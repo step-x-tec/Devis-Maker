@@ -78,7 +78,7 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
         {rows.length > 0 ? (
           <>
             <SearchField value={search} onChange={setSearch} placeholder="Rechercher (numéro, client, devis)…" label="Rechercher une facture" />
-            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="Filtrer les factures">
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filtrer les factures">
               {FILTERS.map(([f, label, Icon]) => (
                 <TabButton key={f} selected={filter === f} icon={Icon} onClick={() => setFilter(f)}>
                   {label} <span className="text-xs opacity-70">{counts[f]}</span>

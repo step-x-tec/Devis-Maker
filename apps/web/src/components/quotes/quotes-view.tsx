@@ -136,7 +136,7 @@ export function QuotesView({
         {quotes.length > 0 ? (
           <>
           <SearchField value={search} onChange={setSearch} placeholder="Rechercher par titre, numéro ou client…" label="Rechercher un devis" />
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="Filtrer par statut">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filtrer par statut">
             {FILTERS.map((f) => (
               <TabButton key={f.value} selected={filter === f.value} icon={f.icon} onClick={() => setFilter(f.value)}>
                 {f.label}
