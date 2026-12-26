@@ -1,10 +1,11 @@
 'use client';
 
+import { BackButton } from '@/components/back-button';
 import * as React from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Banknote, CalendarDays, ClipboardList, FileText, Flag, ListChecks, NotebookPen, Pencil, Save, Scale, Trash2, TriangleAlert, Wallet, X, type LucideIcon } from 'lucide-react';
+import { Banknote, CalendarDays, ClipboardList, FileText, Flag, ListChecks, NotebookPen, Pencil, Save, Scale, Trash2, TriangleAlert, Wallet, X, type LucideIcon } from 'lucide-react';
 import { Badge, Button, Dialog, Field, Input, PageHeader, RibbonButton, Select, TabButton, Textarea, ribbonItemClass, useToast } from '@devispro/ui';
 import { CONFIRM_WORDS, PROJECT_STATUSES, PROJECT_STATUS_LABEL, formatDate, friendlyError, marketTotals, projectSchema, summarizeProject, type ProjectStatus } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -148,11 +149,7 @@ export function ProjectDetail({
         sticky={false}
         wrapTitle
         className="mb-3 sm:mb-4"
-        lead={
-          <Link href="/chantiers" aria-label="Retour aux chantiers" title="Retour aux chantiers" className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-black/5 hover:text-ink dark:hover:bg-white/10">
-            <ArrowLeft className="size-5" aria-hidden />
-          </Link>
-        }
+        lead={<BackButton href="/chantiers" label="Retour aux chantiers" />}
         title={project.name}
         description={
           // Ligne d'état : statut + dates, qui passent à la ligne au lieu d'être coupés

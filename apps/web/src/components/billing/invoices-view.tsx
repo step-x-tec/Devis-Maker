@@ -3,7 +3,7 @@
 import { BadgeCheck, CalendarClock, CircleDollarSign, FileText, Receipt, TriangleAlert, type LucideIcon } from 'lucide-react';
 import * as React from 'react';
 import Link from 'next/link';
-import { Badge, Card, EmptyState, IconTile, PageHeader, buttonClass, cn } from '@devispro/ui';
+import { Badge, Card, EmptyState, IconTile, PageHeader, TabButton, buttonClass, cn } from '@devispro/ui';
 import { Amount } from '../amount';
 import { INVOICE_STATE_LABEL, formatDate, formatMoney, invoiceState, makeMatcher, toIsoDate, type InvoiceState } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -78,21 +78,11 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
         {rows.length > 0 ? (
           <>
             <SearchField value={search} onChange={setSearch} placeholder="Rechercher (numéro, client, devis)…" label="Rechercher une facture" />
-            <div role="group" aria-label="Filtrer les factures" className="-mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="Filtrer les factures">
               {FILTERS.map(([f, label, Icon]) => (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={filter === f}
-                  onClick={() => setFilter(f)}
-                  className={cn(
-                    'inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors',
-                    filter === f ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300' : 'text-muted hover:bg-black/5 dark:hover:bg-white/5',
-                  )}
-                >
-                  <Icon className="size-4 shrink-0" aria-hidden />
+                <TabButton key={f} selected={filter === f} icon={Icon} onClick={() => setFilter(f)}>
                   {label} <span className="text-xs opacity-70">{counts[f]}</span>
-                </button>
+                </TabButton>
               ))}
             </div>
           </>

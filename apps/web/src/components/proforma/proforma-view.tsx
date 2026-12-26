@@ -1,8 +1,8 @@
 'use client';
 
+import { BackButton } from '@/components/back-button';
 import * as React from 'react';
-import Link from 'next/link';
-import { ArrowLeft, FileCheck2, Plus } from 'lucide-react';
+import { FileCheck2, Plus } from 'lucide-react';
 import { Button, Card, EmptyState, PageHeader } from '@devispro/ui';
 import { friendlyError } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -54,10 +54,9 @@ export function ProformaView({ quote, initial }: { quote: ProformaQuote; initial
 
   return (
     <>
-      <Link href={`/devis/${quote.id}`} className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-        <ArrowLeft className="size-4" aria-hidden /> Retour au devis
-      </Link>
       <PageHeader
+        wrapTitle
+        lead={<BackButton href={`/devis/${quote.id}`} label="Retour au devis" />}
         icon={FileCheck2}
         title={`Pro forma · ${quote.number}`}
         description={`${quote.title}${quote.clientName ? ` · ${quote.clientName}` : ''}`}

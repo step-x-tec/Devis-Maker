@@ -1,8 +1,8 @@
 'use client';
 
+import { BackButton } from '@/components/back-button';
 import * as React from 'react';
-import Link from 'next/link';
-import { ArrowLeft, FilePlus2, FileDiff } from 'lucide-react';
+import { FilePlus2, FileDiff } from 'lucide-react';
 import { Button, Card, EmptyState, PageHeader } from '@devispro/ui';
 import { formatMoney, marketTotals, type AmendmentStatus } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -63,10 +63,7 @@ export function AmendmentsView({ quote, initial, baseItems }: { quote: Amendment
 
   return (
     <>
-      <Link href={`/devis/${quote.id}`} className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-        <ArrowLeft className="size-4" aria-hidden /> Retour au devis
-      </Link>
-      <PageHeader icon={FileDiff} title={`Avenants · ${quote.number}`} description={`${quote.title}${quote.clientName ? ` · ${quote.clientName}` : ''}`} />
+      <PageHeader wrapTitle lead={<BackButton href={`/devis/${quote.id}`} label="Retour au devis" />} icon={FileDiff} title={`Avenants · ${quote.number}`} description={`${quote.title}${quote.clientName ? ` · ${quote.clientName}` : ''}`} />
 
       <Card className="mb-4 space-y-3">
         <dl className="grid gap-3 sm:grid-cols-3">

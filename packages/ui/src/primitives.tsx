@@ -309,9 +309,9 @@ export function PageHeader({
         sticky && className,
       )}
     >
-      {/* Titre libre (`wrapTitle`) : 16 rem au moins, les actions passent dessous sur écran étroit. Sinon 9 rem : une page de liste garde son bouton à droite */}
+      {/* Titre libre (`wrapTitle`) : 13 rem au moins, les actions passent dessous sur écran étroit. Sinon 7 rem au plus étroit : une page de liste garde son bouton à droite ; la description passe sur 2 lignes sur téléphone */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <div className={cn('flex min-w-0 flex-1 items-center gap-3', wrapTitle ? 'basis-64' : 'basis-36')}>
+        <div className={cn('flex min-w-0 flex-1 items-center gap-3', wrapTitle ? 'basis-52' : 'basis-0 min-w-28')}>
           {lead}
           {icon ? <IconTile icon={icon} size="md" className="max-sm:hidden" /> : null}
           <div className="min-w-0 flex-1">
@@ -325,10 +325,10 @@ export function PageHeader({
             >
               {title}
             </h1>
-            {description ? <div className={cn('mt-0.5 text-sm text-muted', sticky && !wrapTitle && 'truncate sm:mt-1')}>{description}</div> : null}
+            {description ? <div className={cn('mt-0.5 text-sm text-muted', sticky && !wrapTitle && 'line-clamp-2 sm:mt-1 sm:truncate')}>{description}</div> : null}
           </div>
         </div>
-        {actions ? <div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:justify-end">{actions}</div> : null}
+        {actions ? <div className={cn('flex shrink-0 items-center gap-2', wrapTitle && 'max-sm:w-full max-sm:justify-end')}>{actions}</div> : null}
       </div>
       {children ? <div className="mt-2 space-y-2 sm:mt-3">{children}</div> : null}
     </div>

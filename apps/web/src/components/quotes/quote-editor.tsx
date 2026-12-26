@@ -1,10 +1,9 @@
 'use client';
 
+import { BackButton } from '@/components/back-button';
 import * as React from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
 import { PageHeader, useToast } from '@devispro/ui';
 import {
   QUOTE_STATUS_LABEL,
@@ -260,11 +259,8 @@ export function QuoteEditor({
   return (
     <div className="pb-16 lg:pb-6">
       <PageHeader
-        lead={
-          <Link href="/devis" aria-label="Retour aux devis" title="Retour aux devis" className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-black/5 hover:text-ink dark:hover:bg-white/10">
-            <ArrowLeft className="size-5" aria-hidden />
-          </Link>
-        }
+        wrapTitle
+        lead={<BackButton href="/devis" label="Retour aux devis" />}
         title={head.title.trim() || 'Devis sans titre'}
         description={`${initialQuote.number} · ${QUOTE_STATUS_LABEL[head.status]}${locked ? ' · lignes verrouillées' : ''}`}
         actions={<SaveIndicator state={saveState} queued={queued} />}

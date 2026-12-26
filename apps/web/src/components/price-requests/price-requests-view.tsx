@@ -1,9 +1,9 @@
 'use client';
 
+import { BackButton } from '@/components/back-button';
 import * as React from 'react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
-import { ArrowLeft, Plus, Send, Tags } from 'lucide-react';
+import { Plus, Send, Tags } from 'lucide-react';
 import { Button, Card, EmptyState, PageHeader } from '@devispro/ui';
 import { useTenant } from '../tenant-context';
 import {
@@ -64,10 +64,7 @@ export function PriceRequestsView({
 
   return (
     <>
-      <Link href={`/devis/${quote.id}`} className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-        <ArrowLeft className="size-4" aria-hidden /> Retour au devis
-      </Link>
-      <PageHeader icon={Tags} title={`Demandes de prix · ${quote.number}`} description={quote.title} />
+      <PageHeader wrapTitle lead={<BackButton href={`/devis/${quote.id}`} label="Retour au devis" />} icon={Tags} title={`Demandes de prix · ${quote.number}`} description={quote.title} />
 
       <Card className="mb-4 space-y-1 p-4 text-sm text-muted">
         <p>
