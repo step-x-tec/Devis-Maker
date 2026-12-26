@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Banknote, CalendarDays, ClipboardList, FileText, Flag, ListChecks, NotebookPen, Pencil, Save, Scale, Trash2, TriangleAlert, Wallet, X, type LucideIcon } from 'lucide-react';
-import { Badge, Button, Dialog, Field, Input, PageHeader, RibbonButton, RibbonGroup, Select, TabButton, Textarea, ribbonItemClass, useToast } from '@devispro/ui';
+import { Badge, Button, Dialog, Field, Input, PageHeader, RibbonButton, Select, TabButton, Textarea, ribbonItemClass, useToast } from '@devispro/ui';
 import { CONFIRM_WORDS, PROJECT_STATUSES, PROJECT_STATUS_LABEL, formatDate, friendlyError, marketTotals, projectSchema, summarizeProject, type ProjectStatus } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { ConfirmDialog } from '../confirm-dialog';
@@ -145,6 +145,9 @@ export function ProjectDetail({
   return (
     <div className="pb-6">
       <PageHeader
+        sticky={false}
+        wrapTitle
+        className="mb-3 sm:mb-4"
         lead={
           <Link href="/chantiers" aria-label="Retour aux chantiers" title="Retour aux chantiers" className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-black/5 hover:text-ink dark:hover:bg-white/10">
             <ArrowLeft className="size-5" aria-hidden />
@@ -152,7 +155,8 @@ export function ProjectDetail({
         }
         title={project.name}
         description={
-          <span className="flex items-center gap-x-3">
+          // Ligne d'état : statut + dates, qui passent à la ligne au lieu d'être coupés
+          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             {canWrite ? (
               <Select aria-label="Statut du chantier" value={project.status} onChange={(e) => update.mutate({ status: e.target.value as ProjectStatus })} className="!h-8 !w-auto shrink-0 !py-0 text-sm">
                 {PROJECT_STATUSES.map((s) => (
@@ -164,26 +168,28 @@ export function ProjectDetail({
             ) : (
               <Badge tone={STATUS_TONE[project.status]} icon={PROJECT_STATUS_ICON[project.status]}>{PROJECT_STATUS_LABEL[project.status]}</Badge>
             )}
-            <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
-              <CalendarDays className="size-4 shrink-0" aria-hidden /> <span className="truncate">Début {formatDate(project.started_on)}{project.due_on ? ` · échéance ${formatDate(project.due_on)}` : ''}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarDays className="size-4 shrink-0" aria-hidden /> <span>Début {formatDate(project.started_on)}{project.due_on ? ` · échéance ${formatDate(project.due_on)}` : ''}</span>
             </span>
           </span>
         }
         actions={
-          <div role="toolbar" aria-label="Actions du chantier" className="flex items-center">
-            <RibbonGroup>
-              {canWrite ? (
-                <RibbonButton onClick={() => setEditing(true)} aria-label="Modifier le chantier" title="Modifier le chantier">
-                  <Pencil aria-hidden /> <span className="hidden md:inline">Modifier</span>
-                </RibbonButton>
-              ) : null}
-              <Link href={`/chantiers/${project.id}/rapport`} aria-label="Rapport de chantier" title="Rapport de chantier" className={ribbonItemClass()}>
-                <ClipboardList aria-hidden /> <span className="hidden md:inline">Rapport</span>
-              </Link>
-              <Link href={`/devis/${quote.id}`} aria-label={`Voir le devis ${quote.number}`} title={`Devis ${quote.number} · ${quote.title}`} className={ribbonItemClass()}>
-                <FileText aria-hidden /> <span className="hidden md:inline">Devis {quote.number}</span>
-              </Link>
-              {canWrite && canDelete ? (
+          <div role="toolbar" aria-label="Actions du chantier" className="flex items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5">
+            {canWrite ? (
+              <RibbonButton onClick={() => setEditing(true)} aria-label="Modifier le chantier" title="Modifier le chantier">
+                <Pencil aria-hidden /> Modifier
+              </RibbonButton>
+            ) : null}
+            <Link href={`/chantiers/${project.id}/rapport`} aria-label="Rapport de chantier" title="Rapport de chantier" className={ribbonItemClass()}>
+              <ClipboardList aria-hidden /> Rapport
+            </Link>
+            <Link href={`/devis/${quote.id}`} aria-label={`Voir le devis ${quote.number}`} title={`Devis ${quote.number} · ${quote.title}`} className={ribbonItemClass()}>
+              <FileText aria-hidden /> Devis<span className="hidden md:inline"> {quote.number}</span>
+            </Link>
+            {canWrite && canDelete ? (
+              <>
+                {/* La suppression est mise à part : on ne la touche pas par erreur en visant « Devis » */}
+                <span aria-hidden className="mx-1 h-5 w-px bg-line" />
                 <RibbonButton
                   danger
                   aria-label="Supprimer le chantier"
@@ -195,44 +201,44 @@ export function ProjectDetail({
                 >
                   <Trash2 aria-hidden />
                 </RibbonButton>
-              ) : null}
-            </RibbonGroup>
+              </>
+            ) : null}
           </div>
         }
-      >
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
-          <div
-            className="flex min-w-0 shrink-0 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            role="tablist"
-            aria-label="Sections du chantier"
-            onKeyDown={(e) => {
-              // Flèches gauche/droite : passer d'un onglet à l'autre (clavier et lecteurs d'écran)
-              if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-              e.preventDefault();
-              const i = TABS.findIndex(([v]) => v === tab);
-              const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]![0];
-              setTab(next);
-              document.getElementById(`tab-${next}`)?.focus();
-            }}
-          >
-            {TABS.map(([value, label, icon]) => (
-              <TabButton
-                key={value}
-                id={`tab-${value}`}
-                selected={tab === value}
-                icon={icon}
-                aria-controls={`panel-${value}`}
-                tabIndex={tab === value ? 0 : -1}
-                onClick={() => setTab(value)}
-              >
-                {label}
-              </TabButton>
-            ))}
-          </div>
-          {/* Outils de l'onglet (recherche, filtres, ajout) : posés ici par l'onglet, donc toujours visibles pendant qu'on défile la liste */}
-          <div ref={setToolbar} className="flex min-w-0 flex-1 items-center gap-2 empty:hidden" />
+      />
+
+      {/* Barre des sections : reste collée en haut en défilant ; les outils de la section (recherche, filtres) sont sur une ligne à part */}
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 mb-4 border-b border-line/70 bg-bg/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0">
+        <div
+          className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="tablist"
+          aria-label="Sections du chantier"
+          onKeyDown={(e) => {
+            // Flèches gauche/droite : passer d'un onglet à l'autre (clavier et lecteurs d'écran)
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+            e.preventDefault();
+            const i = TABS.findIndex(([v]) => v === tab);
+            const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]![0];
+            setTab(next);
+            document.getElementById(`tab-${next}`)?.focus();
+          }}
+        >
+          {TABS.map(([value, label, icon]) => (
+            <TabButton
+              key={value}
+              id={`tab-${value}`}
+              selected={tab === value}
+              icon={icon}
+              aria-controls={`panel-${value}`}
+              tabIndex={tab === value ? 0 : -1}
+              onClick={() => setTab(value)}
+            >
+              {label}
+            </TabButton>
+          ))}
         </div>
-      </PageHeader>
+        <div ref={setToolbar} className="mt-2 flex min-w-0 items-center gap-2 empty:hidden" />
+      </div>
 
       <ProjectPhoto projectId={projectId} projectName={project.name} />
 

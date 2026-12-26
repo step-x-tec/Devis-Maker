@@ -3,10 +3,11 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Palette, Printer, Star } from 'lucide-react';
-import { Button, cn, useToast } from '@devispro/ui';
+import { Check, Palette, Star, TriangleAlert } from 'lucide-react';
+import { Button, buttonClass, cn, useToast } from '@devispro/ui';
 import { PRINT_TEMPLATES, friendlyError, type PdfSpec, type PrintTemplateId } from '@devispro/core';
 import { PdfActions } from './pdf-actions';
+import { OptionChip, PrintBar } from './print-bar';
 import { saveCompanyProfile } from '@/lib/company-queries';
 import { useTenant } from '../tenant-context';
 
@@ -73,55 +74,60 @@ export function PrintToolbar({
   ];
 
   return (
-    <div className="no-print mb-5 space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium">Modèle d'impression</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/reglages/impression" className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm text-muted hover:text-ink">
+    <PrintBar title="Modèle d'impression" hint="Le modèle choisi s'applique à l'impression ; le PDF à envoyer garde une mise en page unique et sobre." actions={<PdfActions spec={pdf} />} settings={false}>
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold">Choisir le modèle</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {PRINT_TEMPLATES.map((t) => {
+            const on = template === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => set('modele', t.id)}
+                aria-pressed={on}
+                title={t.description}
+                className={cn(
+                  'relative flex min-h-12 flex-col items-start gap-0.5 rounded-lg border p-2.5 text-left transition-colors sm:min-h-[4.5rem]',
+                  on ? 'border-brand-600 bg-brand-500/10 ring-1 ring-inset ring-brand-600' : 'border-line bg-surface hover:border-brand-300',
+                )}
+              >
+                <span className="flex w-full items-center gap-1.5 pr-5 text-sm font-semibold">
+                  <span className="truncate">{t.name}</span>
+                </span>
+                {on ? <Check className="absolute right-2 top-2.5 size-4 text-brand-600 dark:text-brand-300" aria-hidden /> : null}
+                <span className="line-clamp-2 text-xs leading-snug text-muted max-sm:hidden">{t.description}</span>
+                {savedTemplate === t.id ? (
+                  <span className="mt-auto inline-flex items-center gap-1 text-xs font-medium text-brand-700 dark:text-brand-300">
+                    <Star className="size-3" aria-hidden /> Par défaut
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {toggles.map(([key, label, on]) => (
+          <OptionChip key={key} label={label} checked={on} onChange={(v) => set(key, v ? '1' : '0')} />
+        ))}
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:ml-auto sm:w-auto sm:justify-end">
+          <Link href="/reglages/impression" className={buttonClass('ghost', 'md', 'sm:h-9')}>
             <Palette className="size-4" aria-hidden /> Logo et couleurs
           </Link>
-          <PdfActions spec={pdf} />
-          <Button variant="secondary" onClick={() => window.print()}>
-            <Printer className="size-4" aria-hidden /> Imprimer / PDF
-          </Button>
+          {canSaveDefault ? (
+            <Button variant="secondary" icon={Star} onClick={saveDefault} loading={saving} className="sm:h-9">
+              Utiliser par défaut
+            </Button>
+          ) : null}
         </div>
       </div>
-
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Choisir le modèle">
-        {PRINT_TEMPLATES.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => set('modele', t.id)}
-            aria-pressed={template === t.id}
-            title={t.description}
-            className={cn(
-              'h-10 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors',
-              template === t.id ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-surface text-muted hover:text-ink',
-            )}
-          >
-            {t.name}
-            {savedTemplate === t.id ? <span className="ml-1.5 text-xs opacity-80">· défaut</span> : null}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        {toggles.map(([key, label, on]) => (
-          <label key={key} className="inline-flex min-h-9 items-center gap-2 text-sm">
-            <input type="checkbox" checked={on} onChange={(e) => set(key, e.target.checked ? '1' : '0')} className="size-4 accent-brand-600" />
-            {label}
-          </label>
-        ))}
-        {canSaveDefault ? (
-          <Button variant="secondary" size="sm" onClick={saveDefault} loading={saving} className="ml-auto">
-            <Star className="size-4" aria-hidden /> Utiliser par défaut
-          </Button>
-        ) : null}
-      </div>
       {breakdown ? (
-        <p className="text-xs text-amber-700 dark:text-amber-300">L'annexe « détail des prix » montre vos coûts, frais généraux et marge à la personne qui reçoit le devis.</p>
+        <p role="note" className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-800 dark:text-amber-200">
+          <TriangleAlert className="mt-px size-4 shrink-0" aria-hidden /> L'annexe « détail des prix » montre vos coûts, frais généraux et marge à la personne qui reçoit le devis.
+        </p>
       ) : null}
-    </div>
+    </PrintBar>
   );
 }

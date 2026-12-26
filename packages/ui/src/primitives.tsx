@@ -282,6 +282,8 @@ export function PageHeader({
   sticky = true,
   lead,
   icon,
+  wrapTitle = false,
+  className,
 }: {
   title: string;
   description?: React.ReactNode;
@@ -293,23 +295,40 @@ export function PageHeader({
   lead?: React.ReactNode;
   /** Icône de la page, sur une plaque à gauche du titre : on reconnaît l'écran d'un coup d'œil. */
   icon?: LucideIcon;
+  /** Titre libre sur deux lignes au lieu d'être coupé (nom de chantier, objet de devis) : on lit le nom en entier. */
+  wrapTitle?: boolean;
+  /** Page non collée : remplace l'espacement sous l'en-tête (par défaut `mb-5 sm:mb-6`). */
+  className?: string;
 }) {
   return (
     <div
       className={cn(
         sticky
           ? 'sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 -mt-5 mb-4 border-b border-line/70 bg-bg/95 px-4 pb-2 pt-3 backdrop-blur sm:-mx-6 sm:px-6 sm:pb-3 sm:pt-4 lg:top-0 lg:-mt-8 lg:pt-5'
-          : 'mb-5 sm:mb-6',
+          : (className ?? 'mb-5 sm:mb-6'),
+        sticky && className,
       )}
     >
-      <div className="flex items-center justify-between gap-3">
-        {lead}
-        {icon ? <IconTile icon={icon} size="md" className="max-sm:hidden" /> : null}
-        <div className="min-w-0 flex-1">
-          <h1 className={cn('truncate text-xl font-bold leading-tight tracking-[-0.02em]', sticky ? 'sm:text-2xl' : 'sm:text-[28px]')}>{title}</h1>
-          {description ? <div className={cn('mt-0.5 text-sm text-muted', sticky && 'truncate sm:mt-1')}>{description}</div> : null}
+      {/* Titre libre (`wrapTitle`) : 16 rem au moins, les actions passent dessous sur écran étroit. Sinon 9 rem : une page de liste garde son bouton à droite */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className={cn('flex min-w-0 flex-1 items-center gap-3', wrapTitle ? 'basis-64' : 'basis-36')}>
+          {lead}
+          {icon ? <IconTile icon={icon} size="md" className="max-sm:hidden" /> : null}
+          <div className="min-w-0 flex-1">
+            <h1
+              className={cn(
+                'text-xl font-bold leading-tight tracking-[-0.02em]',
+                wrapTitle ? 'line-clamp-2 [overflow-wrap:anywhere]' : 'truncate',
+                wrapTitle ? 'sm:text-xl' : sticky ? 'sm:text-2xl' : 'sm:text-[28px]',
+              )}
+              title={wrapTitle ? title : undefined}
+            >
+              {title}
+            </h1>
+            {description ? <div className={cn('mt-0.5 text-sm text-muted', sticky && !wrapTitle && 'truncate sm:mt-1')}>{description}</div> : null}
+          </div>
         </div>
-        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+        {actions ? <div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:justify-end">{actions}</div> : null}
       </div>
       {children ? <div className="mt-2 space-y-2 sm:mt-3">{children}</div> : null}
     </div>

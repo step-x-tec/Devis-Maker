@@ -1,4 +1,3 @@
-import { LayoutDashboard } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { PageHeader, Skeleton } from '@devispro/ui';
@@ -7,17 +6,28 @@ import { getTenantContext } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
 import { loadProjectResults, sumSince } from '@/lib/dashboard-data';
 import { DashboardView, type DashboardData } from '@/components/dashboard/dashboard-view';
+import { CompanyTile } from '@/components/company-tile';
 
 export const metadata: Metadata = { title: 'Accueil' };
 
 export default async function DashboardPage() {
   const ctx = await getTenantContext();
+  const now = new Date();
+  const hour = now.getUTCHours();
+  const day = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const today = day.charAt(0).toUpperCase() + day.slice(1);
   return (
     <>
       <PageHeader
-        icon={LayoutDashboard}
-        title={`${new Date().getUTCHours() >= 18 || new Date().getUTCHours() < 4 ? 'Bonsoir' : 'Bonjour'}${ctx.displayName ? ', ' + ctx.displayName : ''}`}
-        description={ctx.tenant.name}
+        lead={<CompanyTile name={ctx.tenant.name} tenantId={ctx.tenant.id} version={ctx.logoVersion} className="size-11 sm:size-12" />}
+        title={`${hour >= 18 || hour < 4 ? 'Bonsoir' : 'Bonjour'}${ctx.displayName ? ', ' + ctx.displayName : ''}`}
+        description={
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="font-medium text-ink">{ctx.tenant.name}</span>
+            <span aria-hidden>·</span>
+            <span>{today}</span>
+          </span>
+        }
         sticky={false}
       />
       {/* Le squelette s'affiche immédiatement ; les chiffres arrivent dès qu'ils sont prêts (streaming) */}
