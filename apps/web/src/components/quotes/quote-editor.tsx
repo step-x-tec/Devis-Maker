@@ -260,13 +260,14 @@ export function QuoteEditor({
     <div className="pb-16 lg:pb-6">
       <PageHeader
         wrapTitle
+        pinChildren
         lead={<BackButton href="/devis" label="Retour aux devis" />}
         title={head.title.trim() || 'Devis sans titre'}
         description={
-          <>
+          <span className="block truncate">
             {initialQuote.number} · {QUOTE_STATUS_LABEL[head.status]}
             {locked ? <span className="max-sm:hidden"> · lignes verrouillées</span> : null}
-          </>
+          </span>
         }
         actions={<SaveIndicator state={saveState} queued={queued} />}
       >

@@ -284,6 +284,7 @@ export function PageHeader({
   icon,
   wrapTitle = false,
   className,
+  pinChildren = false,
 }: {
   title: string;
   description?: React.ReactNode;
@@ -299,12 +300,16 @@ export function PageHeader({
   wrapTitle?: boolean;
   /** Page non collée : remplace l'espacement sous l'en-tête (par défaut `mb-5 sm:mb-6`). */
   className?: string;
+  /** Téléphone : la barre d'outils (`children`) reste collée avec le titre au lieu de défiler (actions et onglets essentiels). */
+  pinChildren?: boolean;
 }) {
+  const pinned = !!children && pinChildren;
   return (
     <div
+      data-detail-header={lead ? '' : undefined}
       className={cn(
         sticky
-          ? children
+          ? children && !pinned
             ? // Avec une barre d'outils dessous (filtres, onglets, ruban) : sur téléphone seule la ligne du titre est collée
               // (le conteneur disparaît, voir la ligne du titre) ; dès `md` tout l'en-tête reste collé
               'max-md:contents md:sticky md:top-[env(safe-area-inset-top)] md:z-20 md:-mx-6 md:-mt-5 md:mb-4 md:border-b md:border-line/70 md:bg-bg/95 md:px-6 md:pb-3 md:pt-4 md:backdrop-blur lg:top-0 lg:-mt-8 lg:pt-5'
@@ -319,6 +324,7 @@ export function PageHeader({
           'flex flex-wrap items-center justify-between gap-x-3 gap-y-2',
           sticky &&
             !!children &&
+            !pinned &&
             'max-md:sticky max-md:top-[env(safe-area-inset-top)] max-md:z-20 max-md:-mx-4 max-md:-mt-5 max-md:border-b max-md:border-line/70 max-md:bg-bg/95 max-md:px-4 max-md:pb-2 max-md:pt-3 max-md:backdrop-blur max-md:sm:-mx-6 max-md:sm:px-6',
         )}
       >
@@ -328,20 +334,20 @@ export function PageHeader({
           <div className="min-w-0 flex-1">
             <h1
               className={cn(
-                'text-xl font-bold leading-tight tracking-[-0.02em]',
-                wrapTitle ? 'line-clamp-2 [overflow-wrap:anywhere]' : 'truncate',
+                'text-xl font-bold leading-tight tracking-[-0.02em] max-sm:text-[17px]',
+                wrapTitle ? 'line-clamp-2 [overflow-wrap:anywhere] max-sm:line-clamp-1' : 'truncate',
                 wrapTitle ? 'sm:text-xl' : sticky ? 'sm:text-2xl' : 'sm:text-[28px]',
               )}
               title={wrapTitle ? title : undefined}
             >
               {title}
             </h1>
-            {description ? <div className={cn('mt-0.5 text-sm text-muted', ((sticky && !wrapTitle) || !!children) && 'truncate sm:mt-1')}>{description}</div> : null}
+            {description ? <div className={cn('mt-0.5 text-sm text-muted', sticky && !wrapTitle && 'truncate sm:mt-1')}>{description}</div> : null}
           </div>
         </div>
         {actions ? <div className={cn('flex shrink-0 items-center gap-2', wrapTitle && 'ml-auto')}>{actions}</div> : null}
       </div>
-      {children ? <div className="mt-2 space-y-2 max-md:mb-3 sm:mt-3">{children}</div> : null}
+      {children ? <div className={cn('mt-2 space-y-2 sm:mt-3', !pinned && 'max-md:mb-3')}>{children}</div> : null}
     </div>
   );
 }

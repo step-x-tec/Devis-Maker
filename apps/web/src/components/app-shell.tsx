@@ -40,7 +40,7 @@ export function AppShell({
   const groups = (['work', 'library', 'account'] as const).map((g) => ({ g, items: NAV.filter((n) => n.group === g) }));
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
+    <div className="group/shell min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
       {/* Barre latérale (ordinateur) */}
       <aside className="no-print sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface p-4 lg:flex">
         <div className="mb-4 flex items-center gap-2.5 px-2">
@@ -126,8 +126,8 @@ export function AppShell({
 
       {/* Contenu */}
       <div className="min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8">
-        {/* Téléphone : bande fine qui défile avec la page (le nom de l'entreprise et le plan sont dans « Plus ») ; la place va au titre */}
-        <header className="no-print flex h-[calc(2.75rem+env(safe-area-inset-top))] items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] lg:hidden">
+        {/* Téléphone : bande fine qui défile avec la page (le nom de l'entreprise et le plan sont dans « Plus ») ; masquée sur une page de détail : le titre de la page prend sa place */}
+        <header className="no-print flex h-[calc(2.75rem+env(safe-area-inset-top))] items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] group-has-[[data-detail-header]]/shell:max-lg:hidden lg:hidden">
           <span className="flex min-w-0 items-center gap-2"><LogoMark className="size-7" /><span className="font-bold tracking-tight">{APP_NAME}</span></span>
           {canWrite ? (
             <Link href="/devis?nouveau=1" aria-label="Nouveau devis" title="Nouveau devis" className={buttonClass('primary', 'md', '!h-9 !w-9 !px-0')}>

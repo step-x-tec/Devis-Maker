@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { FileCheck2, FileDiff, Receipt, Send } from 'lucide-react';
-import { ribbonItemClass } from '@devispro/ui';
+import { RibbonLabel, ribbonItemClass } from '@devispro/ui';
 
 /** Sur un devis accepté : accès à l'échéancier (acomptes, solde) et aux encaissements. */
 export function BillingLink({ quoteId }: { quoteId: string }) {
   return (
     <Link href={`/devis/${quoteId}/facturation`} className={ribbonItemClass()}>
-      <Receipt aria-hidden /> Facturation
+      <Receipt aria-hidden /> <RibbonLabel>Facturation</RibbonLabel>
     </Link>
   );
 }
@@ -15,7 +15,7 @@ export function BillingLink({ quoteId }: { quoteId: string }) {
 export function ProformaLink({ quoteId }: { quoteId: string }) {
   return (
     <Link href={`/devis/${quoteId}/proforma`} className={ribbonItemClass()}>
-      <FileCheck2 aria-hidden /> Pro forma
+      <FileCheck2 aria-hidden /> <RibbonLabel>Pro forma</RibbonLabel>
     </Link>
   );
 }
@@ -24,7 +24,7 @@ export function ProformaLink({ quoteId }: { quoteId: string }) {
 export function PriceRequestsLink({ quoteId }: { quoteId: string }) {
   return (
     <Link href={`/devis/${quoteId}/prix`} className={ribbonItemClass()}>
-      <Send aria-hidden /> Demande de prix
+      <Send aria-hidden /> <RibbonLabel>Demande de prix</RibbonLabel>
     </Link>
   );
 }
@@ -33,7 +33,7 @@ export function PriceRequestsLink({ quoteId }: { quoteId: string }) {
 export function AmendmentsLink({ quoteId }: { quoteId: string }) {
   return (
     <Link href={`/devis/${quoteId}/avenants`} className={ribbonItemClass()}>
-      <FileDiff aria-hidden /> Avenants
+      <FileDiff aria-hidden /> <RibbonLabel>Avenants</RibbonLabel>
     </Link>
   );
 }

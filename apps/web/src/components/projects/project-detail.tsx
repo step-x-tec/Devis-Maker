@@ -146,16 +146,15 @@ export function ProjectDetail({
   return (
     <div className="pb-6">
       <PageHeader
-        sticky={false}
         wrapTitle
-        className="mb-3 sm:mb-4"
+        pinChildren
         lead={<BackButton href="/chantiers" label="Retour aux chantiers" />}
         title={project.name}
         description={
           // Ligne d'état : statut + dates, qui passent à la ligne au lieu d'être coupés
-          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {canWrite ? (
-              <Select aria-label="Statut du chantier" value={project.status} onChange={(e) => update.mutate({ status: e.target.value as ProjectStatus })} className="!h-8 !w-auto shrink-0 !py-0 text-sm">
+              <Select aria-label="Statut du chantier" value={project.status} onChange={(e) => update.mutate({ status: e.target.value as ProjectStatus })} className="!h-7 !w-auto shrink-0 !py-0 text-sm">
                 {PROJECT_STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {PROJECT_STATUS_LABEL[s]}
@@ -165,7 +164,7 @@ export function ProjectDetail({
             ) : (
               <Badge tone={STATUS_TONE[project.status]} icon={PROJECT_STATUS_ICON[project.status]}>{PROJECT_STATUS_LABEL[project.status]}</Badge>
             )}
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 max-sm:hidden">
               <CalendarDays className="size-4 shrink-0" aria-hidden /> <span>Début {formatDate(project.started_on)}{project.due_on ? ` · échéance ${formatDate(project.due_on)}` : ''}</span>
             </span>
           </span>
@@ -202,10 +201,7 @@ export function ProjectDetail({
             ) : null}
           </div>
         }
-      />
-
-      {/* Barre des sections : reste collée en haut en défilant ; les outils de la section (recherche, filtres) sont sur une ligne à part */}
-      <div className="top-[env(safe-area-inset-top)] z-20 -mx-4 mb-4 md:sticky border-b border-line/70 bg-bg/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0">
+      >
         <div
           className="flex min-w-0 flex-wrap gap-1"
           role="tablist"
@@ -230,12 +226,16 @@ export function ProjectDetail({
               tabIndex={tab === value ? 0 : -1}
               onClick={() => setTab(value)}
             >
-              {label}
+              <span className={tab === value ? undefined : 'max-sm:sr-only'}>{label}</span>
             </TabButton>
           ))}
         </div>
-        <div ref={setToolbar} className="mt-2 flex min-w-0 items-center gap-2 empty:hidden" />
-      </div>
+      </PageHeader>
+      <p className="-mt-1 mb-3 inline-flex items-center gap-1.5 text-sm text-muted sm:hidden">
+        <CalendarDays className="size-4 shrink-0" aria-hidden /> Début {formatDate(project.started_on)}
+        {project.due_on ? ` · échéance ${formatDate(project.due_on)}` : ''}
+      </p>
+      <div ref={setToolbar} className="mb-4 flex min-w-0 items-center gap-2 empty:hidden" />
 
       <ProjectPhoto projectId={projectId} projectName={project.name} />
 
