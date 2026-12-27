@@ -10,6 +10,7 @@ import { ListMore } from '../list-more';
 import { SearchField } from '../search-field';
 import { useProgressiveList } from '@/lib/use-progressive-list';
 import { LaborRatesPanel } from './labor-rates-panel';
+import { useCreateIntent } from '@/lib/use-create-intent';
 import {
   useCatalog,
   useCreateCatalogItem,
@@ -51,6 +52,7 @@ export function CatalogueView({
   const [deleting, setDeleting] = React.useState<CatalogRow | null>(null);
   const [deletingTerm, setDeletingTerm] = React.useState<GlossaryRow | null>(null);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
+  useCreateIntent(() => { setTab('items'); setEditing('new'); }, canWrite);
 
   const filtered = React.useMemo(() => {
     const match = makeMatcher(deferred);

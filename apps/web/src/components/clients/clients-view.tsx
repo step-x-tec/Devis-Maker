@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../confirm-dialog';
 import { ListMore } from '../list-more';
 import { SearchField } from '../search-field';
 import { useProgressiveList } from '@/lib/use-progressive-list';
+import { useCreateIntent } from '@/lib/use-create-intent';
 import {
   useArchiveClient,
   useClients,
@@ -29,6 +30,7 @@ export function ClientsView({ initialData }: { initialData: ClientRow[] }) {
   const deferred = React.useDeferredValue(search);
   const [editing, setEditing] = React.useState<ClientRow | 'new' | null>(null);
   const [deleting, setDeleting] = React.useState<ClientRow | null>(null);
+  useCreateIntent(() => setEditing('new'), canWrite);
 
   const filtered = React.useMemo(() => {
     const match = makeMatcher(deferred);

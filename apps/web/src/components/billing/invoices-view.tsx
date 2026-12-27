@@ -1,9 +1,9 @@
 'use client';
 
-import { BadgeCheck, CalendarClock, CircleDollarSign, FileText, Receipt, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { BadgeCheck, CalendarClock, CircleDollarSign, FileText, Plus, Receipt, TriangleAlert, type LucideIcon } from 'lucide-react';
 import * as React from 'react';
 import Link from 'next/link';
-import { Badge, Card, EmptyState, IconTile, PageHeader, TabButton, buttonClass, cn } from '@devispro/ui';
+import { Badge, Button, Card, EmptyState, IconTile, PageHeader, TabButton, buttonClass, cn } from '@devispro/ui';
 import { Amount } from '../amount';
 import { INVOICE_STATE_LABEL, formatDate, formatMoney, invoiceState, makeMatcher, toIsoDate, type InvoiceState } from '@devispro/core';
 import { useTenant } from '../tenant-context';
@@ -13,6 +13,8 @@ import { ListMore } from '../list-more';
 import { SearchField } from '../search-field';
 import { useProgressiveList } from '@/lib/use-progressive-list';
 import { INVOICE_STATE_ICON } from '@/lib/icons';
+import { useCreateIntent } from '@/lib/use-create-intent';
+import { NewInvoiceDialog, type BillableQuote } from './new-invoice-dialog';
 
 export interface QuoteInfo {
   number: string;
@@ -32,13 +34,15 @@ const matches = (f: Filter, s: InvoiceState) =>
   f === 'collect' ? s === 'unpaid' || s === 'partial' || s === 'overdue' : f === 'overdue' ? s === 'overdue' : f === 'paid' ? s === 'paid' : s === 'planned';
 
 /** Toutes les factures de l'entreprise : ce qu'il reste à encaisser, ce qui est en retard, ce qui est payé. */
-export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: InvoiceRow[]; quoteInfo: Record<string, QuoteInfo> }) {
-  const { tenantId, currency: tenantCurrency } = useTenant();
+export function InvoicesView({ initialInvoices, quoteInfo, billable }: { initialInvoices: InvoiceRow[]; quoteInfo: Record<string, QuoteInfo>; billable: BillableQuote[] }) {
+  const { tenantId, currency: tenantCurrency, canWrite } = useTenant();
   const { data: invoices = [] } = useAllInvoices(tenantId, initialInvoices);
   const [today] = React.useState(() => toIsoDate());
   const [filter, setFilter] = React.useState<Filter>('collect');
   const [search, setSearch] = React.useState('');
   const deferred = React.useDeferredValue(search);
+  const [creating, setCreating] = React.useState(false);
+  useCreateIntent(() => setCreating(true), canWrite);
 
   const rows = React.useMemo(
     () => invoices.filter((i) => i.status !== 'void').map((i) => ({ inv: i, state: invoiceState(i, today) })),
@@ -74,7 +78,18 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
 
   return (
     <>
-      <PageHeader icon={Receipt} title="Factures" description="Ce que vos clients vous doivent, et ce qui est déjà encaissé. Les factures se préparent depuis un devis accepté.">
+      <PageHeader
+        icon={Receipt}
+        title="Factures"
+        description="Ce que vos clients vous doivent, et ce qui est déjà encaissé. Les factures se préparent depuis un devis accepté."
+        actions={
+          canWrite ? (
+            <Button icon={Plus} onClick={() => setCreating(true)}>
+              Nouvelle facture
+            </Button>
+          ) : null
+        }
+      >
         {rows.length > 0 ? (
           <>
             <SearchField value={search} onChange={setSearch} placeholder="Rechercher (numéro, client, devis)…" label="Rechercher une facture" />
@@ -112,9 +127,15 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
           title="Aucune facture pour l'instant"
           description="Ouvrez un devis accepté et choisissez « Facturation » : prévoyez l'acompte et le solde, émettez les factures, enregistrez les paiements reçus."
           action={
-            <Link href="/devis" className={buttonClass()}>
-              <FileText className="size-4" aria-hidden /> Voir mes devis
-            </Link>
+            canWrite && billable.length > 0 ? (
+              <Button icon={Plus} onClick={() => setCreating(true)}>
+                Nouvelle facture
+              </Button>
+            ) : (
+              <Link href="/devis" className={buttonClass()}>
+                <FileText className="size-4" aria-hidden /> Voir mes devis
+              </Link>
+            )
           }
         />
       ) : shown.length === 0 ? (
@@ -156,6 +177,7 @@ export function InvoicesView({ initialInvoices, quoteInfo }: { initialInvoices: 
         <ListMore hasMore={list.hasMore} remaining={list.remaining} sentinelRef={list.sentinelRef} onMore={list.more} />
         </>
       )}
+      <NewInvoiceDialog open={creating} quotes={billable} onClose={() => setCreating(false)} />
     </>
   );
 }

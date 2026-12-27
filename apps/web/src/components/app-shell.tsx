@@ -8,6 +8,7 @@ import { APP_NAME } from '@devispro/core';
 import { CompanyTile } from '@/components/company-tile';
 import { LogoMark, Select, buttonClass, cn } from '@devispro/ui';
 import { setActiveTenant } from '@/lib/actions';
+import { createActionFor } from './create-action';
 import { MobileNav } from './mobile-nav';
 import { NAV, NAV_GROUP_LABEL, PLAN_LABEL, isActive } from './nav-items';
 import { NavGlyph } from './nav-glyph';
@@ -37,6 +38,8 @@ export function AppShell({
   const [pending, startTransition] = React.useTransition();
   const { canWrite } = useTenant();
   const active = (href: string) => isActive(pathname, href);
+  // Le « + » du téléphone crée ce que la page affichée sait créer (facture sur /factures, client sur /clients…)
+  const create = createActionFor(pathname);
   const groups = (['work', 'library', 'account'] as const).map((g) => ({ g, items: NAV.filter((n) => n.group === g) }));
 
   return (
@@ -129,8 +132,8 @@ export function AppShell({
         {/* Téléphone : bande fine qui défile avec la page (le nom de l'entreprise et le plan sont dans « Plus ») ; masquée sur une page de détail : le titre de la page prend sa place */}
         <header className="no-print flex h-[calc(2.75rem+env(safe-area-inset-top))] items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] group-has-[[data-detail-header]]/shell:max-lg:hidden lg:hidden">
           <span className="flex min-w-0 items-center gap-2"><LogoMark className="size-7" /><span className="font-bold tracking-tight">{APP_NAME}</span></span>
-          {canWrite ? (
-            <Link href="/devis?nouveau=1" aria-label="Nouveau devis" title="Nouveau devis" className={buttonClass('primary', 'md', '!h-9 !w-9 !px-0')}>
+          {canWrite && create ? (
+            <Link href={create.href} aria-label={create.label} title={create.label} className={buttonClass('primary', 'md', '!h-9 !w-9 !px-0')}>
               <Plus className="size-5" aria-hidden />
             </Link>
           ) : null}

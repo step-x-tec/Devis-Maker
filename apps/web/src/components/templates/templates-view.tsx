@@ -11,6 +11,7 @@ import { useClients, type ClientRow, type QuoteRow, type TemplateRow } from '@/l
 import { fetchTemplateItems, useCreateQuoteFromLines, useDeleteTemplate, useTemplateCounts, useTemplates, type NewQuoteLine } from '@/lib/template-queries';
 import { NewTemplateDialog } from './new-template-dialog';
 import { TemplateEditor } from './template-editor';
+import { useCreateIntent } from '@/lib/use-create-intent';
 
 
 export function TemplatesView({
@@ -36,6 +37,7 @@ export function TemplatesView({
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [titleError, setTitleError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  useCreateIntent(() => setCreating(true), canWrite);
   const counts = useTemplateCounts(tenantId, own.map((t) => t.id).join(',')).data;
   const editing = own.find((t) => t.id === editingId) ?? null;
   const defaultName = choice?.name ?? '';

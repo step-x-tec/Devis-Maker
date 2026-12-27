@@ -14,6 +14,7 @@ import { ListMore } from '../list-more';
 import { SearchField } from '../search-field';
 import { useQuotes, type QuoteRow } from '@/lib/queries';
 import { PROJECT_STATUS_ICON } from '@/lib/icons';
+import { useCreateIntent } from '@/lib/use-create-intent';
 
 export function ProjectsView({
   initialProjects,
@@ -45,6 +46,8 @@ export function ProjectsView({
     setError(null);
     setStarting(true);
   }
+
+  useCreateIntent(openDialog, canWrite);
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
