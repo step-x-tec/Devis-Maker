@@ -42,13 +42,13 @@ const ProjectPhoto = dynamic(() => import('./project-photo').then((m) => m.Proje
 export const STATUS_TONE: Record<ProjectStatus, 'success' | 'warning' | 'neutral'> = { active: 'success', paused: 'warning', done: 'neutral' };
 
 type Tab = 'progress' | 'journal' | 'snags' | 'expenses' | 'received' | 'balance';
-const TABS: Array<[Tab, string, LucideIcon]> = [
-  ['progress', 'Avancement', ListChecks],
-  ['journal', 'Journal', NotebookPen],
-  ['snags', 'Réserves', TriangleAlert],
-  ['expenses', 'Dépenses', Wallet],
-  ['received', 'Argent reçu', Banknote],
-  ['balance', 'Bilan', Scale],
+const TABS: Array<[Tab, string, LucideIcon, string]> = [
+  ['progress', 'Avancement', ListChecks, 'Suivi'],
+  ['journal', 'Journal', NotebookPen, 'Journal'],
+  ['snags', 'Réserves', TriangleAlert, 'Réserves'],
+  ['expenses', 'Dépenses', Wallet, 'Dépenses'],
+  ['received', 'Argent reçu', Banknote, 'Reçu'],
+  ['balance', 'Bilan', Scale, 'Bilan'],
 ];
 
 export function ProjectDetail({
@@ -203,7 +203,7 @@ export function ProjectDetail({
         }
       >
         <div
-          className="flex min-w-0 flex-wrap gap-1"
+          className="grid grid-cols-6 gap-x-1 sm:flex sm:min-w-0 sm:flex-wrap sm:gap-1"
           role="tablist"
           aria-label="Sections du chantier"
           onKeyDown={(e) => {
@@ -216,17 +216,20 @@ export function ProjectDetail({
             document.getElementById(`tab-${next}`)?.focus();
           }}
         >
-          {TABS.map(([value, label, icon]) => (
+          {TABS.map(([value, label, icon, short]) => (
             <TabButton
               key={value}
               id={`tab-${value}`}
               selected={tab === value}
+              tile
               icon={icon}
               aria-controls={`panel-${value}`}
               tabIndex={tab === value ? 0 : -1}
               onClick={() => setTab(value)}
             >
-              <span className={tab === value ? undefined : 'max-sm:sr-only'}>{label}</span>
+              <span className="max-sm:hidden">{label}</span>
+              <span aria-hidden className="max-w-full truncate sm:hidden">{short}</span>
+              <span className="sr-only sm:hidden">{label}</span>
             </TabButton>
           ))}
         </div>

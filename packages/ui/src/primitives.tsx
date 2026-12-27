@@ -178,8 +178,8 @@ export function IconTile({ icon: Icon, tone = 'brand', size = 'md', className }:
 }
 
 /** Onglet / filtre en forme de bouton, avec icône facultative. Le parent pose `role="tablist"`. */
-export const TabButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement> & { selected: boolean; icon?: LucideIcon }>(function TabButton(
-  { selected, icon: Icon, className, children, type = 'button', ...rest },
+export const TabButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement> & { selected: boolean; icon?: LucideIcon; tile?: boolean }>(function TabButton(
+  { selected, icon: Icon, tile = false, className, children, type = 'button', ...rest },
   ref,
 ) {
   return (
@@ -191,11 +191,23 @@ export const TabButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAtt
       className={cn(
         'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium transition-colors sm:gap-2 sm:px-3.5',
         selected ? 'border-ink bg-ink text-surface' : 'border-line bg-surface text-muted hover:text-ink',
+        // `tile` : sur téléphone, « icône d'application » (plaque + libellé court dessous), 6 par ligne
+        tile && 'max-sm:h-auto max-sm:min-w-0 max-sm:flex-col max-sm:gap-1 max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-1 max-sm:text-[10.5px] max-sm:leading-[1.15] max-sm:hover:bg-transparent',
+        tile && (selected ? 'max-sm:text-ink' : 'max-sm:text-muted'),
         className,
       )}
       {...rest}
     >
-      {Icon ? <Icon className="size-4 shrink-0" aria-hidden /> : null}
+      {Icon ? (
+        <Icon
+          className={cn(
+            'size-4 shrink-0',
+            tile && 'max-sm:size-9 max-sm:rounded-lg max-sm:p-2',
+            tile && (selected ? 'max-sm:bg-ink max-sm:text-surface' : 'max-sm:bg-sunken max-sm:text-muted'),
+          )}
+          aria-hidden
+        />
+      ) : null}
       {children}
     </button>
   );

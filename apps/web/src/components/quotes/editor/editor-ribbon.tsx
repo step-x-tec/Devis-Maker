@@ -35,40 +35,42 @@ export function EditorRibbon(p: {
   const hasTranslation = p.translationStatus === 'current' || p.translationStatus === 'stale';
   return (
     <Ribbon label="Actions du devis">
-      <RibbonGroup>
+      <RibbonGroup tone="brand">
         <a href={`/devis/${p.quoteId}/print`} target="_blank" rel="noopener" className={ribbonItemClass({ primary: p.status === 'draft' })}>
-          <Printer aria-hidden /> <RibbonLabel>PDF / Imprimer</RibbonLabel>
+          <Printer aria-hidden /> <RibbonLabel short="PDF">PDF / Imprimer</RibbonLabel>
         </a>
         <RibbonButton onClick={p.onShare}>
           <Share2 aria-hidden /> <RibbonLabel>WhatsApp</RibbonLabel>
         </RibbonButton>
         {hasTranslation ? (
           <a href={`/devis/${p.quoteId}/print?lang=en`} target="_blank" rel="noopener" className={ribbonItemClass()}>
-            <Printer aria-hidden /> <RibbonLabel>Imprimer (EN)</RibbonLabel>
+            <Printer aria-hidden /> <RibbonLabel short="PDF EN">Imprimer (EN)</RibbonLabel>
           </a>
         ) : null}
         <RibbonButton onClick={p.onTranslate}>
           <Languages aria-hidden /> <RibbonLabel>Traduire</RibbonLabel>
-          {p.translationStatus === 'current' ? <Check className="!size-3.5 text-emerald-500 max-sm:absolute max-sm:right-0.5 max-sm:top-0.5" aria-label="Traduction à jour" /> : null}
+          {p.translationStatus === 'current' ? <span className="max-sm:absolute max-sm:right-2.5 max-sm:top-0 max-sm:grid max-sm:size-4 max-sm:place-items-center max-sm:rounded-md max-sm:bg-surface">
+              <Check className="!size-3.5 text-emerald-500" aria-label="Traduction à jour" />
+            </span> : null}
           {p.translationStatus === 'stale' ? (
             <>
               <span className="rounded bg-amber-500/20 px-1 text-[10px] font-semibold text-amber-700 max-sm:sr-only dark:text-amber-300">à revoir</span>
-              <span aria-hidden className="absolute right-1 top-1 size-2 rounded-sm bg-amber-500 sm:hidden" />
+              <span aria-hidden className="absolute right-3 top-0.5 size-2.5 rounded-sm bg-amber-500 ring-2 ring-surface sm:hidden" />
             </>
           ) : null}
         </RibbonButton>
       </RibbonGroup>
 
       {hasStep ? (
-        <RibbonGroup>
+        <RibbonGroup tone="green">
           {p.canWrite && p.status === 'draft' ? (
             <RibbonButton onClick={p.onSent}>
-              <Send aria-hidden /> <RibbonLabel>Marquer envoyé</RibbonLabel>
+              <Send aria-hidden /> <RibbonLabel short="Envoyé">Marquer envoyé</RibbonLabel>
             </RibbonButton>
           ) : null}
           {p.canWrite && p.status === 'sent' ? (
             <RibbonButton primary onClick={p.onAccepted}>
-              <CircleCheck aria-hidden /> <RibbonLabel>Le client a accepté</RibbonLabel>
+              <CircleCheck aria-hidden /> <RibbonLabel short="Accepté">Le client a accepté</RibbonLabel>
             </RibbonButton>
           ) : null}
           {p.status === 'accepted' ? (
@@ -81,7 +83,7 @@ export function EditorRibbon(p: {
         </RibbonGroup>
       ) : null}
 
-      <RibbonGroup>
+      <RibbonGroup tone="slate">
         {p.canWrite ? (
           <RibbonButton onClick={p.onDuplicate} disabled={p.duplicating}>
             <Copy aria-hidden /> <RibbonLabel>Dupliquer</RibbonLabel>

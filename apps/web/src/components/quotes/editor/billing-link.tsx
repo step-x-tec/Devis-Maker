@@ -6,7 +6,7 @@ import { RibbonLabel, ribbonItemClass } from '@devispro/ui';
 export function BillingLink({ quoteId }: { quoteId: string }) {
   return (
     <Link href={`/devis/${quoteId}/facturation`} className={ribbonItemClass()}>
-      <Receipt aria-hidden /> <RibbonLabel>Facturation</RibbonLabel>
+      <Receipt aria-hidden /> <RibbonLabel short="Facturer">Facturation</RibbonLabel>
     </Link>
   );
 }
@@ -24,7 +24,7 @@ export function ProformaLink({ quoteId }: { quoteId: string }) {
 export function PriceRequestsLink({ quoteId }: { quoteId: string }) {
   return (
     <Link href={`/devis/${quoteId}/prix`} className={ribbonItemClass()}>
-      <Send aria-hidden /> <RibbonLabel>Demande de prix</RibbonLabel>
+      <Send aria-hidden /> <RibbonLabel short="Prix">Demande de prix</RibbonLabel>
     </Link>
   );
 }

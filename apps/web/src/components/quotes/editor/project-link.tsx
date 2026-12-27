@@ -31,7 +31,7 @@ export function ProjectLink({
   if (projectId) {
     return (
       <Link href={`/chantiers/${projectId}`} className={ribbonItemClass({ primary: true })}>
-        <HardHat aria-hidden /> <RibbonLabel>Ouvrir le chantier</RibbonLabel>
+        <HardHat aria-hidden /> <RibbonLabel short="Chantier">Ouvrir le chantier</RibbonLabel>
       </Link>
     );
   }
@@ -53,7 +53,7 @@ export function ProjectLink({
         )
       }
     >
-      <HardHat aria-hidden /> <RibbonLabel>Démarrer le chantier</RibbonLabel>
+      <HardHat aria-hidden /> <RibbonLabel short="Démarrer">Démarrer le chantier</RibbonLabel>
     </RibbonButton>
   );
 }
