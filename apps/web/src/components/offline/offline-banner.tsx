@@ -8,7 +8,7 @@ import { discardOp, flushOutbox, retryOp, useOutbox, type OutboxOp } from '@/lib
 import { useQueryClient } from '@tanstack/react-query';
 import { useOnline } from './use-online';
 
-const bar = 'no-print sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm font-medium lg:top-3';
+const bar = 'no-print sticky top-[env(safe-area-inset-top)] z-20 mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm font-medium lg:top-3';
 
 /**
  * État de la connexion et des envois, toujours honnête :

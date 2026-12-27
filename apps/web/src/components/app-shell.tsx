@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { LogOut, Plus } from 'lucide-react';
 import { APP_NAME } from '@devispro/core';
 import { CompanyTile } from '@/components/company-tile';
-import { Badge, LogoMark, Select, buttonClass, cn } from '@devispro/ui';
+import { LogoMark, Select, buttonClass, cn } from '@devispro/ui';
 import { setActiveTenant } from '@/lib/actions';
 import { MobileNav } from './mobile-nav';
 import { NAV, NAV_GROUP_LABEL, PLAN_LABEL, isActive } from './nav-items';
@@ -126,16 +126,14 @@ export function AppShell({
 
       {/* Contenu */}
       <div className="min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8">
-        <header className="no-print sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
-          <span className="flex min-w-0 items-center gap-2.5"><LogoMark className="size-8" /><span className="truncate font-bold tracking-tight">{tenantName}</span></span>
-          <span className="flex items-center gap-2">
-            <Badge tone="brand">{PLAN_LABEL[plan] ?? plan}</Badge>
-            {canWrite ? (
-              <Link href="/devis?nouveau=1" aria-label="Nouveau devis" className={buttonClass('primary', 'md', 'size-11 px-0')}>
-                <Plus className="size-5" aria-hidden />
-              </Link>
-            ) : null}
-          </span>
+        {/* Téléphone : bande fine qui défile avec la page (le nom de l'entreprise et le plan sont dans « Plus ») ; la place va au titre */}
+        <header className="no-print flex h-[calc(2.75rem+env(safe-area-inset-top))] items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] lg:hidden">
+          <span className="flex min-w-0 items-center gap-2"><LogoMark className="size-7" /><span className="font-bold tracking-tight">{APP_NAME}</span></span>
+          {canWrite ? (
+            <Link href="/devis?nouveau=1" aria-label="Nouveau devis" title="Nouveau devis" className={buttonClass('primary', 'md', '!h-9 !w-9 !px-0')}>
+              <Plus className="size-5" aria-hidden />
+            </Link>
+          ) : null}
         </header>
         <main id="contenu" className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 lg:py-8">
           {children}

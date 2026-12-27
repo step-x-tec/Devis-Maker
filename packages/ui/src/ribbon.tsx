@@ -12,7 +12,7 @@ export function Ribbon({ children, label = 'Actions', className }: { children: R
       aria-label={label}
       className={cn(
         // Jamais de défilement horizontal : toutes les commandes sont visibles, les groupes passent à la ligne
-        'flex flex-wrap items-center gap-x-0 gap-y-1',
+        'flex flex-wrap items-center gap-1 sm:gap-x-0',
         className,
       )}
     >
@@ -21,9 +21,9 @@ export function Ribbon({ children, label = 'Actions', className }: { children: R
   );
 }
 
-/** Groupe de commandes ; un espace le sépare du suivant. */
+/** Groupe de commandes ; un espace le sépare du suivant (sur téléphone les groupes se fondent : au moins 3 commandes par ligne). */
 export function RibbonGroup({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn('flex max-w-full flex-wrap items-center gap-1 pr-3', className)}>{children}</div>;
+  return <div className={cn('contents sm:flex sm:max-w-full sm:flex-wrap sm:items-center sm:gap-1 sm:pr-3', className)}>{children}</div>;
 }
 
 /** Classes d'une commande du ruban (bouton ou lien). `primary` = l'action à faire en premier. */

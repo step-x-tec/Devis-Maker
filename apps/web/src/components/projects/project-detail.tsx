@@ -174,14 +174,14 @@ export function ProjectDetail({
           <div role="toolbar" aria-label="Actions du chantier" className="flex items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5">
             {canWrite ? (
               <RibbonButton onClick={() => setEditing(true)} aria-label="Modifier le chantier" title="Modifier le chantier">
-                <Pencil aria-hidden /> Modifier
+                <Pencil aria-hidden /> <span className="max-sm:hidden">Modifier</span>
               </RibbonButton>
             ) : null}
             <Link href={`/chantiers/${project.id}/rapport`} aria-label="Rapport de chantier" title="Rapport de chantier" className={ribbonItemClass()}>
-              <ClipboardList aria-hidden /> Rapport
+              <ClipboardList aria-hidden /> <span className="max-sm:hidden">Rapport</span>
             </Link>
             <Link href={`/devis/${quote.id}`} aria-label={`Voir le devis ${quote.number}`} title={`Devis ${quote.number} · ${quote.title}`} className={ribbonItemClass()}>
-              <FileText aria-hidden /> Devis<span className="hidden md:inline"> {quote.number}</span>
+              <FileText aria-hidden /> <span className="max-sm:hidden">Devis<span className="hidden md:inline"> {quote.number}</span></span>
             </Link>
             {canWrite && canDelete ? (
               <>
@@ -205,7 +205,7 @@ export function ProjectDetail({
       />
 
       {/* Barre des sections : reste collée en haut en défilant ; les outils de la section (recherche, filtres) sont sur une ligne à part */}
-      <div className="top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 mb-4 md:sticky border-b border-line/70 bg-bg/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0">
+      <div className="top-[env(safe-area-inset-top)] z-20 -mx-4 mb-4 md:sticky border-b border-line/70 bg-bg/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0">
         <div
           className="flex min-w-0 flex-wrap gap-1"
           role="tablist"

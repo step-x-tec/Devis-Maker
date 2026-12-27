@@ -11,7 +11,7 @@ export function SaveIndicator({ state, queued = false }: { state: 'saving' | 'sa
   if (state === 'saving')
     return (
       <span className="inline-flex items-center gap-1.5 text-xs text-muted" aria-live="polite">
-        <Loader2 className="size-3.5 animate-spin" aria-hidden /> Enregistrement…
+        <Loader2 className="size-3.5 animate-spin" aria-hidden /> <span className="max-sm:sr-only">Enregistrement…</span>
       </span>
     );
   if (state === 'error')
@@ -22,7 +22,7 @@ export function SaveIndicator({ state, queued = false }: { state: 'saving' | 'sa
     );
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-muted" aria-live="polite">
-      <Check className="size-3.5 text-emerald-500" aria-hidden /> Enregistré
+      <Check className="size-3.5 text-emerald-500" aria-hidden /> <span className="max-sm:sr-only">Enregistré</span>
     </span>
   );
 }

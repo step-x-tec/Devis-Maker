@@ -102,7 +102,8 @@ export function MobileNav({ tenantId, tenants, plan, email }: { tenantId: string
 
           <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
             <div className="min-w-0">
-              <p className="truncate text-sm" title={email}>
+              <p className="truncate text-sm font-semibold">{tenants.find((t) => t.id === tenantId)?.name}</p>
+              <p className="truncate text-sm text-muted" title={email}>
                 {email}
               </p>
               <Badge tone="brand" className="mt-1">
