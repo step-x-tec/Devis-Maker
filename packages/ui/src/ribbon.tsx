@@ -5,14 +5,22 @@ import { cn } from './cn';
  * Les commandes d'un écran sont rangées par groupes, toujours visibles dans l'en-tête fixe.
  * Aucun défilement horizontal : les groupes passent à la ligne, toutes les commandes se voient d'un coup d'œil.
  */
+// Cellule du ruban sur téléphone : icône empilée sur le libellé (peut passer sur 2 lignes), cible tactile ≥ 48 px
+const PHONE_CELL =
+  'max-sm:[&_a]:h-auto max-sm:[&_a]:min-h-12 max-sm:[&_a]:flex-col max-sm:[&_a]:justify-center max-sm:[&_a]:gap-0.5 max-sm:[&_a]:whitespace-normal max-sm:[&_a]:px-1 max-sm:[&_a]:py-1.5 max-sm:[&_a]:text-center max-sm:[&_a]:text-[11px] max-sm:[&_a]:leading-tight max-sm:[&_a>svg]:size-5' +
+  ' ' +
+  'max-sm:[&_button]:h-auto max-sm:[&_button]:min-h-12 max-sm:[&_button]:flex-col max-sm:[&_button]:justify-center max-sm:[&_button]:gap-0.5 max-sm:[&_button]:whitespace-normal max-sm:[&_button]:px-1 max-sm:[&_button]:py-1.5 max-sm:[&_button]:text-center max-sm:[&_button]:text-[11px] max-sm:[&_button]:leading-tight max-sm:[&_button>svg]:size-5';
+
 export function Ribbon({ children, label = 'Actions', className }: { children: React.ReactNode; label?: string; className?: string }) {
   return (
     <div
       role="toolbar"
       aria-label={label}
       className={cn(
-        // Jamais de défilement horizontal : toutes les commandes sont visibles, les groupes passent à la ligne
-        'flex flex-wrap items-center gap-1 sm:gap-x-0',
+        // Jamais de défilement horizontal : toutes les commandes sont visibles. Téléphone : grille de 4 colonnes,
+        // icône au-dessus d'un libellé court (4 commandes par ligne) ; écran large : ruban en ligne, les groupes passent à la ligne
+        'grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-x-0',
+        PHONE_CELL,
         className,
       )}
     >

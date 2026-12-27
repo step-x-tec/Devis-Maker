@@ -304,17 +304,24 @@ export function PageHeader({
     <div
       className={cn(
         sticky
-          ? cn(
-              // Avec une barre d'outils dessous (filtres, onglets, ruban) l'en-tête est haut : sur téléphone il défile avec la page
-              children ? 'md:sticky' : 'sticky',
-              'top-[env(safe-area-inset-top)] z-20 -mx-4 -mt-5 mb-3 border-b border-line/70 bg-bg/95 px-4 pb-2 pt-3 backdrop-blur sm:-mx-6 sm:mb-4 sm:px-6 sm:pb-3 sm:pt-4 lg:top-0 lg:-mt-8 lg:pt-5',
-            )
+          ? children
+            ? // Avec une barre d'outils dessous (filtres, onglets, ruban) : sur téléphone seule la ligne du titre est collée
+              // (le conteneur disparaît, voir la ligne du titre) ; dès `md` tout l'en-tête reste collé
+              'max-md:contents md:sticky md:top-[env(safe-area-inset-top)] md:z-20 md:-mx-6 md:-mt-5 md:mb-4 md:border-b md:border-line/70 md:bg-bg/95 md:px-6 md:pb-3 md:pt-4 md:backdrop-blur lg:top-0 lg:-mt-8 lg:pt-5'
+            : 'sticky top-[env(safe-area-inset-top)] z-20 -mx-4 -mt-5 mb-3 border-b border-line/70 bg-bg/95 px-4 pb-2 pt-3 backdrop-blur sm:-mx-6 sm:mb-4 sm:px-6 sm:pb-3 sm:pt-4 lg:top-0 lg:-mt-8 lg:pt-5'
           : (className ?? 'mb-3 sm:mb-6'),
         sticky && className,
       )}
     >
       {/* Titre libre (`wrapTitle`) : 13 rem au moins, les actions passent dessous sur écran étroit. Sinon 7 rem au plus étroit : une page de liste garde son bouton à droite ; description sur une ligne */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div
+        className={cn(
+          'flex flex-wrap items-center justify-between gap-x-3 gap-y-2',
+          sticky &&
+            !!children &&
+            'max-md:sticky max-md:top-[env(safe-area-inset-top)] max-md:z-20 max-md:-mx-4 max-md:-mt-5 max-md:border-b max-md:border-line/70 max-md:bg-bg/95 max-md:px-4 max-md:pb-2 max-md:pt-3 max-md:backdrop-blur max-md:sm:-mx-6 max-md:sm:px-6',
+        )}
+      >
         <div className={cn('flex min-w-0 flex-1 items-center gap-3', wrapTitle ? 'basis-32' : 'basis-0 min-w-28')}>
           {lead}
           {icon ? <IconTile icon={icon} size="md" className="max-sm:hidden" /> : null}
@@ -329,12 +336,12 @@ export function PageHeader({
             >
               {title}
             </h1>
-            {description ? <div className={cn('mt-0.5 text-sm text-muted', sticky && !wrapTitle && 'truncate sm:mt-1')}>{description}</div> : null}
+            {description ? <div className={cn('mt-0.5 text-sm text-muted', ((sticky && !wrapTitle) || !!children) && 'truncate sm:mt-1')}>{description}</div> : null}
           </div>
         </div>
         {actions ? <div className={cn('flex shrink-0 items-center gap-2', wrapTitle && 'ml-auto')}>{actions}</div> : null}
       </div>
-      {children ? <div className="mt-2 space-y-2 sm:mt-3">{children}</div> : null}
+      {children ? <div className="mt-2 space-y-2 max-md:mb-3 sm:mt-3">{children}</div> : null}
     </div>
   );
 }

@@ -262,7 +262,12 @@ export function QuoteEditor({
         wrapTitle
         lead={<BackButton href="/devis" label="Retour aux devis" />}
         title={head.title.trim() || 'Devis sans titre'}
-        description={`${initialQuote.number} · ${QUOTE_STATUS_LABEL[head.status]}${locked ? ' · lignes verrouillées' : ''}`}
+        description={
+          <>
+            {initialQuote.number} · {QUOTE_STATUS_LABEL[head.status]}
+            {locked ? <span className="max-sm:hidden"> · lignes verrouillées</span> : null}
+          </>
+        }
         actions={<SaveIndicator state={saveState} queued={queued} />}
       >
         <EditorRibbon
