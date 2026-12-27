@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { PageHeader, Skeleton } from '@devispro/ui';
+import Link from 'next/link';
+import { Plus } from 'lucide-react';
+import { PageHeader, Skeleton, buttonClass } from '@devispro/ui';
 import { invoiceState, profitTotals, reminderMessage, resolvePeriod, summarizeBilling, toIsoDate, whatsappNumber, whatsappUrl } from '@devispro/core';
 import { getTenantContext } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -28,7 +30,21 @@ export default async function DashboardPage() {
             <span>{today}</span>
           </span>
         }
+        actions={
+          ctx.canWrite ? (
+            <>
+              {/* Téléphone : la barre du haut est remplacée par ce titre, le geste le plus fréquent reste à portée */}
+              <Link href="/devis?nouveau=1" aria-label="Nouveau devis" title="Nouveau devis" className={buttonClass('primary', 'md', '!h-10 !w-10 !px-0 sm:hidden')}>
+                <Plus className="size-5" aria-hidden />
+              </Link>
+              <Link href="/devis?nouveau=1" className={buttonClass('primary', 'md', 'max-sm:hidden lg:hidden')}>
+                <Plus className="size-4" aria-hidden /> Nouveau devis
+              </Link>
+            </>
+          ) : undefined
+        }
         sticky={false}
+        className="mb-3 sm:mb-5"
       />
       {/* Le squelette s'affiche immédiatement ; les chiffres arrivent dès qu'ils sont prêts (streaming) */}
       <Suspense fallback={<DashboardSkeleton />}>
@@ -75,26 +91,14 @@ async function DashboardData() {
     supabase.from('memberships').select('*', { count: 'exact', head: true }).eq('tenant_id', tid),
     supabase.from('quotes').select('id, number, title, status, total, currency, created_at').eq('tenant_id', tid).order('created_at', { ascending: false }).limit(5),
     supabase.from('quotes').select('status, total, issued_on').eq('tenant_id', tid).limit(1000),
-    supabase.from('plans').select('*').eq('code', ctx.plan).single(),
+    supabase.from('plans').select('name, max_quotes, max_clients, max_members').eq('code', ctx.plan).single(),
     supabase.from('invoices').select('id, number, label, status, total, paid, due_on, quote_id').eq('tenant_id', tid).eq('status', 'issued').limit(1000),
     supabase.from('projects').select('id, name, status, quote_id, started_on, due_on').eq('tenant_id', tid).eq('status', 'active').order('due_on', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false }).limit(60),
     sumSince(supabase, 'payments', 'paid_on', 'amount', tid, month.from!),
     sumSince(supabase, 'project_expenses', 'incurred_on', 'amount', tid, month.from!),
   ]);
 
-  // Chantiers en cours : avancement et marge à date, même calcul que la fiche chantier et la page Rapports
   const active = activeProjects.data ?? [];
-  const results = await loadProjectResults(supabase, active);
-  const dueById = new Map(active.map((p) => [p.id, p.due_on as string | null]));
-  const rows = results.map((r) => {
-    const due = dueById.get(r.id) ?? null;
-    return { id: r.id, name: r.name, pct: r.progressPct, due_on: due, late: due !== null && due < today, verdict: r.verdict, margin: r.margin, marginPct: r.marginPct };
-  });
-  // Ce qui demande de l'attention d'abord : chantiers qui perdent de l'argent, puis ceux en retard, puis les plus proches de leur échéance
-  const rank = (r: (typeof rows)[number]) => (r.verdict === 'loss' ? 0 : r.late ? 1 : 2);
-  const ordered = [...rows].sort((a, b) => rank(a) - rank(b) || (a.due_on ?? '9999') .localeCompare(b.due_on ?? '9999'));
-  const totals = profitTotals(results);
-
   const all = statuses.data ?? [];
   const issued = (invoices.data ?? []).map((i) => ({ status: i.status, total: Number(i.total), paid: Number(i.paid), due_on: i.due_on }));
   const billing = summarizeBilling(0, issued, today);
@@ -108,23 +112,39 @@ async function DashboardData() {
     .filter((i) => invoiceState(i, today) === 'overdue' && i.due_on)
     .sort((a, b) => (a.due_on! < b.due_on! ? -1 : 1))
     .slice(0, 3);
-  // Relance WhatsApp prête : client, numéro et moyens de paiement lus seulement pour ces (au plus) trois factures
-  const lateQuotes = lateTop.length ? ((await supabase.from('quotes').select('id, client_id').in('id', lateTop.map((i) => i.quote_id))).data ?? []) : [];
-  const clientIds = [...new Set(lateQuotes.map((q) => q.client_id).filter((c): c is string => !!c))];
-  const [lateClients, payProfile] = lateTop.length
-    ? await Promise.all([
-        clientIds.length ? supabase.from('clients').select('id, name, phone').in('id', clientIds) : Promise.resolve({ data: [] as { id: string; name: string; phone: string | null }[] }),
-        supabase.from('company_profiles').select('payment_info').eq('tenant_id', tid).maybeSingle(),
-      ])
-    : [{ data: [] as { id: string; name: string; phone: string | null }[] }, { data: null }];
-  const clientOfQuote = new Map(lateQuotes.map((q) => [q.id, (lateClients.data ?? []).find((c) => c.id === q.client_id) ?? null]));
-  const lateInvoices = lateTop.map((i) => {
-    const daysLate = Math.max(1, Math.round((todayMs - Date.parse(`${i.due_on}T00:00:00Z`)) / 86_400_000));
-    const due = Math.max(0, i.total - i.paid);
-    const client = clientOfQuote.get(i.quote_id) ?? null;
-    const text = reminderMessage({ company: ctx.tenant.name, client: client?.name ?? null, number: i.number, due, currency: ctx.tenant.currency, daysLate, payInfo: payProfile.data?.payment_info ?? null });
-    return { id: i.id, number: i.number, label: i.label, daysLate, due, whatsappHref: whatsappUrl(whatsappNumber(client?.phone, ctx.tenant.country), text) };
+
+  // Deux lectures indépendantes en parallèle : résultats des chantiers (avancement, marge) et relances WhatsApp prêtes
+  const loadLateInvoices = async () => {
+    // Relance WhatsApp prête : client, numéro et moyens de paiement lus seulement pour ces (au plus) trois factures
+    const lateQuotes = lateTop.length ? ((await supabase.from('quotes').select('id, client_id').in('id', lateTop.map((i) => i.quote_id))).data ?? []) : [];
+    const clientIds = [...new Set(lateQuotes.map((q) => q.client_id).filter((c): c is string => !!c))];
+    const [lateClients, payProfile] = lateTop.length
+      ? await Promise.all([
+          clientIds.length ? supabase.from('clients').select('id, name, phone').in('id', clientIds) : Promise.resolve({ data: [] as { id: string; name: string; phone: string | null }[] }),
+          supabase.from('company_profiles').select('payment_info').eq('tenant_id', tid).maybeSingle(),
+        ])
+      : [{ data: [] as { id: string; name: string; phone: string | null }[] }, { data: null }];
+    const clientOfQuote = new Map(lateQuotes.map((q) => [q.id, (lateClients.data ?? []).find((c) => c.id === q.client_id) ?? null]));
+    return lateTop.map((i) => {
+      const daysLate = Math.max(1, Math.round((todayMs - Date.parse(`${i.due_on}T00:00:00Z`)) / 86_400_000));
+      const due = Math.max(0, i.total - i.paid);
+      const client = clientOfQuote.get(i.quote_id) ?? null;
+      const text = reminderMessage({ company: ctx.tenant.name, client: client?.name ?? null, number: i.number, due, currency: ctx.tenant.currency, daysLate, payInfo: payProfile.data?.payment_info ?? null });
+      return { id: i.id, number: i.number, label: i.label, daysLate, due, whatsappHref: whatsappUrl(whatsappNumber(client?.phone, ctx.tenant.country), text) };
+    });
+  };
+  const [results, lateInvoices] = await Promise.all([loadProjectResults(supabase, active), loadLateInvoices()]);
+
+  // Chantiers en cours : avancement et marge à date, même calcul que la fiche chantier et la page Rapports
+  const dueById = new Map(active.map((p) => [p.id, p.due_on as string | null]));
+  const rows = results.map((r) => {
+    const due = dueById.get(r.id) ?? null;
+    return { id: r.id, name: r.name, pct: r.progressPct, due_on: due, late: due !== null && due < today, verdict: r.verdict, margin: r.margin, marginPct: r.marginPct };
   });
+  // Ce qui demande de l'attention d'abord : chantiers qui perdent de l'argent, puis ceux en retard, puis les plus proches de leur échéance
+  const rank = (r: (typeof rows)[number]) => (r.verdict === 'loss' ? 0 : r.late ? 1 : 2);
+  const ordered = [...rows].sort((a, b) => rank(a) - rank(b) || (a.due_on ?? '9999') .localeCompare(b.due_on ?? '9999'));
+  const totals = profitTotals(results);
 
   const data: DashboardData = {
     currency: ctx.tenant.currency,

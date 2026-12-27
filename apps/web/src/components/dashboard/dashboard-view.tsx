@@ -48,10 +48,10 @@ export interface DashboardData {
 export function DashboardView({ d }: { d: DashboardData }) {
   const cur = d.currency;
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       <Hero d={d} />
 
-      <section aria-label="L'essentiel" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section aria-label="L'essentiel" className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <Tile
           href="/devis"
           icon={<Send className="size-4" aria-hidden />}
@@ -96,8 +96,8 @@ export function DashboardView({ d }: { d: DashboardData }) {
         <Tile href="/devis" icon={<FileText className="size-4" aria-hidden />} label="Devis acceptés" amount={{ value: d.acceptedTotal, currency: cur }} hint="Total des devis acceptés" tone="success" wide />
       </section>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="min-w-0 space-y-5">
+      <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="min-w-0 space-y-3 sm:space-y-5">
           {d.projectsActive > 0 ? (
             <Card>
               <SectionHeader title="Chantiers en cours" href="/chantiers" />
@@ -127,14 +127,18 @@ export function DashboardView({ d }: { d: DashboardData }) {
                   </li>
                 ))}
               </ul>
-              {d.projectsActive > d.projects.length ? (
-                <Link href="/chantiers" className="mt-1 block py-2 text-sm text-brand-700 hover:underline dark:text-brand-300">
-                  Voir les {d.projectsActive} chantiers
+              <div className="flex flex-wrap items-center justify-between gap-x-4 text-sm text-brand-700 dark:text-brand-300">
+                {d.projectsActive > d.projects.length ? (
+                  <Link href="/chantiers" className="inline-flex min-h-11 items-center hover:underline">
+                    Voir les {d.projectsActive} chantiers
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                <Link href="/rapports" className="inline-flex min-h-11 items-center hover:underline">
+                  Rentabilité détaillée
                 </Link>
-              ) : null}
-              <Link href="/rapports" className="block py-2 text-sm text-brand-700 hover:underline dark:text-brand-300">
-                Rentabilité détaillée dans les rapports
-              </Link>
+              </div>
             </Card>
           ) : null}
 
@@ -176,34 +180,56 @@ export function DashboardView({ d }: { d: DashboardData }) {
           </Card>
         </div>
 
-        <Card className="h-fit min-w-0">
-          <h2 className="font-semibold">Votre plan</h2>
-          <p className="mb-4 mt-0.5 text-sm text-muted">
-            {d.plan.name}
-            {d.plan.until ? ` · jusqu'au ${new Date(d.plan.until).toLocaleDateString('fr-FR')}` : ''}
-          </p>
-          <div className="space-y-3.5">
-            {d.plan.usage.map((u) => {
-              const pct = usagePercent(u.used, u.limit);
-              return (
-                <div key={u.label}>
-                  <div className="mb-1 flex justify-between text-xs">
-                    <span>{u.label}</span>
-                    <span className="text-muted">
-                      {u.used} / {u.limit === null ? '∞' : u.limit}
-                    </span>
-                  </div>
-                  <Progress value={pct ?? 0} tone={pct !== null && pct >= 100 ? 'danger' : 'brand'} label={u.label} />
-                </div>
-              );
-            })}
-          </div>
-          <Link href="/licence" className="mt-4 inline-flex min-h-11 items-center text-sm text-brand-700 hover:underline dark:text-brand-300">
-            Gérer mon plan
-          </Link>
-        </Card>
+        <PlanCard plan={d.plan} />
       </div>
     </div>
+  );
+}
+
+/** Plan : sans plafond, une ligne suffit ; avec des limites, une jauge par ressource. */
+function PlanCard({ plan }: { plan: DashboardData['plan'] }) {
+  const limited = plan.usage.filter((u) => u.limit !== null);
+  const until = plan.until ? ` · jusqu'au ${new Date(plan.until).toLocaleDateString('fr-FR')}` : '';
+  if (limited.length === 0) {
+    return (
+      <Card className="flex h-fit min-w-0 items-center justify-between gap-3 !py-3">
+        <p className="min-w-0 text-sm">
+          <span className="font-semibold">Plan {plan.name}</span>
+          <span className="text-muted"> · sans limite{until}</span>
+        </p>
+        <Link href="/licence" className="inline-flex min-h-11 shrink-0 items-center text-sm text-brand-700 hover:underline dark:text-brand-300">
+          Gérer
+        </Link>
+      </Card>
+    );
+  }
+  return (
+    <Card className="h-fit min-w-0">
+      <h2 className="font-semibold">Votre plan</h2>
+      <p className="mb-4 mt-0.5 text-sm text-muted">
+        {plan.name}
+        {until}
+      </p>
+      <div className="space-y-3.5">
+        {plan.usage.map((u) => {
+          const pct = usagePercent(u.used, u.limit);
+          return (
+            <div key={u.label}>
+              <div className="mb-1 flex justify-between text-xs">
+                <span>{u.label}</span>
+                <span className="text-muted">
+                  {u.used} / {u.limit === null ? '∞' : u.limit}
+                </span>
+              </div>
+              <Progress value={pct ?? 0} tone={pct !== null && pct >= 100 ? 'danger' : 'brand'} label={u.label} />
+            </div>
+          );
+        })}
+      </div>
+      <Link href="/licence" className="mt-4 inline-flex min-h-11 items-center text-sm text-brand-700 hover:underline dark:text-brand-300">
+        Gérer mon plan
+      </Link>
+    </Card>
   );
 }
 
@@ -223,7 +249,7 @@ function Hero({ d }: { d: DashboardData }) {
   return (
     <section aria-label="À encaisser" className="slab overflow-hidden rounded-xl border border-slab-line shadow-md">
       <div aria-hidden className="hazard h-1.5" />
-      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-10">
+      <div className="grid gap-4 p-4 sm:gap-6 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-10">
         <div className="min-w-0">
           <Link href="/factures" className="inline-flex items-center gap-1.5 text-sm font-medium text-slab-muted hover:text-slab-ink">
             <Receipt className="size-4" aria-hidden /> À encaisser <ChevronRight className="size-4" aria-hidden />
@@ -231,24 +257,32 @@ function Hero({ d }: { d: DashboardData }) {
           <p className="mt-2 text-[2rem] font-bold leading-none tracking-[-0.03em] sm:text-[2.75rem]" aria-label={formatMoney(d.toCollect, cur)}>
             <CountUp value={d.toCollect} currency={cur} />
           </p>
-          <p className="mt-3 text-sm text-slab-muted">
+          <p className="mt-2 text-sm text-slab-muted sm:mt-3">
             {d.overdueCount > 0
               ? `Dont ${formatMoney(d.overdue, cur)} en retard sur ${d.overdueCount} facture${d.overdueCount > 1 ? 's' : ''}.`
               : d.toCollect > 0
                 ? 'Toutes les factures émises sont dans les délais.'
                 : 'Aucune facture émise en attente de paiement.'}
           </p>
-          <dl className="mt-5 grid gap-2 border-t border-slab-line pt-4 text-sm sm:grid-cols-3 sm:gap-3">
-            <div className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
-              <dt className="truncate text-slab-muted" title={d.month.label}>Reçu ce mois</dt>
+          {/* Mois en cours : 3 colonnes même sur téléphone (le libellé du mois remplace « ce mois » de chaque ligne) */}
+          <p className="mt-4 text-xs capitalize text-slab-muted sm:hidden">{d.month.label}</p>
+          <dl className="mt-1 grid grid-cols-3 gap-2 border-t border-slab-line pt-3 text-sm sm:mt-5 sm:gap-3 sm:pt-4">
+            <div className="min-w-0">
+              <dt className="truncate text-slab-muted" title={d.month.label}>
+                Reçu<span className="max-sm:hidden"> ce mois</span>
+              </dt>
               <dd className="mt-0.5 font-semibold text-emerald-300"><Amount value={d.month.collected} currency={cur} /></dd>
             </div>
-            <div className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
-              <dt className="truncate text-slab-muted">Dépensé ce mois</dt>
+            <div className="min-w-0">
+              <dt className="truncate text-slab-muted">
+                Dépensé<span className="max-sm:hidden"> ce mois</span>
+              </dt>
               <dd className="mt-0.5 font-semibold"><Amount value={d.month.spent} currency={cur} /></dd>
             </div>
-            <div className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
-              <dt className="truncate text-slab-muted">Solde du mois</dt>
+            <div className="min-w-0">
+              <dt className="truncate text-slab-muted">
+                Solde<span className="max-sm:hidden"> du mois</span>
+              </dt>
               <dd className={cn('mt-0.5 font-semibold', d.month.collected - d.month.spent < 0 && 'text-red-300')}><Amount value={d.month.collected - d.month.spent} currency={cur} /></dd>
             </div>
           </dl>
@@ -286,8 +320,8 @@ function Hero({ d }: { d: DashboardData }) {
             </ul>
           </div>
         ) : (
-          <div className="flex min-w-0 items-center gap-3 self-center rounded-lg border border-slab-line bg-white/[0.03] p-4">
-            <CheckCircle2 className="size-7 shrink-0 animate-check text-emerald-400" aria-hidden />
+          <div className="flex min-w-0 items-center gap-3 self-center rounded-lg border border-slab-line bg-white/[0.03] p-3 sm:p-4">
+            <CheckCircle2 className="size-6 shrink-0 sm:size-7 animate-check text-emerald-400" aria-hidden />
             <p className="text-sm">
               <span className="block font-semibold">{d.toCollect > 0 ? 'Aucun retard de paiement' : 'Rien à relancer'}</span>
               <span className="text-slab-muted">{d.toCollect > 0 ? 'Chaque facture est dans son délai.' : 'Émettez une facture depuis un devis accepté.'}</span>
@@ -301,7 +335,7 @@ function Hero({ d }: { d: DashboardData }) {
 
 function Tile({ href, icon, label, value, amount, hint, alert, tone, wide }: { href: string; icon: React.ReactNode; label: string; value?: string; amount?: { value: number; currency: string }; hint: string; alert?: boolean; tone?: 'success'; wide?: boolean }) {
   return (
-    <Link href={href} className={cn('block min-w-0 border border-line bg-surface p-4 shadow-sm [border-radius:var(--radius-xl)]', wide && 'col-span-2 lg:col-span-1', LIFT)}>
+    <Link href={href} className={cn('block min-w-0 border border-line bg-surface p-3 shadow-sm [border-radius:var(--radius-xl)] sm:p-4', wide && 'col-span-2 sm:col-span-1', LIFT)}>
       <p className="flex items-center gap-1.5 text-sm text-muted">
         {icon}
         {label}
