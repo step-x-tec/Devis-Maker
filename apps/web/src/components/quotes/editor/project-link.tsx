@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { HardHat } from 'lucide-react';
-import { RibbonButton, RibbonLabel, ribbonItemClass, useToast } from '@devispro/ui';
+import { Glyph, RibbonButton, ribbonItemClass, RibbonLabel, useToast } from '@devispro/ui';
 import { friendlyError, toIsoDate } from '@devispro/core';
 import { useTenant } from '../../tenant-context';
 import { useStartProject } from '@/lib/project-queries';
@@ -31,7 +31,7 @@ export function ProjectLink({
   if (projectId) {
     return (
       <Link href={`/chantiers/${projectId}`} className={ribbonItemClass({ primary: true })}>
-        <HardHat aria-hidden /> <RibbonLabel short="Chantier">Ouvrir le chantier</RibbonLabel>
+        <Glyph icon={HardHat} /> <RibbonLabel short="Chantier">Ouvrir le chantier</RibbonLabel>
       </Link>
     );
   }
@@ -53,7 +53,7 @@ export function ProjectLink({
         )
       }
     >
-      <HardHat aria-hidden /> <RibbonLabel short="Démarrer">Démarrer le chantier</RibbonLabel>
+      <Glyph icon={HardHat} /> <RibbonLabel short="Démarrer">Démarrer le chantier</RibbonLabel>
     </RibbonButton>
   );
 }

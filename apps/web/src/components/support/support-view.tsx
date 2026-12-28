@@ -90,7 +90,7 @@ export function SupportView({ initialThreads }: { initialThreads: Thread[] }) {
 
       {threads.length === 0 ? (
         <EmptyState
-          icon={<LifeBuoy className="size-8" />}
+          art="support"
           title="Aucune conversation"
           description={`Posez votre première question à l'équipe ${APP_NAME}.`}
           action={<Button icon={MessageSquarePlus} onClick={() => setCreating(true)}>Écrire au support</Button>}

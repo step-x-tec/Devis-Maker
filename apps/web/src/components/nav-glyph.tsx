@@ -1,8 +1,12 @@
 import type { LucideIcon } from 'lucide-react';
-import { cn } from '@devispro/ui';
+import { Glyph, cn, pictoOf } from '@devispro/ui';
 import type { NavTone } from './nav-items';
 
-/** Plaque colorée d'un écran : teinte douce au repos, pleine quand l'écran est ouvert. Les classes sont écrites en entier (Tailwind ne devine pas les noms construits). */
+/**
+ * Plaque d'un écran dans les menus : pictogramme BTP en couleur sur une plaque pâle ; l'écran ouvert a la plaque cernée de bleu.
+ * (`tone` ne sert qu'aux icônes sans pictogramme : plaque teintée au trait, comme avant.) Les classes sont écrites en entier
+ * (Tailwind ne devine pas les noms construits).
+ */
 const TONES: Record<NavTone, { idle: string; on: string }> = {
   brand: { idle: 'bg-brand-500/12 text-brand-700 dark:text-brand-300', on: 'bg-brand-600 text-white' },
   sky: { idle: 'bg-sky-500/12 text-sky-700 dark:text-sky-300', on: 'bg-sky-600 text-white' },
@@ -16,16 +20,30 @@ const TONES: Record<NavTone, { idle: string; on: string }> = {
 };
 
 const SIZES = {
-  side: { box: 'size-7 rounded-md', icon: 'size-4' },
-  bar: { box: 'h-7 w-12 rounded-lg', icon: 'size-[18px]' },
-  sheet: { box: 'size-11 rounded-xl', icon: 'size-6' },
+  side: { box: 'size-8 rounded-lg', icon: 'size-6' },
+  bar: { box: 'h-8 w-14 rounded-xl', icon: 'size-7' },
+  sheet: { box: 'size-12 rounded-xl', icon: 'size-8' },
 } as const;
 
-export function NavGlyph({ icon: Icon, tone, active, size }: { icon: LucideIcon; tone: NavTone; active: boolean; size: keyof typeof SIZES }) {
+export function NavGlyph({ icon, tone, active, size }: { icon: LucideIcon; tone: NavTone; active: boolean; size: keyof typeof SIZES }) {
   const s = SIZES[size];
+  const picto = pictoOf(icon) !== null;
   return (
-    <span aria-hidden className={cn('grid shrink-0 place-items-center transition-colors', s.box, active ? TONES[tone].on : TONES[tone].idle)}>
-      <Icon className={s.icon} />
+    <span
+      aria-hidden
+      className={cn(
+        'grid shrink-0 place-items-center transition-[background-color,box-shadow,transform]',
+        s.box,
+        picto
+          ? active
+            ? 'bg-brand-50 shadow-[inset_0_0_0_2px_var(--color-brand-600)] dark:bg-white/15 dark:shadow-[inset_0_0_0_2px_var(--color-brand-400)]'
+            : 'bg-slate-100/80 dark:bg-white/[0.07]'
+          : active
+            ? TONES[tone].on
+            : TONES[tone].idle,
+      )}
+    >
+      <Glyph icon={icon} className={cn(s.icon, picto && !active && 'opacity-90 saturate-[.8]')} />
     </span>
   );
 }

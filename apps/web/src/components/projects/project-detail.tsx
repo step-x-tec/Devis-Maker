@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Banknote, CalendarDays, ClipboardList, FileText, Flag, ListChecks, NotebookPen, Pencil, Save, Scale, Trash2, TriangleAlert, Wallet, X, type LucideIcon } from 'lucide-react';
-import { Badge, Button, Dialog, Field, Input, PageHeader, RibbonButton, Select, TabButton, Textarea, ribbonItemClass, useToast } from '@devispro/ui';
+import { Badge, Button, Dialog, Field, Glyph, Input, PageHeader, RibbonButton, ribbonItemClass, Select, TabButton, Textarea, useToast } from '@devispro/ui';
 import { CONFIRM_WORDS, PROJECT_STATUSES, PROJECT_STATUS_LABEL, formatDate, friendlyError, marketTotals, projectSchema, summarizeProject, type ProjectStatus } from '@devispro/core';
 import { useTenant } from '../tenant-context';
 import { ConfirmDialog } from '../confirm-dialog';
@@ -173,14 +173,14 @@ export function ProjectDetail({
           <div role="toolbar" aria-label="Actions du chantier" className="flex items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5">
             {canWrite ? (
               <RibbonButton onClick={() => setEditing(true)} aria-label="Modifier le chantier" title="Modifier le chantier">
-                <Pencil aria-hidden /> <span className="max-sm:hidden">Modifier</span>
+                <Glyph icon={Pencil} /> <span className="max-sm:hidden">Modifier</span>
               </RibbonButton>
             ) : null}
             <Link href={`/chantiers/${project.id}/rapport`} aria-label="Rapport de chantier" title="Rapport de chantier" className={ribbonItemClass()}>
-              <ClipboardList aria-hidden /> <span className="max-sm:hidden">Rapport</span>
+              <Glyph icon={ClipboardList} /> <span className="max-sm:hidden">Rapport</span>
             </Link>
             <Link href={`/devis/${quote.id}`} aria-label={`Voir le devis ${quote.number}`} title={`Devis ${quote.number} · ${quote.title}`} className={ribbonItemClass()}>
-              <FileText aria-hidden /> <span className="max-sm:hidden">Devis<span className="hidden md:inline"> {quote.number}</span></span>
+              <Glyph icon={FileText} /> <span className="max-sm:hidden">Devis<span className="hidden md:inline"> {quote.number}</span></span>
             </Link>
             {canWrite && canDelete ? (
               <>
@@ -195,7 +195,7 @@ export function ProjectDetail({
                     setDeleting(true);
                   }}
                 >
-                  <Trash2 aria-hidden />
+                  <Glyph icon={Trash2} />
                 </RibbonButton>
               </>
             ) : null}

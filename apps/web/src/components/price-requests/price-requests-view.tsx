@@ -3,7 +3,7 @@
 import { BackButton } from '@/components/back-button';
 import * as React from 'react';
 import dynamic from 'next/dynamic';
-import { Plus, Send, Tags } from 'lucide-react';
+import { Plus, Tags } from 'lucide-react';
 import { Button, Card, EmptyState, PageHeader } from '@devispro/ui';
 import { useTenant } from '../tenant-context';
 import {
@@ -87,7 +87,7 @@ export function PriceRequestsView({
         ) : null}
 
         {requests.length === 0 ? (
-          <EmptyState icon={<Send className="size-8" />} title="Aucune demande de prix pour ce devis" description="Créez une demande, choisissez les lignes à chiffrer et envoyez le lien par WhatsApp ou e-mail." />
+          <EmptyState art="prices" title="Aucune demande de prix pour ce devis" description="Créez une demande, choisissez les lignes à chiffrer et envoyez le lien par WhatsApp ou e-mail." />
         ) : (
           <ul className="space-y-3">
             {requests.map((r) => (

@@ -9,3 +9,4 @@ export * from './logo';
 export * from './confirm-dialog';
 export * from './illustrations';
 export * from './backdrop';
+export * from './pictogram';

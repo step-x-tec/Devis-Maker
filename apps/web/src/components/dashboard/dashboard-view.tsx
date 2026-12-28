@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { AlertTriangle, CheckCircle2, ChevronRight, FilePlus2, FileText, HardHat, PiggyBank, Receipt, Send } from 'lucide-react';
-import { Badge, Button, Card, EmptyState, LIFT, Progress, cn } from '@devispro/ui';
+import { AlertTriangle, ChevronRight, FilePlus2, FileText, HardHat, PiggyBank, Send, type LucideIcon } from 'lucide-react';
+import { Badge, Button, Card, EmptyState, Glyph, IconTile, LIFT, Picto, Progress, cn } from '@devispro/ui';
 import { QUOTE_STATUS_LABEL, formatMoney, formatRelative, usagePercent, type QuoteStatus } from '@devispro/core';
 import { Amount } from '../amount';
 import { CountUp } from './count-up';
@@ -54,7 +54,7 @@ export function DashboardView({ d }: { d: DashboardData }) {
       <section aria-label="L'essentiel" className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <Tile
           href="/devis"
-          icon={<Send className="size-4" aria-hidden />}
+          icon={Send}
           label="Devis à relancer"
           value={String(d.followUpCount)}
           hint={
@@ -70,7 +70,7 @@ export function DashboardView({ d }: { d: DashboardData }) {
         />
         <Tile
           href="/chantiers"
-          icon={<HardHat className="size-4" aria-hidden />}
+          icon={HardHat}
           label="Chantiers en cours"
           value={String(d.projectsActive)}
           hint={d.projectsActive === 0 ? 'Aucun chantier' : d.projectsLate > 0 ? `${d.projectsLate} en retard` : 'Aucun retard'}
@@ -78,7 +78,7 @@ export function DashboardView({ d }: { d: DashboardData }) {
         />
         <Tile
           href="/rapports"
-          icon={<PiggyBank className="size-4" aria-hidden />}
+          icon={PiggyBank}
           label="Marge des chantiers"
           amount={d.margin.known > 0 ? { value: d.margin.total, currency: cur } : undefined}
           value={d.margin.known > 0 ? undefined : '—'}
@@ -93,14 +93,14 @@ export function DashboardView({ d }: { d: DashboardData }) {
           tone={d.margin.known > 0 && d.margin.total >= 0 ? 'success' : undefined}
           wide
         />
-        <Tile href="/devis" icon={<FileText className="size-4" aria-hidden />} label="Devis acceptés" amount={{ value: d.acceptedTotal, currency: cur }} hint="Total des devis acceptés" tone="success" wide />
+        <Tile href="/devis" icon={FileText} label="Devis acceptés" amount={{ value: d.acceptedTotal, currency: cur }} hint="Total des devis acceptés" tone="success" wide />
       </section>
 
       <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-3 sm:space-y-5">
           {d.projectsActive > 0 ? (
             <Card>
-              <SectionHeader title="Chantiers en cours" href="/chantiers" />
+              <SectionHeader icon={HardHat} title="Chantiers en cours" href="/chantiers" />
               <ul className="divide-y divide-line">
                 {d.projects.map((p) => (
                   <li key={p.id}>
@@ -143,7 +143,7 @@ export function DashboardView({ d }: { d: DashboardData }) {
           ) : null}
 
           <Card>
-            <SectionHeader title="Derniers devis" href="/devis" />
+            <SectionHeader icon={FileText} title="Derniers devis" href="/devis" />
             {d.recent.length > 0 ? (
               <ul className="divide-y divide-line">
                 {d.recent.map((q) => (
@@ -233,10 +233,13 @@ function PlanCard({ plan }: { plan: DashboardData['plan'] }) {
   );
 }
 
-function SectionHeader({ title, href }: { title: string; href: string }) {
+function SectionHeader({ icon, title, href }: { icon: LucideIcon; title: string; href: string }) {
   return (
     <div className="mb-1 flex items-center justify-between">
-      <h2 className="font-semibold">{title}</h2>
+      <h2 className="flex items-center gap-2 text-base font-bold tracking-[-0.01em]">
+        <Glyph icon={icon} className="size-6" />
+        {title}
+      </h2>
       <Link href={href} className="inline-flex min-h-11 items-center gap-0.5 text-sm text-brand-700 hover:underline dark:text-brand-300">
         Tout voir <ChevronRight className="size-4" aria-hidden />
       </Link>
@@ -252,9 +255,9 @@ function Hero({ d }: { d: DashboardData }) {
       <div className="grid gap-4 p-4 sm:gap-6 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-10">
         <div className="min-w-0">
           <Link href="/factures" className="inline-flex items-center gap-1.5 text-sm font-medium text-slab-muted hover:text-slab-ink">
-            <Receipt className="size-4" aria-hidden /> À encaisser <ChevronRight className="size-4" aria-hidden />
+            <Picto name="money" className="size-7" /> <span className="text-base font-semibold text-slab-ink">À encaisser</span> <ChevronRight className="size-4" aria-hidden />
           </Link>
-          <p className="mt-2 text-[2rem] font-bold leading-none tracking-[-0.03em] sm:text-[2.75rem]" aria-label={formatMoney(d.toCollect, cur)}>
+          <p className="mt-2 text-[2.25rem] font-extrabold leading-none tracking-[-0.035em] sm:text-[3.25rem]" aria-label={formatMoney(d.toCollect, cur)}>
             <CountUp value={d.toCollect} currency={cur} />
           </p>
           <p className="mt-2 text-sm text-slab-muted sm:mt-3">
@@ -321,7 +324,7 @@ function Hero({ d }: { d: DashboardData }) {
           </div>
         ) : (
           <div className="flex min-w-0 items-center gap-3 self-center rounded-lg border border-slab-line bg-white/[0.03] p-3 sm:p-4">
-            <CheckCircle2 className="size-6 shrink-0 sm:size-7 animate-check text-emerald-400" aria-hidden />
+            <Picto name="check" className="size-9 shrink-0 animate-check sm:size-10" />
             <p className="text-sm">
               <span className="block font-semibold">{d.toCollect > 0 ? 'Aucun retard de paiement' : 'Rien à relancer'}</span>
               <span className="text-slab-muted">{d.toCollect > 0 ? 'Chaque facture est dans son délai.' : 'Émettez une facture depuis un devis accepté.'}</span>
@@ -333,14 +336,22 @@ function Hero({ d }: { d: DashboardData }) {
   );
 }
 
-function Tile({ href, icon, label, value, amount, hint, alert, tone, wide }: { href: string; icon: React.ReactNode; label: string; value?: string; amount?: { value: number; currency: string }; hint: string; alert?: boolean; tone?: 'success'; wide?: boolean }) {
+function Tile({ href, icon, label, value, amount, hint, alert, tone, wide }: { href: string; icon: LucideIcon; label: string; value?: string; amount?: { value: number; currency: string }; hint: string; alert?: boolean; tone?: 'success'; wide?: boolean }) {
   return (
-    <Link href={href} className={cn('block min-w-0 border border-line bg-surface p-3 shadow-sm [border-radius:var(--radius-xl)] sm:p-4', wide && 'col-span-2 sm:col-span-1', LIFT)}>
-      <p className="flex items-center gap-1.5 text-sm text-muted">
-        {icon}
+    <Link
+      href={href}
+      className={cn(
+        'block min-w-0 border border-l-4 border-line bg-surface p-3 shadow-sm [border-radius:var(--radius-xl)] sm:p-4',
+        alert ? 'border-l-red-600' : tone === 'success' ? 'border-l-emerald-600' : 'border-l-brand-600',
+        wide && 'col-span-2 sm:col-span-1',
+        LIFT,
+      )}
+    >
+      <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+        <IconTile icon={icon} size="sm" tone={alert ? 'danger' : tone === 'success' ? 'success' : 'brand'} className="size-9" />
         {label}
       </p>
-      <p className={cn('mt-2 text-2xl font-bold leading-none tracking-[-0.02em]', tone === 'success' && 'text-emerald-700 dark:text-emerald-400')}>
+      <p className={cn('mt-3 text-[1.75rem] font-extrabold leading-none tracking-[-0.03em] sm:text-3xl', tone === 'success' && 'text-emerald-700 dark:text-emerald-400', alert && 'text-red-700 dark:text-red-300')}>
         {amount ? <Amount value={amount.value} currency={amount.currency} /> : <span className="num">{value}</span>}
       </p>
       <p className={cn('mt-2 flex items-start gap-1 text-xs leading-snug', alert ? 'font-medium text-red-700 dark:text-red-300' : 'text-muted')}>

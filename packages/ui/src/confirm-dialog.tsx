@@ -1,10 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import { OctagonAlert, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { cn } from './cn';
 import { Button, Input } from './primitives';
 import { Dialog } from './overlays';
+import { Picto } from './pictogram';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -63,7 +64,7 @@ export function ConfirmDialog({
 
   const ready = !typed || matches(text, typed.word);
   const danger = tone === 'danger';
-  const Icon = danger ? OctagonAlert : TriangleAlert;
+  const Icon = TriangleAlert;
 
   const submit = () => {
     if (ready && !loading) onConfirm();
@@ -81,7 +82,7 @@ export function ConfirmDialog({
         )}
       />
       <div className="flex gap-3">
-        <Icon aria-hidden className={cn('mt-0.5 size-5 shrink-0', danger ? 'text-red-600 dark:text-red-400' : 'text-brand-600')} />
+        {danger ? <Picto name="alert" className="size-9 shrink-0" /> : <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-brand-600" />}
         <div className="min-w-0 space-y-2 text-sm leading-relaxed text-ink">{children}</div>
       </div>
 

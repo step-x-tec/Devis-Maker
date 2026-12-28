@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Check, CircleCheck, Copy, FileDown, FileUp, Languages, LayoutTemplate, Printer, Send, Share2 } from 'lucide-react';
-import { Ribbon, RibbonButton, RibbonGroup, RibbonLabel, ribbonItemClass } from '@devispro/ui';
+import { Glyph, Ribbon, RibbonButton, RibbonGroup, ribbonItemClass, RibbonLabel } from '@devispro/ui';
 import type { QuoteStatus } from '@devispro/core';
 import type { TranslationStatus } from '../translation-status';
 import { AmendmentsLink, BillingLink, PriceRequestsLink, ProformaLink } from './billing-link';
@@ -37,18 +37,18 @@ export function EditorRibbon(p: {
     <Ribbon label="Actions du devis">
       <RibbonGroup tone="brand">
         <a href={`/devis/${p.quoteId}/print`} target="_blank" rel="noopener" className={ribbonItemClass({ primary: p.status === 'draft' })}>
-          <Printer aria-hidden /> <RibbonLabel short="PDF">PDF / Imprimer</RibbonLabel>
+          <Glyph icon={Printer} /> <RibbonLabel short="PDF">PDF / Imprimer</RibbonLabel>
         </a>
         <RibbonButton onClick={p.onShare}>
-          <Share2 aria-hidden /> <RibbonLabel>WhatsApp</RibbonLabel>
+          <Glyph icon={Share2} /> <RibbonLabel>WhatsApp</RibbonLabel>
         </RibbonButton>
         {hasTranslation ? (
           <a href={`/devis/${p.quoteId}/print?lang=en`} target="_blank" rel="noopener" className={ribbonItemClass()}>
-            <Printer aria-hidden /> <RibbonLabel short="PDF EN">Imprimer (EN)</RibbonLabel>
+            <Glyph icon={Printer} /> <RibbonLabel short="PDF EN">Imprimer (EN)</RibbonLabel>
           </a>
         ) : null}
         <RibbonButton onClick={p.onTranslate}>
-          <Languages aria-hidden /> <RibbonLabel>Traduire</RibbonLabel>
+          <Glyph icon={Languages} /> <RibbonLabel>Traduire</RibbonLabel>
           {p.translationStatus === 'current' ? <span className="max-sm:absolute max-sm:right-2.5 max-sm:top-0 max-sm:grid max-sm:size-4 max-sm:place-items-center max-sm:rounded-md max-sm:bg-surface">
               <Check className="!size-3.5 text-emerald-500" aria-label="Traduction à jour" />
             </span> : null}
@@ -65,12 +65,12 @@ export function EditorRibbon(p: {
         <RibbonGroup tone="green">
           {p.canWrite && p.status === 'draft' ? (
             <RibbonButton onClick={p.onSent}>
-              <Send aria-hidden /> <RibbonLabel short="Envoyé">Marquer envoyé</RibbonLabel>
+              <Glyph icon={Send} /> <RibbonLabel short="Envoyé">Marquer envoyé</RibbonLabel>
             </RibbonButton>
           ) : null}
           {p.canWrite && p.status === 'sent' ? (
             <RibbonButton primary onClick={p.onAccepted}>
-              <CircleCheck aria-hidden /> <RibbonLabel short="Accepté">Le client a accepté</RibbonLabel>
+              <Glyph icon={CircleCheck} /> <RibbonLabel short="Accepté">Le client a accepté</RibbonLabel>
             </RibbonButton>
           ) : null}
           {p.status === 'accepted' ? (
@@ -86,22 +86,22 @@ export function EditorRibbon(p: {
       <RibbonGroup tone="slate">
         {p.canWrite ? (
           <RibbonButton onClick={p.onDuplicate} disabled={p.duplicating}>
-            <Copy aria-hidden /> <RibbonLabel>Dupliquer</RibbonLabel>
+            <Glyph icon={Copy} /> <RibbonLabel>Dupliquer</RibbonLabel>
           </RibbonButton>
         ) : null}
         {p.canWrite ? (
           <RibbonButton onClick={p.onSaveTemplate}>
-            <LayoutTemplate aria-hidden /> <RibbonLabel>Modèle</RibbonLabel>
+            <Glyph icon={LayoutTemplate} /> <RibbonLabel>Modèle</RibbonLabel>
           </RibbonButton>
         ) : null}
         {p.canWrite && p.status !== 'accepted' ? (
           <RibbonButton onClick={p.onImport}>
-            <FileUp aria-hidden /> <RibbonLabel>Importer</RibbonLabel>
+            <Glyph icon={FileUp} /> <RibbonLabel>Importer</RibbonLabel>
           </RibbonButton>
         ) : null}
         {p.itemCount > 0 ? (
           <RibbonButton onClick={p.onExport}>
-            <FileDown aria-hidden /> <RibbonLabel>Exporter</RibbonLabel>
+            <Glyph icon={FileDown} /> <RibbonLabel>Exporter</RibbonLabel>
           </RibbonButton>
         ) : null}
         <ProformaLink quoteId={p.quoteId} />

@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Loader2, type LucideIcon } from 'lucide-react';
 import { cn } from './cn';
 import { Illustration, type IllustrationName } from './illustrations';
+import { Glyph, Picto, pictoOf } from './pictogram';
 
 /* ───────────── Button ───────────── */
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -135,19 +136,19 @@ export const LIFT = 'transition-[transform,box-shadow,background-color] duration
 
 type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'brand';
 const TONE: Record<Tone, string> = {
-  neutral: 'bg-ink/[0.06] text-muted ring-ink/15',
-  success: 'bg-emerald-600/10 text-emerald-800 ring-emerald-700/25 dark:text-emerald-300 dark:ring-emerald-400/30',
-  warning: 'bg-amber-500/15 text-amber-900 ring-amber-600/30 dark:text-amber-300 dark:ring-amber-400/30',
-  danger: 'bg-red-600/10 text-red-800 ring-red-700/25 dark:text-red-300 dark:ring-red-400/30',
-  info: 'bg-sky-600/10 text-sky-800 ring-sky-700/25 dark:text-sky-300 dark:ring-sky-400/30',
-  brand: 'bg-brand-600/10 text-brand-800 ring-brand-700/25 dark:text-brand-300 dark:ring-brand-400/30',
+  neutral: 'bg-ink/[0.07] text-slate-700 ring-ink/20 dark:text-muted',
+  success: 'bg-emerald-600/15 text-emerald-800 ring-emerald-700/25 dark:text-emerald-300 dark:ring-emerald-400/30',
+  warning: 'bg-amber-500/20 text-amber-900 ring-amber-600/30 dark:text-amber-300 dark:ring-amber-400/30',
+  danger: 'bg-red-600/15 text-red-800 ring-red-700/25 dark:text-red-300 dark:ring-red-400/30',
+  info: 'bg-sky-600/15 text-sky-800 ring-sky-700/25 dark:text-sky-300 dark:ring-sky-400/30',
+  brand: 'bg-brand-600/15 text-brand-800 ring-brand-700/25 dark:text-brand-300 dark:ring-brand-400/30',
 };
 export function Badge({ tone = 'neutral', icon: Icon, className, children, ...rest }: React.HTMLAttributes<HTMLSpanElement> & { tone?: Tone; icon?: LucideIcon }) {
   return (
     <span
       className={cn(
         // Étiquette en minuscules (plus lisible), précédée de l'icône de l'état (ou, à défaut, d'un repère carré de sa couleur)
-        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset',
+        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-bold ring-1 ring-inset',
         !Icon && 'before:size-1.5 before:rounded-[1px] before:bg-current before:content-[""]',
         TONE[tone],
         className,
@@ -160,19 +161,35 @@ export function Badge({ tone = 'neutral', icon: Icon, className, children, ...re
   );
 }
 
-/** Plaque d'icône : repère visuel d'une page, d'une ligne de liste ou d'un état. Décorative (aria-hidden). */
+/** Fond de la plaque quand l'icône est un pictogramme en couleur : très pâle (le dessin porte la couleur), teinté selon l'état. */
+const PICTO_PLAQUE: Record<Tone | 'slab', string> = {
+  neutral: 'bg-slate-100 ring-slate-300/70 dark:bg-white/[0.07] dark:ring-white/10',
+  brand: 'bg-brand-50 ring-brand-200/80 dark:bg-white/[0.07] dark:ring-white/10',
+  info: 'bg-brand-50 ring-brand-200/80 dark:bg-white/[0.07] dark:ring-white/10',
+  success: 'bg-emerald-50 ring-emerald-200/80 dark:bg-white/[0.07] dark:ring-white/10',
+  warning: 'bg-amber-50 ring-amber-200/80 dark:bg-white/[0.07] dark:ring-white/10',
+  danger: 'bg-red-50 ring-red-200/80 dark:bg-white/[0.07] dark:ring-white/10',
+  slab: 'bg-slab ring-white/10',
+};
+
+/** Plaque d'icône : repère visuel d'une page, d'une ligne de liste ou d'un état. Décorative (aria-hidden). Pictogramme en couleur si l'icône en a un. */
 export function IconTile({ icon: Icon, tone = 'brand', size = 'md', className }: { icon: LucideIcon; tone?: Tone | 'slab'; size?: 'sm' | 'md' | 'lg'; className?: string }) {
+  const picto = pictoOf(Icon);
   return (
     <span
       aria-hidden
       className={cn(
         'grid shrink-0 place-items-center rounded-lg ring-1 ring-inset',
         size === 'sm' ? 'size-8' : size === 'lg' ? 'size-12' : 'size-10',
-        tone === 'slab' ? 'bg-slab text-brand-300 ring-white/10' : TONE[tone],
+        picto ? PICTO_PLAQUE[tone] : tone === 'slab' ? 'bg-slab text-brand-300 ring-white/10' : TONE[tone],
         className,
       )}
     >
-      <Icon className={size === 'sm' ? 'size-4' : size === 'lg' ? 'size-6' : 'size-5'} />
+      {picto ? (
+        <Picto name={picto} className={size === 'sm' ? 'size-6' : size === 'lg' ? 'size-9' : 'size-7'} />
+      ) : (
+        <Icon className={size === 'sm' ? 'size-4' : size === 'lg' ? 'size-6' : 'size-5'} />
+      )}
     </span>
   );
 }
@@ -199,13 +216,13 @@ export const TabButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAtt
       {...rest}
     >
       {Icon ? (
-        <Icon
+        <Glyph
+          icon={Icon}
           className={cn(
             'size-4 shrink-0',
-            tile && 'max-sm:size-9 max-sm:rounded-lg max-sm:p-2',
-            tile && (selected ? 'max-sm:bg-ink max-sm:text-surface' : 'max-sm:bg-sunken max-sm:text-muted'),
+            tile && 'max-sm:size-9 max-sm:rounded-lg max-sm:p-1.5',
+            tile && (selected ? 'max-sm:bg-brand-600/15 max-sm:ring-2 max-sm:ring-brand-600 max-sm:text-ink' : 'max-sm:bg-sunken max-sm:text-muted'),
           )}
-          aria-hidden
         />
       ) : null}
       {children}
@@ -247,7 +264,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-line px-6 py-12 text-center">
-      {art ? <Illustration name={art} className="mb-1 h-24 w-auto text-muted" /> : icon ? <div className="text-muted">{icon}</div> : null}
+      {art ? <Illustration name={art} className="mb-1 h-24 w-full" /> : icon ? <div className="text-muted">{icon}</div> : null}
       <p className="text-base font-semibold">{title}</p>
       {description ? <p className="max-w-sm text-sm text-muted">{description}</p> : null}
       {action ? <div className="mt-1">{action}</div> : null}
@@ -346,7 +363,7 @@ export function PageHeader({
           <div className="min-w-0 flex-1">
             <h1
               className={cn(
-                'text-xl font-bold leading-tight tracking-[-0.02em] max-sm:text-[17px]',
+                'text-xl font-extrabold leading-tight tracking-[-0.025em] max-sm:text-[17px]',
                 wrapTitle ? 'line-clamp-2 [overflow-wrap:anywhere] max-sm:line-clamp-1' : 'truncate',
                 wrapTitle ? 'sm:text-xl' : sticky ? 'sm:text-2xl' : 'sm:text-[28px]',
               )}

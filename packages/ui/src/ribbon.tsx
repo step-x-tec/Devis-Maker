@@ -8,10 +8,10 @@ import { cn } from './cn';
 // Téléphone : grille de 6 colonnes, chaque commande est une « icône d'application » (plaque teintée du ton de son groupe
 // + libellé court dessous) ; l'action à faire en premier a sa plaque pleine. Écrit en toutes lettres : Tailwind ne lit pas les chaînes composées.
 const PHONE_CELL =
-  'max-sm:[&_a]:h-auto max-sm:[&_a]:flex-col max-sm:[&_a]:justify-start max-sm:[&_a]:gap-1 max-sm:[&_a]:px-0 max-sm:[&_a]:py-1 max-sm:[&_a]:whitespace-normal max-sm:[&_a]:text-center max-sm:[&_a]:text-[10.5px] max-sm:[&_a]:leading-[1.15] max-sm:[&_a]:text-inherit max-sm:[&_a>svg]:size-9 max-sm:[&_a>svg]:rounded-lg max-sm:[&_a>svg]:p-2 max-sm:[&_a>svg]:bg-current/12' +
+  'max-sm:[&_a]:h-auto max-sm:[&_a]:flex-col max-sm:[&_a]:justify-start max-sm:[&_a]:gap-1 max-sm:[&_a]:px-0 max-sm:[&_a]:py-1 max-sm:[&_a]:whitespace-normal max-sm:[&_a]:text-center max-sm:[&_a]:text-[10.5px] max-sm:[&_a]:leading-[1.15] max-sm:[&_a]:text-inherit max-sm:[&_a>svg]:size-9 max-sm:[&_a>svg]:rounded-lg max-sm:[&_a>svg]:p-1.5 max-sm:[&_a>svg]:bg-current/12' +
   ' ' +
-  'max-sm:[&_button]:h-auto max-sm:[&_button]:flex-col max-sm:[&_button]:justify-start max-sm:[&_button]:gap-1 max-sm:[&_button]:px-0 max-sm:[&_button]:py-1 max-sm:[&_button]:whitespace-normal max-sm:[&_button]:text-center max-sm:[&_button]:text-[10.5px] max-sm:[&_button]:leading-[1.15] max-sm:[&_button]:text-inherit max-sm:[&_button>svg]:size-9 max-sm:[&_button>svg]:rounded-lg max-sm:[&_button>svg]:p-2 max-sm:[&_button>svg]:bg-current/12' +
-  ' max-sm:[&_.ribbon-primary]:bg-transparent max-sm:[&_.ribbon-primary:hover]:bg-transparent max-sm:[&_.ribbon-primary>svg]:bg-brand-600 max-sm:[&_.ribbon-primary>svg]:text-white';
+  'max-sm:[&_button]:h-auto max-sm:[&_button]:flex-col max-sm:[&_button]:justify-start max-sm:[&_button]:gap-1 max-sm:[&_button]:px-0 max-sm:[&_button]:py-1 max-sm:[&_button]:whitespace-normal max-sm:[&_button]:text-center max-sm:[&_button]:text-[10.5px] max-sm:[&_button]:leading-[1.15] max-sm:[&_button]:text-inherit max-sm:[&_button>svg]:size-9 max-sm:[&_button>svg]:rounded-lg max-sm:[&_button>svg]:p-1.5 max-sm:[&_button>svg]:bg-current/12' +
+  ' max-sm:[&_.ribbon-primary]:bg-transparent max-sm:[&_.ribbon-primary:hover]:bg-transparent max-sm:[&_.ribbon-primary>svg]:bg-brand-600/15 max-sm:[&_.ribbon-primary>svg]:ring-2 max-sm:[&_.ribbon-primary>svg]:ring-brand-600';
 
 const TONE = {
   brand: 'text-brand-700 dark:text-brand-300',
@@ -46,9 +46,10 @@ export function RibbonGroup({ children, className, tone = 'brand' }: { children:
 /** Classes d'une commande du ruban (bouton ou lien). `primary` = l'action à faire en premier. */
 export function ribbonItemClass({ primary, danger, className }: { primary?: boolean; danger?: boolean; className?: string } = {}) {
   return cn(
-    'relative inline-flex h-9 shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 [&>svg]:size-4 [&>svg]:shrink-0',
+    'relative inline-flex h-9 shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 [&>svg]:size-5 [&>svg]:shrink-0',
     primary
-      ? 'ribbon-primary bg-brand-600 text-white hover:bg-brand-700'
+      ? // Le pictogramme en couleur se pose sur une pastille blanche : il disparaîtrait sur le bleu du bouton
+        'ribbon-primary bg-brand-600 text-white hover:bg-brand-700 [&>svg]:size-5 [&>svg]:rounded-md [&>svg]:bg-white [&>svg]:p-0.5 [&>svg]:text-brand-700'
       : danger
         ? 'text-red-600 hover:bg-red-500/10'
         : 'text-ink hover:bg-black/5 dark:hover:bg-white/10',
