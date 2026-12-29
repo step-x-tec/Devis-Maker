@@ -123,6 +123,7 @@ export function CatalogueView({
           ) : null
         }
       >
+        <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Sections">
           {(
             [
@@ -145,7 +146,8 @@ export function CatalogueView({
             </button>
           ))}
         </div>
-        {tab === 'items' && items.length > 0 ? <SearchField value={search} onChange={setSearch} placeholder="Rechercher un article (nom, catégorie)…" label="Rechercher un article" /> : null}
+        {tab === 'items' && items.length > 0 ? <SearchField className="min-w-[14rem] flex-1" value={search} onChange={setSearch} placeholder="Rechercher un article (nom, catégorie)…" label="Rechercher un article" /> : null}
+        </div>
       </PageHeader>
 
       {tab === 'items' ? (

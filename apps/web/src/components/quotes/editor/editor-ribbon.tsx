@@ -1,15 +1,18 @@
 'use client';
 
 import * as React from 'react';
-import { Check, CircleCheck, Copy, FileDown, FileUp, Languages, LayoutTemplate, Printer, Send, Share2 } from 'lucide-react';
-import { Glyph, Ribbon, RibbonButton, RibbonGroup, ribbonItemClass, RibbonLabel } from '@devispro/ui';
+import { useRouter } from 'next/navigation';
+import { Check, CircleCheck, Copy, FileCheck2, FileDiff, FileDown, FileText, FileUp, Languages, LayoutTemplate, Printer, Send, Share2, Tags } from 'lucide-react';
+import { Glyph, Ribbon, RibbonButton, RibbonGroup, RibbonLabel, RibbonMenu, type MenuEntry } from '@devispro/ui';
 import type { QuoteStatus } from '@devispro/core';
 import type { TranslationStatus } from '../translation-status';
-import { AmendmentsLink, BillingLink, PriceRequestsLink, ProformaLink } from './billing-link';
+import { BillingLink } from './billing-link';
 import { ProjectLink } from './project-link';
 
 /**
  * Ruban du devis : toutes les commandes dans l'en-tête fixe, par groupes (document, étape, devis).
+ * Les commandes de même famille sont rangées dans un menu : « Export » (PDF, PDF en anglais, Excel), « Réutiliser » (dupliquer, modèle, importer)
+ * et « Documents » (pro forma, demande de prix, avenants) : 6 à 7 plaques sur téléphone au lieu de 12.
  * L'étape suivante (envoyé → accepté → facturer / chantier) est en couleur : c'est le geste qui fait avancer.
  */
 export function EditorRibbon(p: {
@@ -33,20 +36,31 @@ export function EditorRibbon(p: {
 }) {
   const hasStep = (p.canWrite && ((p.status === 'draft' && p.itemCount > 0) || p.status === 'sent')) || p.status === 'accepted';
   const hasTranslation = p.translationStatus === 'current' || p.translationStatus === 'stale';
+  const router = useRouter();
+  const open = (path: string) => window.open(path, '_blank', 'noopener');
+
+  const exportEntries: MenuEntry[] = [
+    { label: 'PDF / Imprimer', icon: <Printer />, onSelect: () => open(`/devis/${p.quoteId}/print`) },
+    ...(hasTranslation ? [{ label: 'PDF en anglais', icon: <Languages />, onSelect: () => open(`/devis/${p.quoteId}/print?lang=en`) } satisfies MenuEntry] : []),
+    ...(p.itemCount > 0 ? [{ label: 'Exporter vers Excel (CSV)', icon: <FileDown />, onSelect: p.onExport } satisfies MenuEntry] : []),
+  ];
+  const reuseEntries: MenuEntry[] = [
+    { label: 'Dupliquer le devis', icon: <Copy />, onSelect: p.onDuplicate, disabled: p.duplicating },
+    { label: 'Enregistrer comme modèle', icon: <LayoutTemplate />, onSelect: p.onSaveTemplate },
+    ...(p.status !== 'accepted' ? [{ label: 'Importer des lignes', icon: <FileUp />, onSelect: p.onImport } satisfies MenuEntry] : []),
+  ];
+  const documentEntries: MenuEntry[] = [
+    { label: 'Pro forma', icon: <FileCheck2 />, onSelect: () => router.push(`/devis/${p.quoteId}/proforma`) },
+    { label: 'Demande de prix', icon: <Tags />, onSelect: () => router.push(`/devis/${p.quoteId}/prix`) },
+    ...(p.status === 'accepted' ? [{ label: 'Avenants', icon: <FileDiff />, onSelect: () => router.push(`/devis/${p.quoteId}/avenants`) } satisfies MenuEntry] : []),
+  ];
   return (
     <Ribbon label="Actions du devis">
       <RibbonGroup tone="brand">
-        <a href={`/devis/${p.quoteId}/print`} target="_blank" rel="noopener" className={ribbonItemClass({ primary: p.status === 'draft' })}>
-          <Glyph icon={Printer} /> <RibbonLabel short="PDF">PDF / Imprimer</RibbonLabel>
-        </a>
+        <RibbonMenu label="Export" icon={FileDown} primary={p.status === 'draft'} entries={exportEntries} />
         <RibbonButton onClick={p.onShare}>
           <Glyph icon={Share2} /> <RibbonLabel>WhatsApp</RibbonLabel>
         </RibbonButton>
-        {hasTranslation ? (
-          <a href={`/devis/${p.quoteId}/print?lang=en`} target="_blank" rel="noopener" className={ribbonItemClass()}>
-            <Glyph icon={Printer} /> <RibbonLabel short="PDF EN">Imprimer (EN)</RibbonLabel>
-          </a>
-        ) : null}
         <RibbonButton onClick={p.onTranslate}>
           <Glyph icon={Languages} /> <RibbonLabel>Traduire</RibbonLabel>
           {p.translationStatus === 'current' ? <span className="max-sm:absolute max-sm:right-2.5 max-sm:top-0 max-sm:grid max-sm:size-4 max-sm:place-items-center max-sm:rounded-md max-sm:bg-surface">
@@ -76,7 +90,6 @@ export function EditorRibbon(p: {
           {p.status === 'accepted' ? (
             <>
               <BillingLink quoteId={p.quoteId} />
-              <AmendmentsLink quoteId={p.quoteId} />
               <ProjectLink quoteId={p.quoteId} title={p.title} canWrite={p.canWrite} projectId={p.projectId} onStarted={p.onStarted} />
             </>
           ) : null}
@@ -84,28 +97,8 @@ export function EditorRibbon(p: {
       ) : null}
 
       <RibbonGroup tone="slate">
-        {p.canWrite ? (
-          <RibbonButton onClick={p.onDuplicate} disabled={p.duplicating}>
-            <Glyph icon={Copy} /> <RibbonLabel>Dupliquer</RibbonLabel>
-          </RibbonButton>
-        ) : null}
-        {p.canWrite ? (
-          <RibbonButton onClick={p.onSaveTemplate}>
-            <Glyph icon={LayoutTemplate} /> <RibbonLabel>Modèle</RibbonLabel>
-          </RibbonButton>
-        ) : null}
-        {p.canWrite && p.status !== 'accepted' ? (
-          <RibbonButton onClick={p.onImport}>
-            <Glyph icon={FileUp} /> <RibbonLabel>Importer</RibbonLabel>
-          </RibbonButton>
-        ) : null}
-        {p.itemCount > 0 ? (
-          <RibbonButton onClick={p.onExport}>
-            <Glyph icon={FileDown} /> <RibbonLabel>Exporter</RibbonLabel>
-          </RibbonButton>
-        ) : null}
-        <ProformaLink quoteId={p.quoteId} />
-        <PriceRequestsLink quoteId={p.quoteId} />
+        {p.canWrite ? <RibbonMenu label="Réutiliser" icon={Copy} entries={reuseEntries} /> : null}
+        <RibbonMenu label="Documents" short="Docs" icon={FileText} entries={documentEntries} />
       </RibbonGroup>
     </Ribbon>
   );

@@ -16,7 +16,11 @@ async function openQuote(page: Page, url: string) {
   await waitHydrated(page, 'input[aria-label="Quantité"]');
 }
 
-const ribbon = (page: Page, name: string) => page.getByRole('button', { name, exact: false });
+/** Les commandes de même famille sont rangées dans un menu du ruban (Export, Réutiliser, Documents) : on l'ouvre, puis on choisit. */
+const menuItem = async (page: Page, menu: string, item: string | RegExp) => {
+  await page.getByRole('button', { name: menu, exact: true }).click();
+  return page.getByRole('menuitem', { name: item });
+};
 
 test('métré : mesures et déduction calculent la quantité, qui s\'enregistre avec son détail', async ({ signedIn: page, rows }) => {
   await openQuote(page, DRAFT);
@@ -56,7 +60,7 @@ const SHEET = ['Désignation\tUnité\tQuantité\tPrix unitaire', 'LOT 1 — Maç
 
 test('import collé depuis Excel : aperçu, lignes ajoutées avec les bons nombres, ligne douteuse ignorée', async ({ signedIn: page, rows }) => {
   await openQuote(page, DRAFT);
-  await ribbon(page, 'Importer').click();
+  await (await menuItem(page, 'Réutiliser', 'Importer des lignes')).click();
   const dialog = page.getByRole('dialog', { name: /Importer des lignes depuis Excel/ });
   await dialog.getByLabel('Cellules copiées depuis Excel').fill(SHEET);
   const go = dialog.getByRole('button', { name: /^Importer \d+ lignes?$/ });
@@ -78,14 +82,14 @@ test('import collé depuis Excel : aperçu, lignes ajoutées avec les bons nombr
 
 test('export CSV : séparateur « ; », virgule décimale et cellule « = » neutralisée', async ({ signedIn: page }) => {
   await openQuote(page, DRAFT);
-  await ribbon(page, 'Importer').click();
+  await (await menuItem(page, 'Réutiliser', 'Importer des lignes')).click();
   const dialog = page.getByRole('dialog', { name: /Importer des lignes depuis Excel/ });
   await dialog.getByLabel('Cellules copiées depuis Excel').fill(SHEET);
   await dialog.getByRole('button', { name: /^Importer \d+ lignes?$/ }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByLabel('Désignation', { exact: true }).nth(3)).toHaveValue('=1+1');
 
-  const [download] = await Promise.all([page.waitForEvent('download'), ribbon(page, 'Exporter').click()]);
+  const [download] = await Promise.all([page.waitForEvent('download'), menuItem(page, 'Export', /Exporter vers Excel/).then((i) => i.click())]);
   expect(download.suggestedFilename()).toMatch(/\.csv$/);
   const text = await readFile((await download.path())!, 'utf8');
   expect(text.charCodeAt(0)).toBe(0xfeff); // BOM : Excel lit bien les accents
@@ -101,7 +105,23 @@ test('devis accepté : lignes verrouillées, ni import ni ajout', async ({ signe
   await expect(page.getByText(/lignes verrouillées/)).toBeVisible();
   await expect(page.getByLabel('Quantité').first()).toBeDisabled();
   await expect(page.getByLabel('Prix unitaire').first()).toBeDisabled();
-  await expect(ribbon(page, 'Importer')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Réutiliser', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Dupliquer le devis' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Importer des lignes' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Ajouter une ligne' })).toHaveCount(0);
-  await expect(ribbon(page, 'Exporter')).toBeVisible(); // l'export reste permis
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: /Exporter vers Excel/ })).toBeVisible(); // l'export reste permis
+  await page.keyboard.press('Escape');
+  // Un devis accepté ajoute les avenants au menu Documents
+  await page.getByRole('button', { name: 'Documents', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Avenants' })).toBeVisible();
+});
+
+test('menu Documents du ruban : Pro forma et Demande de prix ouvrent leur page', async ({ signedIn: page }) => {
+  await openQuote(page, DRAFT);
+  await page.getByRole('button', { name: 'Documents', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Avenants' })).toHaveCount(0); // seulement sur un devis accepté
+  await page.getByRole('menuitem', { name: 'Pro forma' }).click();
+  await expect(page).toHaveURL(new RegExp(`/devis/${IDS.draft}/proforma$`));
 });

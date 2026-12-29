@@ -3,6 +3,7 @@ export * from './primitives';
 export * from './select';
 export * from './menu';
 export * from './ribbon';
+export * from './ribbon-menu';
 export * from './suggest-input';
 export * from './overlays';
 export * from './logo';

@@ -134,16 +134,17 @@ export function QuotesView({
         }
       >
         {quotes.length > 0 ? (
-          <>
-          <SearchField value={search} onChange={setSearch} placeholder="Rechercher par titre, numéro ou client…" label="Rechercher un devis" />
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filtrer par statut">
-            {FILTERS.map((f) => (
-              <TabButton key={f.value} selected={filter === f.value} icon={f.icon} onClick={() => setFilter(f.value)}>
-                {f.label}
-              </TabButton>
-            ))}
+          // Recherche et filtres sur UNE ligne de la barre d'outils (la recherche prend la place qui reste, les filtres passent dessous si l'écran est étroit)
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchField className="min-w-[14rem] flex-1" value={search} onChange={setSearch} placeholder="Rechercher par titre, numéro ou client…" label="Rechercher un devis" />
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filtrer par statut">
+              {FILTERS.map((f) => (
+                <TabButton key={f.value} selected={filter === f.value} icon={f.icon} onClick={() => setFilter(f.value)}>
+                  {f.label}
+                </TabButton>
+              ))}
+            </div>
           </div>
-          </>
         ) : null}
       </PageHeader>
 

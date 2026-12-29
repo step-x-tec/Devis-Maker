@@ -91,8 +91,8 @@ export function InvoicesView({ initialInvoices, quoteInfo, billable }: { initial
         }
       >
         {rows.length > 0 ? (
-          <>
-            <SearchField value={search} onChange={setSearch} placeholder="Rechercher (numéro, client, devis)…" label="Rechercher une facture" />
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchField className="min-w-[14rem] flex-1" value={search} onChange={setSearch} placeholder="Rechercher (numéro, client, devis)…" label="Rechercher une facture" />
             <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filtrer les factures">
               {FILTERS.map(([f, label, Icon]) => (
                 <TabButton key={f} selected={filter === f} icon={Icon} onClick={() => setFilter(f)}>
@@ -100,7 +100,7 @@ export function InvoicesView({ initialInvoices, quoteInfo, billable }: { initial
                 </TabButton>
               ))}
             </div>
-          </>
+          </div>
         ) : null}
       </PageHeader>
 
