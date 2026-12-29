@@ -1,0 +1,18 @@
+# En-têtes des fichiers statiques servis directement par Cloudflare (les pages passent par le Worker : middleware.ts et next.config.ts).
+# Fichiers /_next/static : le nom contient l'empreinte du contenu, ils ne changent jamais.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Le service worker est revérifié à chaque visite (sinon une version défectueuse resterait des jours chez l'utilisateur)
+/sw.js
+  Cache-Control: no-cache, max-age=0, must-revalidate
+  Service-Worker-Allowed: /
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload

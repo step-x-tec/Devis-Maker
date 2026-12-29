@@ -11,6 +11,7 @@ SaaS de devis BTP (Afrique de l'Ouest), STEP-X Technologies. **Langue des échan
 - Build : `npm run build` (web puis admin)
 - E2E : `npm run build` puis `npm run e2e -w @devispro/web` / `-w @devispro/admin` (Chromium requis ; `PW_CHROMIUM_PATH` pour un binaire personnalisé)
 - E2E simulés (faux Supabase en mémoire : fiche chantier, photo, journal, réserves, éditeur de devis, avenants) : `npm run e2e:mock -w @devispro/web` (construit l'application contre `localhost:54399`, écrase `.next` ; ne prouve rien sur la base)
+- Cloudflare (hébergement, remplace Vercel ; voir `docs/08_DEPLOIEMENT.md`) : `npm run cf:build -w @devispro/web` (idem `@devispro/admin`) construit le Worker avec OpenNext dans `.open-next/` ; `cf:preview` l'essaie en local, `cf:deploy` le publie. `wrangler.jsonc` + `open-next.config.ts` + `public/_headers` par application ; `@opennextjs/cloudflare` exige Next ≥ 15.5.31. Routes `runtime = 'nodejs'` (traduction, logo) : OK avec `nodejs_compat` ; ne jamais mettre `runtime = 'edge'`.
 - Appliquer les migrations : `supabase db push` (jamais de SQL collé à la main)
 - Types de la base : `npm run db:types` (remplace les types écrits à la main de `packages/db`)
 
@@ -73,7 +74,7 @@ PDF à envoyer (AUCUNE migration) : `packages/core/src/print/pdf-spec.ts` — `p
 - Tout changement de droits, de policy ou de trigger s'accompagne d'un test dans `supabase/tests/`.
 - `computeTotals` (`packages/core/src/totals.ts`) et `private.compute_quote_totals` (SQL) doivent rester identiques ; modifier l'un = modifier l'autre et leurs tests.
 - Identité côté serveur : `middleware.ts` et `lib/session.ts` utilisent `auth.getClaims()` (signature du jeton vérifiée avec les clés publiques, sans appel réseau) et non `getUser()` ; un compte supprimé reste reconnu jusqu'à l'expiration du jeton (≤ 1 h), la RLS protège les données. Les routes qui dépensent (ex. `api/translate`) gardent `getUser()`. Ne jamais utiliser `getSession()` côté serveur.
-- Vitesse : les fonctions Vercel sont à Dublin (`apps/web/vercel.json`, même région que Supabase eu-west-1) ; pas de `prefetch` forcé sur des listes de liens (chaque lien lancerait un rendu serveur complet) ; la préparation hors ligne est suspendue sur réseau faible.
+- Vitesse : le Worker Cloudflare est en placement « smart » (`wrangler.jsonc`) pour rester près de Supabase eu-west-1 (l'ancien `apps/web/vercel.json` fixait Dublin) ; pas de `prefetch` forcé sur des listes de liens (chaque lien lancerait un rendu serveur complet) ; la préparation hors ligne est suspendue sur réseau faible.
 - Redirections après connexion : toujours via le garde anti « open redirect » de `/auth/callback`.
 
 ## Façon de travailler

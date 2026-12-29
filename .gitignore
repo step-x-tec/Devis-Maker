@@ -21,3 +21,6 @@ supabase/.branches/
 
 .DS_Store
 *.log
+.open-next/
+.wrangler/
+.dev.vars
