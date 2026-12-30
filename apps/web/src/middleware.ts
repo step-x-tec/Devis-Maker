@@ -6,6 +6,12 @@ import { getSupabaseEnv } from '@/lib/env';
 
 const PUBLIC_PATHS = ['/login', '/signup', '/forgot-password', '/auth', '/favicon.ico', '/manifest.webmanifest', '/manifest.json', '/sw.js', '/offline.html', '/prix'];
 
+/**
+ * Le back-office est une AUTRE application (domaine séparé) : ici `/admin` n'existe pas. On répond « introuvable » tout de suite,
+ * connecté ou non, plutôt que de renvoyer vers /login (ce qui laisserait croire qu'une page d'administration existe sur ce domaine).
+ */
+const NO_ADMIN_PATHS = ['/admin'];
+
 const isProd = process.env.NODE_ENV === 'production';
 
 /** Cookies de session : `Secure` en production, `SameSite=Lax` par défaut (le navigateur Supabase doit pouvoir les lire : pas de HttpOnly). */
@@ -22,6 +28,10 @@ const hardenCookie = (options: CookieOptions): CookieOptions => ({
  * 3. Redirige les visiteurs non connectés vers /login (la vraie protection reste RLS : ceci n'est que l'ergonomie).
  */
 export async function middleware(request: NextRequest) {
+  if (matchesPath(request.nextUrl.pathname, NO_ADMIN_PATHS)) {
+    return new NextResponse('Page introuvable.', { status: 404, headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
+
   let env: { url: string; anonKey: string };
   try {
     env = getSupabaseEnv();

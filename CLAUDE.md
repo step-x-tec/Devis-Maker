@@ -75,6 +75,7 @@ PDF à envoyer (AUCUNE migration) : `packages/core/src/print/pdf-spec.ts` — `p
 - `computeTotals` (`packages/core/src/totals.ts`) et `private.compute_quote_totals` (SQL) doivent rester identiques ; modifier l'un = modifier l'autre et leurs tests.
 - Identité côté serveur : `middleware.ts` et `lib/session.ts` utilisent `auth.getClaims()` (signature du jeton vérifiée avec les clés publiques, sans appel réseau) et non `getUser()` ; un compte supprimé reste reconnu jusqu'à l'expiration du jeton (≤ 1 h), la RLS protège les données. Les routes qui dépensent (ex. `api/translate`) gardent `getUser()`. Ne jamais utiliser `getSession()` côté serveur.
 - Vitesse : le Worker Cloudflare est en placement « smart » (`wrangler.jsonc`) pour rester près de Supabase eu-west-1 (l'ancien `apps/web/vercel.json` fixait Dublin) ; pas de `prefetch` forcé sur des listes de liens (chaque lien lancerait un rendu serveur complet) ; la préparation hors ligne est suspendue sur réseau faible.
+- `/admin` n'existe PAS sur le domaine des clients (le back-office est une autre application) : `apps/web/src/middleware.ts` répond 404 à `/admin` et `/admin/*`, connecté ou non, sans passer par /login (test `e2e/mock/no-admin.spec.ts`). Ne jamais ajouter de lien ni de route `/admin` dans `apps/web`.
 - Redirections après connexion : toujours via le garde anti « open redirect » de `/auth/callback`.
 
 ## Façon de travailler
