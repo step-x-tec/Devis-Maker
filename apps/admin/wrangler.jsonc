@@ -1,11 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "devispro-admin",
+  "name": "edifaro-admin",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "devispro-admin" }],
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "edifaro-admin" }],
   // Le worker se place près de la base (Supabase eu-west-1) plutôt qu'au plus près du visiteur : moins d'allers-retours par page
   "placement": { "mode": "smart" },
   "observability": { "enabled": true }
